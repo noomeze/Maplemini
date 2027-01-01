@@ -1064,11 +1064,13 @@ function ui(force=false){
 
 function spawn(rank="normal"){
   const cfg=BOSS_CONFIG[currentMap.id]||BOSS_CONFIG.henesys,pool=currentMap?.mobs||["slime","mushroom","emerald"],elemPool=currentMap?.elems||["nature"];
-  const span=Math.max(0,(currentMap?.maxLv||20)-(currentMap?.minLv||1)),baseHp=Math.round((currentMap?.hpBase||60)+Math.random()*span*(currentMap?.hpStep||8.4));
-  if(rank==="boss"){const hp=Math.round(baseHp*11),w=134,h=118;return{x:460+Math.random()*920,y:groundY()-h,w,h,hp,max:hp,atk:Math.max(4,Math.round((currentMap?.mobAtk||1)*3.2)),atkCd:0.9,exp:Math.round((currentMap?.exp||5)*9.0),meso:Math.round((currentMap?.meso||12)*8.5),elem:cfg.bossElem,type:cfg.bossType,tier:cfg.tier,rank:"boss",name:cfg.bossName,dir:Math.random()<.5?-1:1,hitFlash:0}}
-  if(rank==="mini"){const hp=Math.round(baseHp*4.8),w=90,h=80;const t=pool[Math.floor(Math.random()*pool.length)];return{x:260+Math.random()*1140,y:groundY()-h,w,h,hp,max:hp,atk:Math.max(2,Math.round((currentMap?.mobAtk||1)*1.9)),atkCd:0.8,exp:Math.round((currentMap?.exp||5)*4.0),meso:Math.round((currentMap?.meso||12)*3.8),elem:cfg.miniElem,type:t,tier:cfg.tier,rank:"mini",name:cfg.miniName,dir:Math.random()<.5?-1:1,hitFlash:0}}
+  const minLv=currentMap?.minLv||1,maxLv=currentMap?.maxLv||20,span=Math.max(0,maxLv-minLv);
+  const ratio=Math.random(),baseHp=Math.round((currentMap?.hpBase||60)+ratio*span*(currentMap?.hpStep||8.4));
+  const mobLv=Math.min(MAX_LEVEL,Math.max(1,Math.round(minLv+ratio*span)));
+  if(rank==="boss"){const hp=Math.round(baseHp*11),w=134,h=118;return{x:460+Math.random()*920,y:groundY()-h,w,h,hp,max:hp,atk:Math.max(4,Math.round((currentMap?.mobAtk||1)*3.2)),atkCd:0.9,exp:Math.round((currentMap?.exp||5)*9.0),meso:Math.round((currentMap?.meso||12)*8.5),elem:cfg.bossElem,lv:Math.min(MAX_LEVEL,maxLv+5),type:cfg.bossType,tier:cfg.tier,rank:"boss",name:cfg.bossName,dir:Math.random()<.5?-1:1,hitFlash:0}}
+  if(rank==="mini"){const hp=Math.round(baseHp*4.8),w=90,h=80;const t=pool[Math.floor(Math.random()*pool.length)];return{x:260+Math.random()*1140,y:groundY()-h,w,h,hp,max:hp,atk:Math.max(2,Math.round((currentMap?.mobAtk||1)*1.9)),atkCd:0.8,exp:Math.round((currentMap?.exp||5)*4.0),meso:Math.round((currentMap?.meso||12)*3.8),elem:cfg.miniElem,lv:Math.min(MAX_LEVEL,maxLv+2),type:t,tier:cfg.tier,rank:"mini",name:cfg.miniName,dir:Math.random()<.5?-1:1,hitFlash:0}}
   const t=pool[Math.floor(Math.random()*pool.length)],elem=elemPool[Math.floor(Math.random()*elemPool.length)],tier=MOB_TIER_MAP[t]||currentMap?.tier||"s",expMult=MOB_EXP_MULT[t]||1;
-  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp:baseHp,max:baseHp,atk:currentMap?.mobAtk||1,atkCd:0.4+Math.random()*0.7,exp:Math.max(1,Math.round((currentMap?.exp||5)*expMult)),meso:currentMap?.meso||12,elem,type:t,tier,rank:"normal",dir:Math.random()<.5?-1:1,hitFlash:0};
+  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp:baseHp,max:baseHp,atk:currentMap?.mobAtk||1,atkCd:0.4+Math.random()*0.7,exp:Math.max(1,Math.round((currentMap?.exp||5)*expMult)),meso:currentMap?.meso||12,elem,lv:mobLv,type:t,tier,rank:"normal",dir:Math.random()<.5?-1:1,hitFlash:0};
 }
 function init(){const boss=spawn("boss"),mini=spawn("mini");mobs=[...Array.from({length:22},()=>spawn("normal")),mini,boss];miniSpawnTimer=MINI_RESPAWN_SEC;bossSpawnTimer=BOSS_RESPAWN_SEC;initAmbientParticles();if(user)showBossAlert(boss)}
 
@@ -1206,7 +1208,23 @@ function drawMonster(m){
   else{const grad=ctx.createLinearGradient(0,8+b,0,42+b);grad.addColorStop(0,"#ffffff55");grad.addColorStop(0.25,c);grad.addColorStop(1,"#0f172a88");rounded(3,8+b,40,34,10,grad);rounded(14,22+b,5,6,2,"#fef08a");rounded(28,22+b,5,6,2,"#fef08a")}
   ctx.restore();
   const barW=isBoss?148:isMini?96:m.w;ctx.fillStyle="#111827";ctx.fillRect(cx-barW/2,y-15,barW,isBoss?9:isMini?7:5);ctx.fillStyle=isBoss?"#fbbf24":isMini?"#f472b6":"#ef4444";ctx.fillRect(cx-barW/2,y-15,barW*Math.max(0,m.hp/m.max),isBoss?9:isMini?7:5);
-  ctx.font=isBoss?"800 13px Kanit":isMini?"700 12px Kanit":"10px Kanit";ctx.textAlign="center";ctx.fillStyle=isBoss?"#fde047":isMini?"#f9a8d4":"#fff";ctx.fillText(isBoss?`👑 BOSS ${m.name}`:isMini?`⚔️ MINI ${m.name}`:`${ELEMENTS[m.elem]?.icon||""} ${(POTION_TIERS[m.tier]||POTION_TIERS.s).label}`,cx,y-22);
+
+  const elemMult=getElemMultiplier(playerElem,m.elem);
+  const elemColor=elemMult>1?"#4ade80":elemMult<1?"#94a3b8":null;
+  const baseLabelColor=isBoss?"#fde047":isMini?"#f9a8d4":"#ffffff";
+  const elemIcon=ELEMENTS[m.elem]?.icon||"";
+  const mobLv=m.lv||(currentMap?.minLv||1);
+  const prefixText=isBoss?`👑 BOSS ${m.name} • `:isMini?`⚔️ MINI ${m.name} • `:"";
+  const tagText=`${elemIcon} LV.${mobLv}`;
+
+  ctx.font=isBoss?"800 13px Kanit":isMini?"700 12px Kanit":"10px Kanit";
+  ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  const wPrefix=prefixText?ctx.measureText(prefixText).width:0;
+  const wTag=ctx.measureText(tagText).width;
+  const startX=cx-(wPrefix+wTag)/2,textY=y-22;
+  ctx.lineJoin="round";ctx.lineWidth=3.5;ctx.strokeStyle="rgba(2,6,23,0.92)";
+  if(prefixText){ctx.strokeText(prefixText,startX,textY);ctx.fillStyle=baseLabelColor;ctx.fillText(prefixText,startX,textY)}
+  ctx.strokeText(tagText,startX+wPrefix,textY);ctx.fillStyle=elemColor||baseLabelColor;ctx.fillText(tagText,startX+wPrefix,textY);
 }
 
 function traceCyberWingPath(cx,cy,hw,hh,wing,tilt){ctx.beginPath();ctx.moveTo(cx-hw-wing,cy+tilt*0.55);ctx.lineTo(cx-hw+10,cy-hh-tilt);ctx.lineTo(cx+hw-10,cy-hh+tilt);ctx.lineTo(cx+hw+wing,cy-tilt*0.55);ctx.lineTo(cx+hw-10,cy+hh+tilt);ctx.lineTo(cx-hw+10,cy+hh-tilt);ctx.closePath()}
