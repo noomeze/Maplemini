@@ -130,7 +130,7 @@
         <button id="touch-jump" class="w-11 h-10 bg-emerald-600/85 rounded-xl font-bold text-sm active:bg-emerald-400">▲</button>
       </div>
       <div class="flex gap-1.5">
-        <button onclick="pickupNearbyItems()" class="px-2.5 h-10 bg-amber-600/85 rounded-xl font-bold text-xs active:bg-amber-400">เก็บ</button>
+        <button onclick="pickupNearbyItems(130)" class="px-2.5 h-10 bg-amber-600/85 rounded-xl font-bold text-xs active:bg-amber-400">เก็บ</button>
         <button onclick="performSkillAttack()" class="px-2.5 h-10 bg-cyan-600/85 rounded-xl font-bold text-xs active:bg-cyan-400">สกิล</button>
         <button onclick="performBasicAttack()" class="px-2.5 h-10 bg-rose-600/85 rounded-xl font-bold text-xs active:bg-rose-400">ตี</button>
       </div>
@@ -138,7 +138,7 @@
   </div>
 
   <!-- Admin Panel -->
-  <div id="admin-panel" class="hidden fixed top-24 right-3 z-40 ui-glass rounded-2xl p-3 w-72 border border-purple-400/50 shadow-2xl space-y-2">
+  <div id="admin-panel" class="hidden fixed top-24 right-3 z-40 ui-glass rounded-2xl p-3 w-80 max-h-[82vh] overflow-y-auto border border-purple-400/50 shadow-2xl space-y-2">
     <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
       <span class="text-xs font-extrabold text-purple-300">🛠️ แผงแอดมิน (noom.eze@gmail.com)</span>
       <button onclick="toggleAdminPanel()" class="text-slate-400 hover:text-white text-xs font-bold">✕</button>
@@ -162,6 +162,17 @@
         👑 เปิด VIP ตลอดชีพให้ตัวเอง
       </button>
     </div>
+
+    <div class="space-y-1.5 bg-slate-950/70 rounded-xl p-2 border border-slate-700/70">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-amber-300">🧾 คิวตรวจสลิป</span>
+        <button onclick="adminLoadPendingSlips()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px]">รีเฟรช</button>
+      </div>
+      <div id="admin-slip-queue" class="max-h-44 overflow-y-auto space-y-1.5 text-[10px]">
+        <div class="text-slate-400">กดรีเฟรชเพื่อโหลดคิว</div>
+      </div>
+    </div>
+
     <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
       <button onclick="adminAddLevel(1)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg">+1 Lv</button>
       <button onclick="adminAddLevel(10)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg">+10 Lv</button>
@@ -206,7 +217,7 @@
     </div>
   </div>
 
-  <!-- VIP Modal -->
+  <!-- VIP Modal + สแกน QR สลิป + แนบสลิป -->
   <div id="topup-modal" class="hidden fixed inset-0 z-[90] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
     <div class="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-emerald-400/50 rounded-3xl p-4 sm:p-5 max-w-sm w-full text-center shadow-2xl space-y-3 max-h-[95vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -216,15 +227,31 @@
         </div>
         <button onclick="closeTopUpModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 font-bold text-sm">✕</button>
       </div>
+
       <div class="bg-white rounded-2xl overflow-hidden shadow-xl border border-slate-200 text-slate-900">
         <div class="bg-[#0b3962] text-white py-2 px-4 font-extrabold text-xs">THAI QR PAYMENT • PromptPay</div>
         <div class="p-3 space-y-1.5 text-xs">
-          <img src="35041.jpg" alt="QR PromptPay 49 บาท" class="w-36 h-36 object-contain mx-auto rounded-lg border border-slate-200" onerror="this.style.display='none'" />
-          <div class="text-emerald-600 font-extrabold text-sm">โอน 49.00 บาท แล้วส่ง UID + สลิปให้แอดมิน</div>
-          <div class="font-bold">ชื่อ: นาย ปฐมพงษ์ สิงห์แก้ว</div>
+          <img id="qr-preview" src="35041.jpg" alt="QR PromptPay 49 บาท" class="w-36 h-36 object-contain mx-auto rounded-lg border border-slate-200" onerror="document.getElementById('qr-fallback').classList.remove('hidden'); this.classList.add('hidden')" />
+          <div id="qr-fallback" class="hidden text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2">
+            ไม่พบไฟล์ 35041.jpg ในโฟลเดอร์ — แนบสลิปโอนแล้วกรอกเลขอ้างอิงด้านล่างได้เลย
+          </div>
+          <div class="text-emerald-600 font-extrabold text-sm">โอน 49.00 บาท • ชื่อ: นาย ปฐมพงษ์ สิงห์แก้ว</div>
           <div id="topup-uid-display" class="text-[10px] font-mono text-slate-600 break-all">UID: -</div>
         </div>
       </div>
+
+      <div class="space-y-2 text-left text-xs">
+        <label class="block font-bold text-amber-300">แนบสลิป (สแกน QR อัตโนมัติถ้าเครื่องรองรับ)</label>
+        <input id="slip-file-input" type="file" accept="image/*" class="w-full text-[11px] bg-slate-900 border border-slate-700 rounded-xl p-2" />
+        <img id="slip-preview" alt="ตัวอย่างสลิป" class="hidden max-h-32 mx-auto rounded-xl border border-slate-700 object-contain" />
+        <input id="slip-ref-input" type="text" placeholder="เลขอ้างอิงสลิป / ผลสแกน QR" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+        <input id="slip-amount-input" type="number" step="0.01" value="49" placeholder="ยอดเงิน (บาท)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+        <button onclick="submitSlipForReview()" class="w-full py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold active:scale-95">
+          📤 ส่งสลิปให้แอดมินตรวจ
+        </button>
+        <div id="slip-submit-status" class="text-[11px] text-cyan-300"></div>
+      </div>
+
       <button onclick="closeTopUpModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">ปิดหน้าต่าง</button>
     </div>
   </div>
@@ -236,7 +263,7 @@
       signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import {
-      getFirestore, doc, getDoc, setDoc, serverTimestamp
+      getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, limit, getDocs, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -296,6 +323,7 @@
     let player = null, monsters = [], drops = [], particles = [], floatingTexts = [], slashWaves = [];
     let cameraX = 0, cameraY = 0, lastTime = performance.now(), autoSaveTimer = 0, toastTimer = null;
     let autoTargetId = null, autoStuckTimer = 0, autoLastX = 0, autoLastY = 0, autoRopeLock = null;
+    let latestSlipHash = "";
 
     const clouds = [
       { x: 120, y: 95, s: 1.0, spd: 14 }, { x: 520, y: 145, s: 0.85, spd: 10 },
@@ -422,6 +450,7 @@
       document.getElementById("topup-uid-display").textContent = `UID: ${currentUser ? currentUser.uid : "-"}`;
     }
 
+    // Auth
     window.firebaseGoogleLogin = async () => {
       const err = document.getElementById("login-error"); err.classList.add("hidden");
       try { await signInWithPopup(auth, googleProvider); }
@@ -483,6 +512,65 @@
       showToast(isAdmin ? "เข้าสู่ระบบแอดมินสำเร็จ!" : "เข้าสู่ระบบสำเร็จ!");
     });
 
+    // Slip QR Scan + SHA-256 + Submission
+    async function sha256File(file) {
+      const buf = await file.arrayBuffer();
+      const digest = await crypto.subtle.digest("SHA-256", buf);
+      return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function scanQrFromImage(imgEl) {
+      if (!("BarcodeDetector" in window)) return "";
+      try {
+        const detector = new BarcodeDetector({ formats: ["qr_code"] });
+        const codes = await detector.detect(imgEl);
+        return codes?.[0]?.rawValue || "";
+      } catch (_) { return ""; }
+    }
+
+    document.getElementById("slip-file-input")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      const statusEl = document.getElementById("slip-submit-status");
+      const preview = document.getElementById("slip-preview");
+      latestSlipHash = "";
+      if (!file) return;
+      latestSlipHash = await sha256File(file);
+      const url = URL.createObjectURL(file);
+      preview.src = url; preview.classList.remove("hidden");
+
+      const img = new Image();
+      img.onload = async () => {
+        const qrText = await scanQrFromImage(img);
+        if (qrText) {
+          document.getElementById("slip-ref-input").value = qrText.slice(0, 120);
+          statusEl.textContent = "✅ สแกน QR สลิปสำเร็จ (SHA-256 พร้อมกันซ้ำ)";
+        } else {
+          statusEl.textContent = "ℹ️ เครื่องไม่รองรับสแกน QR อัตโนมัติ กรอกเลขอ้างอิงเองได้เลย";
+        }
+      };
+      img.src = url;
+    });
+
+    window.submitSlipForReview = async () => {
+      const statusEl = document.getElementById("slip-submit-status");
+      if (!currentUser) return showToast("กรุณาล็อคอินก่อน");
+      const refCode = (document.getElementById("slip-ref-input").value || "").trim();
+      const amount = Number(document.getElementById("slip-amount-input").value || 0);
+      if (!refCode && !latestSlipHash) { statusEl.textContent = "❌ กรุณาแนบสลิปหรือกรอกเลขอ้างอิง"; return; }
+      if (amount < 49) { statusEl.textContent = "❌ ยอดโอนขั้นต่ำ 49 บาท"; return; }
+
+      const docId = refCode ? `ref_${refCode.replace(/[^a-zA-Z0-9_-]/g, "_")}` : `hash_${latestSlipHash.slice(0, 24)}`;
+      try {
+        const usedSnap = await getDoc(doc(db, "used_slips", docId));
+        if (usedSnap.exists()) { statusEl.textContent = "❌ สลิปนี้ถูกใช้งานไปแล้ว"; return; }
+        await setDoc(doc(db, "slip_submissions", docId), {
+          uid: currentUser.uid, email: currentUser.email || "",
+          refCode, fileHash: latestSlipHash, amount, status: "pending", createdAt: serverTimestamp()
+        });
+        statusEl.textContent = "✅ ส่งสลิปเข้าระบบแล้ว รอแอดมินตรวจสอบ";
+      } catch (e) { statusEl.textContent = `❌ ${e.message}`; }
+    };
+
+    // Admin VIP & Slip Queue
     async function applyVipToFirestore(targetUid, plan, slipRef = "") {
       if (!isAdmin) return showToast("❌ เฉพาะแอดมิน noom.eze@gmail.com เท่านั้น");
       const uid = (targetUid || (currentUser && currentUser.uid) || "").trim();
@@ -503,10 +591,51 @@
 
     window.adminApplyVip = () => applyVipToFirestore(document.getElementById("admin-target-uid").value, document.getElementById("admin-vip-plan").value, document.getElementById("admin-slip-ref").value.trim());
     window.adminGrantSelfLifetime = () => applyVipToFirestore(currentUser && currentUser.uid, "lifetime", "");
-    window.toggleAdminPanel = () => { if (isAdmin) document.getElementById("admin-panel").classList.toggle("hidden"); };
+    window.toggleAdminPanel = () => {
+      if (!isAdmin) return;
+      const panel = document.getElementById("admin-panel");
+      panel.classList.toggle("hidden");
+      if (!panel.classList.contains("hidden")) window.adminLoadPendingSlips();
+    };
+    window.adminLoadPendingSlips = async () => {
+      if (!isAdmin) return;
+      const box = document.getElementById("admin-slip-queue");
+      try {
+        const snap = await getDocs(query(collection(db, "slip_submissions"), where("status", "==", "pending"), limit(15)));
+        if (snap.empty) { box.innerHTML = '<div class="text-slate-400">ไม่มีสลิปรอตรวจ</div>'; return; }
+        box.innerHTML = snap.docs.map((d) => {
+          const x = d.data();
+          return `<div class="p-1.5 rounded bg-slate-900 border border-slate-700 space-y-1">
+            <div class="font-mono break-all text-cyan-300">${x.uid}</div>
+            <div>ยอด: ${x.amount}฿ | Ref: ${x.refCode || (x.fileHash || "").slice(0, 12)}</div>
+            <div class="flex gap-1">
+              <button onclick="adminApproveSlip('${d.id}','${x.uid}','30')" class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold">30 วัน</button>
+              <button onclick="adminApproveSlip('${d.id}','${x.uid}','lifetime')" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold">Lifetime</button>
+              <button onclick="adminRejectSlip('${d.id}')" class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">ปฏิเสธ</button>
+            </div>
+          </div>`;
+        }).join("");
+      } catch (e) { box.innerHTML = `<div class="text-rose-400">${e.message}</div>`; }
+    };
+    window.adminApproveSlip = async (docId, uid, plan) => {
+      if (!isAdmin) return;
+      const usedRef = doc(db, "used_slips", docId);
+      if ((await getDoc(usedRef)).exists()) return showToast("❌ สลิปนี้ถูกอนุมัติไปแล้ว");
+      await setDoc(usedRef, { uid, plan, approvedBy: ADMIN_EMAIL, approvedAt: serverTimestamp() });
+      await applyVipToFirestore(uid, plan, "");
+      await updateDoc(doc(db, "slip_submissions", docId), { status: "approved", reviewedAt: serverTimestamp() });
+      window.adminLoadPendingSlips();
+    };
+    window.adminRejectSlip = async (docId) => {
+      if (!isAdmin) return;
+      await updateDoc(doc(db, "slip_submissions", docId), { status: "rejected", reviewedAt: serverTimestamp() });
+      window.adminLoadPendingSlips();
+    };
+
     window.openVipPopup = () => { updateUI(); document.getElementById("topup-modal").classList.remove("hidden"); };
     window.closeTopUpModal = () => document.getElementById("topup-modal").classList.add("hidden");
 
+    // Game World & Auto-farm
     let mobUidSeq = 1;
     function spawnMonster(isSecond = false) {
       const mCfg = maps[currentMapIndex] || maps[0], mobType = isSecond ? mCfg.mobs[1] : mCfg.mobs[0];
@@ -628,16 +757,13 @@
       let best = null, bestScore = Infinity;
       for (const m of alive) {
         const mx = m.x + m.w / 2, my = m.y + m.h;
-        const dist = Math.hypot(mx - px, my - py) + Math.abs(my - py) * 0.45;
-        if (dist < bestScore) { bestScore = dist; best = m; }
+        const score = Math.hypot(mx - px, my - py) + Math.abs(my - py) * 0.45;
+        if (score < bestScore) { bestScore = score; best = m; }
       }
-      // สลับไปมอนที่ใกล้กว่าอย่างน้อย 120px เพื่อลดอาการสลับเป้าไปมา
       if (current) {
-        const cDist = Math.hypot((current.x + current.w / 2) - px, (current.y + current.h) - py) + Math.abs((current.y + current.h) - py) * 0.45;
-        if (best && best.id !== current.id && bestScore + 120 < cDist) autoTargetId = best.id;
-      } else if (best) {
-        autoTargetId = best.id;
-      }
+        const cScore = Math.hypot((current.x + current.w / 2) - px, (current.y + current.h) - py) + Math.abs((current.y + current.h) - py) * 0.45;
+        if (best && best.id !== current.id && bestScore + 120 < cScore) autoTargetId = best.id;
+      } else if (best) autoTargetId = best.id;
       return alive.find((m) => m.id === autoTargetId) || best;
     }
 
@@ -656,7 +782,6 @@
         if (player.mp < player.maxMp * 0.3 && player.mpPotions > 0) window.useMpPotion();
         window.pickupNearbyItems(135);
 
-        // ดูดเหรียญ/ยาที่อยู่ใกล้ในระยะ 260px เข้าหาตัวอัตโนมัติ
         for (const d of drops) {
           const dist = Math.hypot(d.x - (player.x + player.w / 2), d.y - (player.y + player.h / 2));
           if (dist < 260) {
@@ -672,29 +797,18 @@
             const mx = targetMob.x + targetMob.w / 2, my = targetMob.y + targetMob.h;
             const dx = mx - px, dy = my - py;
 
-            // Anti-stuck: ถ้าไม่ขยับนานเกิน 1.4s ให้กระโดดหรือเปลี่ยนเป้า
             if (Math.hypot(player.x - autoLastX, player.y - autoLastY) < 6) {
               autoStuckTimer += dt;
-              if (autoStuckTimer > 1.4) {
-                jumpPressed = true;
-                autoTargetId = null;
-                autoRopeLock = null;
-                autoStuckTimer = 0;
-              }
-            } else {
-              autoStuckTimer = 0; autoLastX = player.x; autoLastY = player.y;
-            }
+              if (autoStuckTimer > 1.4) { jumpPressed = true; autoTargetId = null; autoRopeLock = null; autoStuckTimer = 0; }
+            } else { autoStuckTimer = 0; autoLastX = player.x; autoLastY = player.y; }
 
             if (dy < -72) {
               const rope = autoRopeLock || ropes.slice().sort((a, b) => Math.abs(a.x - mx) - Math.abs(b.x - mx))[0];
               autoRopeLock = rope;
               if (Math.abs(rope.x - px) > 18) { if (rope.x > px) moveRight = true; else moveLeft = true; }
-              else if (player.climbing && py <= rope.topY + 18) {
-                jumpPressed = true; autoRopeLock = null;
-                if (dx >= 0) moveRight = true; else moveLeft = true;
-              } else moveUp = true;
+              else if (player.climbing && py <= rope.topY + 18) { jumpPressed = true; autoRopeLock = null; if (dx >= 0) moveRight = true; else moveLeft = true; }
+              else moveUp = true;
             } else if (dy > 95 && player.grounded && player.y < 600) {
-              // อยู่บนแท่นสูงแต่มอนอยู่ข้างล่าง ให้เดินไปขอบแท่นเพื่อลง
               const plat = platforms.find((p) => p.y < 640 && px >= p.x && px <= p.x + p.w);
               if (plat) { if (Math.abs(px - plat.x) < Math.abs((plat.x + plat.w) - px)) moveLeft = true; else moveRight = true; }
             } else {
@@ -790,7 +904,6 @@
 
       ctx.save(); ctx.translate(-cameraX, -cameraY);
 
-      // ดวงอาทิตย์ / พระจันทร์เสี้ยว
       if (mCfg.isNight) {
         ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(240, 120, 34, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = mCfg.sky[0]; ctx.beginPath(); ctx.arc(254, 112, 30, 0, Math.PI * 2); ctx.fill();
@@ -800,7 +913,6 @@
         ctx.fillStyle = sunGrad; ctx.beginPath(); ctx.arc(240, 120, 110, 0, Math.PI * 2); ctx.fill();
       }
 
-      // เมฆ + ภูเขา
       clouds.forEach((c) => {
         ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
         ctx.fillStyle = mCfg.isNight ? "rgba(148,163,184,0.35)" : "rgba(255,255,255,0.84)";
@@ -814,7 +926,6 @@
       for (let x = -80; x <= WORLD_WIDTH; x += 220) ctx.quadraticCurveTo(x + 110, 520, x + 220, 680);
       ctx.fill();
 
-      // ต้นไม้ & ดอกไม้
       trees.forEach((t) => {
         ctx.save(); ctx.translate(t.x, t.y); ctx.scale(t.s, t.s);
         ctx.fillStyle = "#78350f"; ctx.fillRect(-10, -85, 20, 85);
@@ -828,7 +939,6 @@
         ctx.fillStyle = fl.c; ctx.beginPath(); ctx.arc(fl.x, fl.y - 11, 4, 0, Math.PI * 2); ctx.fill();
       });
 
-      // เชือก & แท่นยืน
       ropes.forEach((r) => {
         ctx.strokeStyle = "#92400e"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(r.x, r.topY); ctx.lineTo(r.x, r.bottomY); ctx.stroke();
         ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 3; ctx.setLineDash([7, 7]); ctx.beginPath(); ctx.moveTo(r.x, r.topY); ctx.lineTo(r.x, r.bottomY); ctx.stroke(); ctx.setLineDash([]);
@@ -839,7 +949,6 @@
         ctx.fillStyle = mCfg.groundBorder; ctx.fillRect(p.x, p.y + 9, p.w, 4);
       });
 
-      // ประตูวาร์ป
       if (pendingNextMap && currentMapIndex + 1 < maps.length) {
         const pulse = Math.sin(Date.now() * 0.008) * 6, px = portal.x + portal.w / 2, py = portal.y + portal.h / 2;
         const g = ctx.createRadialGradient(px, py, 8, px, py, 50 + pulse);
@@ -849,7 +958,6 @@
         ctx.fillText(`วาร์ป: ${maps[currentMapIndex + 1].name}`, px, portal.y - 10);
       }
 
-      // ของดรอป
       drops.forEach((d) => {
         if (d.type === "mesos") {
           ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(d.x, d.y, 7, 0, Math.PI * 2); ctx.fill();
@@ -860,7 +968,6 @@
         }
       });
 
-      // มอนสเตอร์เต็มรายละเอียด + ตัวชี้เป้า Auto-farm
       monsters.forEach((m) => {
         const bounce = Math.abs(Math.sin(Date.now() * 0.005 + m.x * 0.05)) * (m.type === "shadow_bat" || m.type === "ghost" || m.type === "baby_dragon" ? 7 : 4);
         const mcx = m.x + m.w / 2, my = m.y - bounce;
@@ -895,7 +1002,6 @@
         ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.roundRect(m.x + 1, my - 9, (m.w - 2) * Math.max(0, m.hp / m.maxHp), 4, 2); ctx.fill();
       });
 
-      // ตัวละครเต็มรายละเอียด + ผ้าคลุม + ดาบ + ปีก Level Up
       if (player) {
         const pcx = player.x + player.w / 2, f = player.facing;
         const legSwing = Math.abs(player.vx) > 20 || player.climbing ? Math.sin(player.walkTime) * 5.5 : 0;
