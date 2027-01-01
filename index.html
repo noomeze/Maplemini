@@ -389,6 +389,9 @@ const MAX_LEVEL=120;
 const MINI_RESPAWN_SEC=75;
 const BOSS_RESPAWN_SEC=180;
 const AUTO_LOOT_RADIUS=260;
+const MAX_DROPS=80;
+const MAX_PARTICLES=140;
+const MAX_TEXTS=45;
 
 const TITLES=[
   {id:"starter",name:"ผู้พิทักษ์เฮเนซิส",short:"ผู้พิทักษ์",reqOverExp:0,atkPct:0},
@@ -536,7 +539,7 @@ if(/Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent))$("webviewHint").classL
 
 let user=null,admin=false,godMode=false,exp100Mode=false,exp100Until=0,vipUntil=0,trialVipGranted=false,auto=false,autoLoot=true,hudCollapsed=true,slipHash="",useDirectDb=false,authBusy=false;
 let currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0;
-let lastUiSig="",uiCdAccumulator=0,miniSpawnTimer=MINI_RESPAWN_SEC,bossSpawnTimer=BOSS_RESPAWN_SEC,bossAlertTimer=null;
+let lastUiSig="",uiCdAccumulator=0,dirtyUi=false,miniSpawnTimer=MINI_RESPAWN_SEC,bossSpawnTimer=BOSS_RESPAWN_SEC,bossAlertTimer=null;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,overExp:0,titleId:"starter",hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0}};
 const keys={left:false,right:false,jump:false};
 let mobs=[],drops=[],particles=[],ambientParticles=[],texts=[],cam=0,attackCd=0,skillCd=0,ultiCd=0,healCd=0,toastTimer=null;
@@ -551,6 +554,12 @@ const getUnlockedTitles=()=>TITLES.filter(t=>(state.overExp||0)>=t.reqOverExp);
 const getActiveTitle=()=>TITLES.find(t=>t.id===state.titleId)||TITLES[0];
 const syncUnlockedTitle=()=>{const u=getUnlockedTitles();const latest=u[u.length-1]||TITLES[0];if(!u.some(t=>t.id===state.titleId))state.titleId=latest.id};
 const getEffectiveAtk=()=>Math.round(state.atk*(1+(getActiveTitle()?.atkPct||0)));
+
+function trimFxBuffers(){
+  if(drops.length>MAX_DROPS)drops.splice(0,drops.length-MAX_DROPS);
+  if(particles.length>MAX_PARTICLES)particles.splice(0,particles.length-MAX_PARTICLES);
+  if(texts.length>MAX_TEXTS)texts.splice(0,texts.length-MAX_TEXTS);
+}
 
 function syncBossHudOffset(){
   const hud=$("hud"),bossHud=$("bossHud"),toastEl=$("toast");
@@ -646,8 +655,8 @@ addEventListener("resize",resize);state.y=groundY()-66;resize();
 $("toggleHud").onclick=()=>{hudCollapsed=!hudCollapsed;applyHudCollapse()};
 
 function toast(s){syncBossHudOffset();$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2500)}
-function addText(x,y,t,c="#fde047"){texts.push({x,y,t,c,life:0.95})}
-function spawnBurst(x,y,color="#fde047",count=8){for(let i=0;i<count;i++){const ang=(Math.PI*2*i)/count+(Math.random()-.5)*.5,spd=70+Math.random()*130;particles.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-60,r:2.5+Math.random()*2.5,color,life:.45+Math.random()*.25})}}
+function addText(x,y,t,c="#fde047"){texts.push({x,y,t,c,life:0.95});trimFxBuffers()}
+function spawnBurst(x,y,color="#fde047",count=8){const capped=canGod()?Math.min(count,5):count;for(let i=0;i<capped;i++){const ang=(Math.PI*2*i)/capped+(Math.random()-.5)*.5,spd=70+Math.random()*130;particles.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-60,r:2.5+Math.random()*2.5,color,life:.45+Math.random()*.25})}trimFxBuffers()}
 function syncGodButton(){
   const b=$("godBtn");if(b){b.textContent=godMode?"ON":"OFF";b.className="px-3 py-1.5 rounded-lg text-xs font-extrabold "+(godMode?"bg-amber-400 text-slate-950 shadow-[0_0_12px_rgba(251,191,36,.8)]":"bg-slate-700 text-slate-200")}
   const e=$("exp100Btn");if(e){e.textContent=exp100Mode?"ON":"OFF";e.className="px-3 py-1.5 rounded-lg text-xs font-extrabold "+(exp100Mode?"bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,.8)]":"bg-slate-700 text-slate-200")}
@@ -907,6 +916,7 @@ function drawMonster(m){
   const isBoss=m.rank==="boss",isMini=m.rank==="mini",scale=isBoss?2.85:isMini?1.95:1;
   const now=performance.now(),x=m.x-cam,y=m.y,b=Math.sin(now/180+m.x)*(isBoss?6:isMini?4.5:3),cx=x+m.w/2;
   const blink=((Math.floor(now/1900+m.x)%11)===0);
+  const liteGodRing=innerWidth<640&&canGod();
   ctx.save();
   if(isBoss||isMini){
     const auraR=isBoss?118:76,glow=ctx.createRadialGradient(cx,y+m.h*0.55,10,cx,y+m.h*0.55,auraR);
@@ -916,10 +926,10 @@ function drawMonster(m){
 
     ctx.save();
     ctx.translate(cx,y+m.h*0.55);
-    ctx.rotate(now/(isBoss?650:900)*(isBoss?1:-1));
+    if(!liteGodRing)ctx.rotate(now/(isBoss?650:900)*(isBoss?1:-1));
     ctx.strokeStyle=isBoss?"rgba(251,191,36,0.95)":"rgba(244,114,182,0.88)";
     ctx.lineWidth=isBoss?4:2.5;
-    ctx.setLineDash(isBoss?[18,10]:[10,8]);
+    if(!liteGodRing)ctx.setLineDash(isBoss?[18,10]:[10,8]);
     ctx.beginPath();ctx.ellipse(0,0,m.w*0.64,m.h*0.58,0,0,Math.PI*2);ctx.stroke();
     ctx.restore();
   }
@@ -979,12 +989,13 @@ function drawCharacter(px,py){
   const f=state.face,now=performance.now(),isMax=state.level>=MAX_LEVEL,cls=CLASSES[playerClass]||CLASSES.warrior,aura=ELEMENTS[playerElem]||ELEMENTS.fire;
   const moving=keys.left||keys.right||(auto&&hasVip()),bob=state.grounded?(moving?Math.sin(state.runPhase)*2.5:Math.sin(now/300)*1.2):-3;
   const legSwing=state.grounded?(moving?Math.sin(state.runPhase)*6:0):5,atkSwing=state.atkAnim>0?Math.sin((1-state.atkAnim/0.24)*Math.PI):0;
+  const liteGodAura=innerWidth<640&&canGod();
   ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(px+20,py+65,18,5,0,0,7);ctx.fill();
   if(isMax){
     const pulse=0.72+0.28*Math.sin(now/140),glow=ctx.createRadialGradient(px+20,py+32,6,px+20,py+32,66);
     glow.addColorStop(0,`rgba(${aura.core},${0.52*pulse})`);glow.addColorStop(0.5,`rgba(${aura.mid},${0.32*pulse})`);glow.addColorStop(1,"rgba(15,23,42,0)");
-    ctx.save();ctx.fillStyle=glow;ctx.beginPath();ctx.arc(px+20,py+32,66,0,7);ctx.fill();ctx.translate(px+20,py+34);ctx.rotate(now/900);
-    ctx.strokeStyle=`rgba(${aura.ring1},${0.9*pulse})`;ctx.lineWidth=2.5;ctx.setLineDash([14,8]);ctx.beginPath();ctx.ellipse(0,0,40,46,0,0,7);ctx.stroke();ctx.restore();
+    ctx.save();ctx.fillStyle=glow;ctx.beginPath();ctx.arc(px+20,py+32,66,0,7);ctx.fill();ctx.translate(px+20,py+34);if(!liteGodAura)ctx.rotate(now/900);
+    ctx.strokeStyle=`rgba(${aura.ring1},${0.9*pulse})`;ctx.lineWidth=2.5;if(!liteGodAura)ctx.setLineDash([14,8]);ctx.beginPath();ctx.ellipse(0,0,40,46,0,0,7);ctx.stroke();ctx.restore();
   }else if(canGod()||hasVip()){
     const pulse=0.55+0.35*Math.sin(now/160);
     ctx.save();ctx.strokeStyle=canGod()?`rgba(251,191,36,${pulse})`:`rgba(${aura.mid},${pulse*0.7})`;ctx.lineWidth=canGod()?3:2;
@@ -1028,15 +1039,16 @@ function collectDrops(range=AUTO_LOOT_RADIUS,forceMagnet=false){for(const d of d
 
 function spawnMobDrops(m){
   const isBoss=m.rank==="boss",isMini=m.rank==="mini";
-  const count=isBoss?6:isMini?3:m.meso>=50?2:1;
+  const count=canGod()?(isBoss?3:1):(isBoss?6:isMini?3:m.meso>=50?2:1);
   for(let i=0;i<count;i++)drops.push({kind:"meso",x:m.x+m.w/2+(Math.random()-.5)*52,y:m.y+12,vx:(Math.random()-.5)*220,vy:-290-Math.random()*120,groundY:groundY()-14,grounded:false,magnet:autoLoot,val:Math.max(1,Math.round(m.meso/count)),phase:Math.random()*6.28,ttl:28});
   const tier=getMobPotionTier(m,currentMap),tierInfo=POTION_TIERS[tier]||POTION_TIERS.s,roll=Math.random();
   const potChance=isBoss?1:isMini?0.75:0.42;
   if(roll<potChance){
     const kind=Math.random()<0.6?"hp_potion":"mp_potion";
     drops.push({kind,tier,x:m.x+m.w/2+(Math.random()-.5)*44,y:m.y+8,vx:(Math.random()-.5)*180,vy:-300-Math.random()*90,groundY:groundY()-14,grounded:false,magnet:autoLoot,val:isBoss?3:isMini?2:1,phase:Math.random()*6.28,ttl:34});
-    addText(m.x+m.w/2,m.y-30,`ดรอป ${kind==="hp_potion"?"❤️ HP":"💙 MP"} ${tierInfo.label}`,"#fde047");
+    if(!canGod())addText(m.x+m.w/2,m.y-30,`ดรอป ${kind==="hp_potion"?"❤️ HP":"💙 MP"} ${tierInfo.label}`,"#fde047");
   }
+  trimFxBuffers();
 }
 
 function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
@@ -1081,7 +1093,7 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
   if(!hitAny)addText(state.x+state.face*45,state.y-45,prefix||"/",defaultColor);
   mobs=mobs.filter(m=>m.hp>0);
   if(!mobs.some(m=>m.rank==="boss"||m.rank==="mini"))hideBossAlert();
-  ui(true);return hitAny;
+  dirtyUi=true;return hitAny;
 }
 
 function attack(skill=false){
@@ -1091,21 +1103,21 @@ function attack(skill=false){
   state.atkAnim=skill?0.24:0.16;
   const godMult=canGod()?10:1,rangeX=(skill?220:115)*cls.rangeMult*(canGod()?1.3:1),mult=(skill?2.15:1)*godMult;
   const hitAny=applyDamageToMobs(rangeX,mult,skill?"✦":"",skill?"#38bdf8":"#fde047",false);
-  if(hitAny)hitstop=Math.max(hitstop,cls.id==="mage"?(skill?0.04:0.02):0.03);
+  if(hitAny&&!canGod())hitstop=Math.max(hitstop,cls.id==="mage"?(skill?0.04:0.02):0.03);
 }
 function castUlti(){
   const cls=CLASSES[playerClass]||CLASSES.warrior,aura=ELEMENTS[playerElem]||ELEMENTS.fire;
   if(!canGod()){if(ultiCd>0){if(!auto)toast(`อัลติยังไม่พร้อม (${ultiCd.toFixed(1)}s)`);return}if(state.mp<cls.mpCost){if(!auto)toast(`MP ไม่พอ (ต้องการ ${cls.mpCost})`);return}state.mp-=cls.mpCost}
-  ultiCd=canGod()?.9:cls.cd;state.ultiAnim=0.72;state.shake=cls.id==="mage"?10:6;state.atkAnim=0.24;
+  ultiCd=canGod()?.9:cls.cd;state.ultiAnim=0.72;state.shake=canGod()?Math.min(state.shake,3):(cls.id==="mage"?10:6);state.atkAnim=0.24;
   pixelFx.trigger(cls.id==="mage"?"nova":cls.id==="archer"?"storm":"dragon",state.face,playerElem);
-  toast(`${cls.icon} ${cls.ultiName}!`);spawnBurst(state.x+state.face*110,state.y+28,`rgb(${aura.core})`,24);
+  if(!auto)toast(`${cls.icon} ${cls.ultiName}!`);spawnBurst(state.x+state.face*110,state.y+28,`rgb(${aura.core})`,24);
   const godMult=canGod()?10:1,rangeX=(cls.id==="archer"?430:cls.id==="mage"?370:270)*(canGod()?1.25:1);
   const hitAny=applyDamageToMobs(rangeX,cls.ultiMult*godMult,"★ULT ",`rgb(${aura.core})`,true);
-  if(hitAny)hitstop=Math.max(hitstop,cls.id==="mage"?0.11:cls.id==="warrior"?0.09:0.08);
+  if(hitAny&&!canGod())hitstop=Math.max(hitstop,cls.id==="mage"?0.11:cls.id==="warrior"?0.09:0.08);
 }
 
 function update(dt){
-  if(hitstop>0){hitstop=Math.max(0,hitstop-dt);pixelFx.step(dt*0.35);state.shake=Math.max(0,state.shake-dt*14);uiCdAccumulator+=dt;if(uiCdAccumulator>=0.1){uiCdAccumulator=0;ui()}return}
+  if(hitstop>0){hitstop=Math.max(0,hitstop-dt);pixelFx.step(dt*0.35);state.shake=Math.max(0,state.shake-dt*14);uiCdAccumulator+=dt;if(uiCdAccumulator>=0.12){uiCdAccumulator=0;ui()}return}
   pixelFx.step(dt);
   attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);ultiCd=Math.max(0,ultiCd-dt);healCd=Math.max(0,healCd-dt);
   state.atkAnim=Math.max(0,state.atkAnim-dt);state.skillAnim=Math.max(0,state.skillAnim-dt);state.ultiAnim=Math.max(0,state.ultiAnim-dt);
@@ -1154,9 +1166,9 @@ function update(dt){
       const dx=px-d.x,dy=py-d.y,dist=Math.hypot(dx,dy)||1;d.x+=(dx/dist)*620*dt;d.y+=(dy/dist)*620*dt;
       if(dist<32){
         const tier=POTION_TIERS[d.tier]||POTION_TIERS.s;
-        if(d.kind==="hp_potion"){state.hpPotions[d.tier]=(state.hpPotions[d.tier]||0)+d.val;spawnBurst(px,py,"#fb7185",7);addText(px,state.y-18,`+❤️ ${tier.name} x${d.val}`,"#fda4af")}
-        else if(d.kind==="mp_potion"){state.mpPotions[d.tier]=(state.mpPotions[d.tier]||0)+d.val;spawnBurst(px,py,"#38bdf8",7);addText(px,state.y-18,`+💙 ${tier.name} x${d.val}`,"#7dd3fc")}
-        else{state.mesos+=d.val;spawnBurst(px,py,"#fde047",6);addText(px,state.y-18,`+🪙 ${d.val}`,"#fef08a")}
+        if(d.kind==="hp_potion"){state.hpPotions[d.tier]=(state.hpPotions[d.tier]||0)+d.val;if(!canGod())spawnBurst(px,py,"#fb7185",7);addText(px,state.y-18,`+❤️ ${tier.name} x${d.val}`,"#fda4af")}
+        else if(d.kind==="mp_potion"){state.mpPotions[d.tier]=(state.mpPotions[d.tier]||0)+d.val;if(!canGod())spawnBurst(px,py,"#38bdf8",7);addText(px,state.y-18,`+💙 ${tier.name} x${d.val}`,"#7dd3fc")}
+        else{state.mesos+=d.val;if(!canGod())spawnBurst(px,py,"#fde047",6);addText(px,state.y-18,`+🪙 ${d.val}`,"#fef08a")}
         invChanged=true;continue;
       }
     }else if(!d.grounded){d.vy+=1200*dt;d.x=Math.max(24,Math.min(1560,d.x+d.vx*dt));d.y+=d.vy*dt;if(d.y>=d.groundY){d.y=d.groundY;d.grounded=true;d.vx=0;d.vy=0}}
@@ -1169,7 +1181,10 @@ function update(dt){
   for(const t of texts){t.y-=48*dt;t.life-=dt}texts=texts.filter(t=>t.life>0);
   cam=Math.max(0,Math.min(Math.max(0,1600-innerWidth),state.x-innerWidth/2));
   if(mobs.filter(m=>m.rank==="normal").length<20)mobs.push(spawn("normal"));
-  if(invChanged){uiCdAccumulator=0;ui(true)}else{uiCdAccumulator+=dt;if(uiCdAccumulator>=0.1){uiCdAccumulator=0;ui()}}
+  if(invChanged)dirtyUi=true;
+  uiCdAccumulator+=dt;
+  if(dirtyUi&&uiCdAccumulator>=0.12){uiCdAccumulator=0;dirtyUi=false;ui(true)}
+  else if(uiCdAccumulator>=0.15){uiCdAccumulator=0;ui()}
 }
 
 function draw(){
