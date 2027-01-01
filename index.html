@@ -138,7 +138,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <div class="flex items-center justify-between">
       <div>
         <div class="text-xl font-extrabold text-amber-300">สมัครสมาชิกใหม่</div>
-        <p class="text-[11px] text-slate-300">สร้างบัญชี เลือกอาชีพ และธาตุเริ่มต้น</p>
+        <p class="text-[11px] text-slate-300">สร้างบัญชี รับ VIP ทดลอง 24 ชม. เลือกอาชีพและธาตุเริ่มต้น</p>
       </div>
       <button type="button" id="closeRegisterModal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-200 text-sm font-bold">✕</button>
     </div>
@@ -181,7 +181,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <h2 class="font-extrabold text-amber-300 text-lg">💎 VIP Membership</h2>
       <button type="button" id="closeVipX" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
     </div>
-    <p class="text-sm">VIP ปลดล็อก Auto Farm, ออร่าทอง และ EXP x2</p>
+    <p class="text-sm">VIP ปลดล็อก Auto Farm, ออร่าทอง และ EXP x2 (สมัครใหม่รับทดลอง 24 ชม.)</p>
+    <div id="vipStatusText" class="text-xs font-bold text-cyan-300">สถานะ: ยังไม่เป็น VIP</div>
 
     <div class="bg-white text-slate-900 rounded-xl p-3 text-center space-y-2">
       <img id="qrImage" src="35041.jpeg" alt="QR PromptPay 49 บาท" class="w-40 h-40 object-contain mx-auto rounded-lg border border-slate-200" onerror="this.classList.add('hidden'); document.getElementById('qrMissing').classList.remove('hidden')">
@@ -311,6 +312,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,limit,ge
 const firebaseConfig={apiKey:"AIzaSyBiEL1LAsiBAIdoycTOMSICliIFK3co3vs",authDomain:"maplemini-96328.firebaseapp.com",projectId:"maplemini-96328",storageBucket:"maplemini-96328.firebasestorage.app",messagingSenderId:"925447945299",appId:"1:925447945299:web:49d2012720ab2e9b761aa6"};
 const ADMIN_EMAIL="noom.eze@gmail.com";
 const LIFETIME_TS=9999999999999;
+const TRIAL_VIP_MS=24*60*60*1000;
 const MAX_LEVEL=120;
 
 const CLASSES={
@@ -463,7 +465,7 @@ if(/Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent)){
   $("webviewHint").classList.remove("hidden");
 }
 
-let user=null,admin=false,godMode=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,authBusy=false;
+let user=null,admin=false,godMode=false,vipUntil=0,trialVipGranted=false,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,authBusy=false;
 let currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0;
 let lastUiSig="",uiCdAccumulator=0;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0}};
@@ -566,6 +568,18 @@ const hasVip=()=>vipUntil>Date.now()||vipUntil>9e12;
 const canGod=()=>admin&&godMode;
 const canEnterMap=(map)=>canGod()||state.level>=map.minLv;
 
+function formatVipStatus(){
+  if(vipUntil>9e12)return"สถานะ: VIP ตลอดชีพ 💎";
+  if(vipUntil>Date.now()){
+    const remMs=vipUntil-Date.now();
+    const hours=Math.floor(remMs/3600000);
+    const mins=Math.max(1,Math.ceil((remMs%3600000)/60000));
+    const tag=trialVipGranted?" (ทดลอง 24 ชม.)":"";
+    return`สถานะ: VIP ใช้งานได้${tag} • เหลืออีก ${hours} ชม. ${mins} นาที`;
+  }
+  return trialVipGranted?"สถานะ: หมดเวลา VIP ทดลอง 24 ชม. แล้ว":"สถานะ: ยังไม่เป็น VIP";
+}
+
 function applyHudCollapse(){
   const mobile=innerWidth<640;
   $("hudActions").classList.toggle("collapsed",mobile&&hudCollapsed);
@@ -622,12 +636,13 @@ function ui(force=false){
   const mpPotStr=`💙 ยา MP: ${mpPotCount} (${formatPotionCounts(state.mpPotions)})`;
   const recTier=POTION_TIERS[getPotionTierForLevel(state.level)]||POTION_TIERS.s;
   const potTierStr=`ไซส์ ${recTier.label}`;
+  const vipStatusStr=formatVipStatus();
 
   const sig=[
     playerClass,playerElem,state.level,state.mesos,hpPct,mpPct,expPct,
     hpText,mpText,expText,currentMap.name,currentMap.minLv,currentMap.maxLv,
     mobMaxHp,auto?1:0,uidText,ultLabel,ultDisabled,god?1:0,
-    hpPotStr,mpPotStr,potTierStr,hpPotCount+mpPotCount
+    hpPotStr,mpPotStr,potTierStr,hpPotCount+mpPotCount,vipStatusStr
   ].join("|");
 
   if(!force&&sig===lastUiSig)return;
@@ -647,6 +662,7 @@ function ui(force=false){
   $("mpPotText").textContent=mpPotStr;
   $("potTierText").textContent=potTierStr;
   if($("healBadge"))$("healBadge").textContent=`${hpPotCount}/${mpPotCount}`;
+  if($("vipStatusText"))$("vipStatusText").textContent=vipStatusStr;
   $("mapName").textContent=currentMap.name;
   $("mapReq").textContent=`เกณฑ์ LV.${currentMap.minLv}–${currentMap.maxLv} • มอน HP ~${mobMaxHp}`;
   $("autoBtn").textContent="🤖 Auto: "+(auto?"ON":"OFF");
@@ -1175,20 +1191,30 @@ async function save(){
 async function load(){
   if(!user)return;
   const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL&&user?.emailVerified===true;
-  let d={},loadedFromCloud=false;
+  let d={},loadedFromCloud=false,grantedTrialNow=false;
   try{
     const r=await call("loadGame")();d=r.data||{};
-    vipUntil=Number(d.vipUntil||0);admin=Boolean(d.isAdmin||emailVerifiedAdmin);godMode=Boolean(admin&&d.godMode);
+    vipUntil=Number(d.vipUntil||0);trialVipGranted=Boolean(d.trialVipGranted);admin=Boolean(d.isAdmin||emailVerifiedAdmin);godMode=Boolean(admin&&d.godMode);
     useDirectDb=false;loadedFromCloud=true;
   }catch(_){useDirectDb=true}
   if(!loadedFromCloud){
     try{
       const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);
       if(!snap.exists()){
-        await setDoc(ref,{email:user.email||"",nickname:playerNickname,classId:playerClass||"warrior",element:playerElem||"fire",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPotions:state.hpPotions,mpPotions:state.mpPotions,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});
-        snap=await getDoc(ref);
+        const trialUntil=Date.now()+TRIAL_VIP_MS;
+        await setDoc(ref,{email:user.email||"",nickname:playerNickname,classId:playerClass||"warrior",element:playerElem||"fire",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPotions:state.hpPotions,mpPotions:state.mpPotions,vipUntil:trialUntil,vipPlan:"trial_1d",trialVipGranted:true,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});
+        snap=await getDoc(ref);grantedTrialNow=true;
       }
-      d=snap.data()||{};vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode);
+      d=snap.data()||{};
+      trialVipGranted=Boolean(d.trialVipGranted);
+      vipUntil=Number(d.vipUntil||0);
+      if(!trialVipGranted&&!user.isAnonymous){
+        const trialUntil=Date.now()+TRIAL_VIP_MS;
+        const nextVip=Math.max(vipUntil,trialUntil);
+        trialVipGranted=true;vipUntil=nextVip;grantedTrialNow=true;
+        await setDoc(ref,{vipUntil:nextVip,vipPlan:d.vipPlan||"trial_1d",trialVipGranted:true,updatedAt:serverTimestamp()},{merge:true});
+      }
+      admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode);
     }catch(e){console.warn("load fallback:",e?.message||e);admin=emailVerifiedAdmin}
   }
   for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
@@ -1210,6 +1236,7 @@ async function load(){
   const label=playerNickname||(user.isAnonymous?"Guest":(user.email||user.uid));
   $("account").textContent=(admin?"👑 ":"")+label;
   ui(true);
+  return grantedTrialNow;
 }
 
 getRedirectResult(auth).catch(e=>{if(e?.code)$("loginError").textContent=formatAuthError(e)});
@@ -1218,10 +1245,12 @@ onAuthStateChanged(auth,async u=>{
   user=u;
   if(!u){
     setAuthBusy(false);$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";
-    auto=false;admin=false;godMode=false;manualWarpMapId="";playerNickname="";syncAdminButton();ui(true);return;
+    auto=false;admin=false;godMode=false;trialVipGranted=false;manualWarpMapId="";playerNickname="";syncAdminButton();ui(true);return;
   }
   $("loginError").textContent="";$("login").classList.add("hidden");$("registerModal").classList.add("hidden");
-  setAuthBusy(false);await load();toast("เข้าสู่ระบบสำเร็จ");
+  setAuthBusy(false);
+  const grantedTrial=await load();
+  toast(grantedTrial?"เข้าสู่ระบบสำเร็จ • รับ VIP ทดลอง 24 ชม. แล้ว!":"เข้าสู่ระบบสำเร็จ");
 });
 
 async function oauthLogin(provider){
@@ -1272,8 +1301,10 @@ $("submitRegister").onclick=async()=>{
   try{
     const cred=await createUserWithEmailAndPassword(auth,email,pass),cls=CLASSES[regClass]||CLASSES.warrior;
     playerClass=cls.id;playerElem=regElem;playerNickname=nick;
-    await setDoc(doc(db,"users",cred.user.uid),{email,nickname:nick,classId:cls.id,element:regElem,level:1,exp:0,maxExp:180,hp:150+cls.hpBonus,maxHp:150+cls.hpBonus,mp:80+cls.mpBonus,maxMp:80+cls.mpBonus,atk:26+cls.atkBonus,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0},mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});
-    closeRegisterModal();toast("สมัครสมาชิกสำเร็จ");
+    const trialUntil=Date.now()+TRIAL_VIP_MS;
+    await setDoc(doc(db,"users",cred.user.uid),{email,nickname:nick,classId:cls.id,element:regElem,level:1,exp:0,maxExp:180,hp:150+cls.hpBonus,maxHp:150+cls.hpBonus,mp:80+cls.mpBonus,maxMp:80+cls.mpBonus,atk:26+cls.atkBonus,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0},vipUntil:trialUntil,vipPlan:"trial_1d",trialVipGranted:true,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});
+    vipUntil=trialUntil;trialVipGranted=true;
+    closeRegisterModal();toast("สมัครสมาชิกสำเร็จ รับ VIP ทดลอง 24 ชม.!");
   }catch(e){setAuthBusy(false);$("regError").textContent=formatAuthError(e)}
 };
 
