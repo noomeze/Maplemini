@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Kanit,sans-serif;background:#0f172a;color:#fff;overflow:hidden;touch-action:manipulation;user-select:none}
 canvas{display:block;width:100%;height:100%}
-.glass{background:rgba(15,23,42,.88);backdrop-filter:blur(9px);border:1px solid #ffffff26}
+.glass{background:rgba(15,23,42,.86);backdrop-filter:blur(9px);border:1px solid #ffffff26}
 button{touch-action:manipulation}
 .hidden{display:none!important}
 .pot-btn{position:relative;overflow:hidden}
@@ -93,36 +93,63 @@ button{touch-action:manipulation}
       </div>
       <button type="button" id="closeShopModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
     </div>
+
     <div class="grid grid-cols-3 gap-2 text-center text-xs">
-      <div class="rounded-xl bg-slate-900/90 border border-rose-500/30 p-2"><div class="text-rose-300 font-bold">❤️ ยา HP (H)</div><div id="bagHp" class="text-base font-extrabold">0</div></div>
-      <div class="rounded-xl bg-slate-900/90 border border-sky-500/30 p-2"><div class="text-sky-300 font-bold">💙 ยา MP (J)</div><div id="bagMp" class="text-base font-extrabold">0</div></div>
-      <div class="rounded-xl bg-slate-900/90 border border-amber-400/30 p-2"><div class="text-amber-300 font-bold">🪙 เมโซ</div><div id="bagMeso" class="text-base font-extrabold">0</div></div>
+      <div class="rounded-xl bg-slate-900/90 border border-rose-500/30 p-2">
+        <div class="text-rose-300 font-bold">❤️ ยา HP (H)</div>
+        <div id="bagHp" class="text-base font-extrabold">0</div>
+      </div>
+      <div class="rounded-xl bg-slate-900/90 border border-sky-500/30 p-2">
+        <div class="text-sky-300 font-bold">💙 ยา MP (J)</div>
+        <div id="bagMp" class="text-base font-extrabold">0</div>
+      </div>
+      <div class="rounded-xl bg-slate-900/90 border border-amber-400/30 p-2">
+        <div class="text-amber-300 font-bold">🪙 เมโซ</div>
+        <div id="bagMeso" class="text-base font-extrabold">0</div>
+      </div>
     </div>
+
     <div class="flex items-center justify-between rounded-xl bg-slate-900/90 border border-emerald-400/35 px-3 py-2 text-xs">
-      <div><div class="font-bold text-emerald-300">🔁 Auto-Refill (แพ็ก 5 ขวด)</div><div class="text-[10px] text-slate-400">ซื้อยาตามเกณฑ์เลเวลอัตโนมัติใน Auto Farm</div></div>
+      <div>
+        <div class="font-bold text-emerald-300">🔁 Auto-Refill (แพ็ก 5 ขวด)</div>
+        <div class="text-[10px] text-slate-400">ซื้อยาตามเกณฑ์เลเวลอัตโนมัติเมื่อยาใกล้หมดใน Auto Farm</div>
+      </div>
       <button type="button" id="autoRefillToggle" class="px-3 py-1.5 rounded-lg bg-slate-700 text-slate-200 font-extrabold">OFF</button>
     </div>
+
     <div id="shopItems" class="space-y-2 text-xs"></div>
+    <p class="text-[10px] text-slate-400">คีย์ลัด: <b>H</b> = ยา HP • <b>J</b> = ยา MP • <b>Z</b> = ตี • <b>X</b> = สกิล • <b>R/Q</b> = อัลติ • <b>E/C</b> = เก็บ</p>
   </div>
 </div>
 
 <div id="classModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
   <div class="glass rounded-2xl p-4 max-w-sm w-full space-y-2.5">
-    <div class="flex items-center justify-between"><h2 class="font-extrabold text-amber-300 text-base">⚔️ เลือกอาชีพ</h2><button type="button" id="closeClassModal" class="text-slate-300 text-sm font-bold">✕</button></div>
+    <div class="flex items-center justify-between">
+      <h2 class="font-extrabold text-amber-300 text-base">⚔️ เลือกอาชีพประจำตัว</h2>
+      <button type="button" id="closeClassModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+    </div>
+    <p class="text-[11px] text-slate-300">กดอัลติ: ปุ่ม <b>ULT</b> หรือคีย์ <b>R / Q</b> (ใช้ MP 25)</p>
     <div id="classList" class="space-y-2 text-xs"></div>
   </div>
 </div>
 
 <div id="elemModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
   <div class="glass rounded-2xl p-4 max-w-sm w-full space-y-2.5">
-    <div class="flex items-center justify-between"><h2 class="font-extrabold text-amber-300 text-base">🔮 เลือกธาตุ</h2><button type="button" id="closeElemModal" class="text-slate-300 text-sm font-bold">✕</button></div>
+    <div class="flex items-center justify-between">
+      <h2 class="font-extrabold text-amber-300 text-base">🔮 เลือกธาตุประจำตัว</h2>
+      <button type="button" id="closeElemModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+    </div>
+    <p class="text-[11px] text-slate-300">ชนะธาตุ ดาเมจ +15% • แพ้ธาตุ ดาเมจ -25% • ออร่า LV.120 เปลี่ยนสีตามธาตุ</p>
     <div id="elemList" class="grid grid-cols-2 gap-2 text-xs"></div>
   </div>
 </div>
 
 <div id="mapModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
   <div class="glass rounded-2xl p-4 max-w-sm w-full space-y-2.5">
-    <div class="flex items-center justify-between"><h2 class="font-extrabold text-amber-300 text-base">🗺️ เลือกแมพ</h2><button type="button" id="closeMapModal" class="text-slate-300 text-sm font-bold">✕</button></div>
+    <div class="flex items-center justify-between">
+      <h2 class="font-extrabold text-amber-300 text-base">🗺️ เลือกแมพตามเกณฑ์เลเวล</h2>
+      <button type="button" id="closeMapModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+    </div>
     <div id="mapList" class="space-y-1.5 text-xs"></div>
   </div>
 </div>
@@ -132,11 +159,11 @@ button{touch-action:manipulation}
     <div class="text-center">
       <div class="text-3xl font-extrabold text-amber-300">MapleStory Mini</div>
       <p class="text-xs text-slate-300">เลือกวิธีเข้าสู่ระบบหรือเข้าเล่นไว</p>
-      <p id="webviewHint" class="hidden text-[11px] text-amber-300 mt-1">ตรวจพบ WebView/แอปแชท — แนะนำกดเปิดใน Chrome/Safari</p>
+      <p id="webviewHint" class="hidden text-[11px] text-amber-300 mt-1">ตรวจพบ WebView/แอปแชท — ระบบจะสลับโหมด Redirect อัตโนมัติ หรือกดเปิดใน Chrome/Safari</p>
     </div>
     <button type="button" id="google" class="auth-btn w-full bg-white text-slate-900 font-bold rounded-xl py-2 text-sm">เข้าสู่ระบบด้วย Google</button>
     <button type="button" id="facebookLogin" class="auth-btn w-full bg-[#1877F2] text-white font-bold rounded-xl py-2 text-sm">เข้าสู่ระบบด้วย Facebook</button>
-    <button type="button" id="guestSignIn" class="auth-btn w-full bg-emerald-500 text-slate-950 font-extrabold rounded-xl py-2 text-sm">⚡ เข้าเล่นไว (Guest)</button>
+    <button type="button" id="guestSignIn" class="auth-btn w-full bg-emerald-500 text-slate-950 font-extrabold rounded-xl py-2 text-sm">⚡ เข้าเล่นไว (Guest ไม่ต้องสมัคร)</button>
     <div class="border-t border-white/15 pt-2 space-y-2">
       <input id="email" type="email" placeholder="อีเมล" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
       <input id="password" type="password" placeholder="รหัสผ่านอย่างน้อย 6 ตัว" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
@@ -152,76 +179,166 @@ button{touch-action:manipulation}
 <div id="registerModal" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-4">
   <div class="glass rounded-3xl p-5 w-full max-w-sm space-y-3 max-h-[92vh] overflow-y-auto">
     <div class="flex items-center justify-between">
-      <div><div class="text-xl font-extrabold text-amber-300">สมัครสมาชิกใหม่</div><p class="text-[11px] text-slate-300">เลือกอาชีพและธาตุเริ่มต้น</p></div>
+      <div>
+        <div class="text-xl font-extrabold text-amber-300">สมัครสมาชิกใหม่</div>
+        <p class="text-[11px] text-slate-300">สร้างบัญชี เลือกอาชีพ และธาตุเริ่มต้น</p>
+      </div>
       <button type="button" id="closeRegisterModal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-200 text-sm font-bold">✕</button>
     </div>
+
     <div class="space-y-2">
       <input id="regName" type="text" maxlength="20" placeholder="ชื่อตัวละคร (ไม่บังคับ)" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
       <input id="regEmail" type="email" placeholder="อีเมล" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
       <input id="regPassword" type="password" placeholder="รหัสผ่านอย่างน้อย 6 ตัว" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
-      <input id="regPasswordConfirm" type="password" placeholder="ยืนยันรหัสผ่าน" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+      <input id="regPasswordConfirm" type="password" placeholder="ยืนยันรหัสผ่านอีกครั้ง" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
     </div>
-    <div class="grid grid-cols-3 gap-1.5 text-xs">
-      <button type="button" data-reg-class="warrior" class="reg-class rounded-xl p-2 border border-amber-400 bg-amber-500/20 font-bold text-amber-200">⚔️ ดาบ</button>
-      <button type="button" data-reg-class="archer" class="reg-class rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold">🏹 ธนู</button>
-      <button type="button" data-reg-class="mage" class="reg-class rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold">🔮 เวท</button>
+
+    <div class="space-y-1">
+      <div class="text-xs font-bold text-amber-300">เลือกอาชีพเริ่มต้น</div>
+      <div class="grid grid-cols-3 gap-1.5 text-xs">
+        <button type="button" data-reg-class="warrior" class="reg-class rounded-xl p-2 border border-amber-400 bg-amber-500/20 font-bold text-amber-200">⚔️ ดาบ</button>
+        <button type="button" data-reg-class="archer" class="reg-class rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold text-white">🏹 ธนู</button>
+        <button type="button" data-reg-class="mage" class="reg-class rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold text-white">🔮 เวท</button>
+      </div>
     </div>
-    <div class="grid grid-cols-2 gap-1.5 text-xs">
-      <button type="button" data-reg-elem="fire" class="reg-elem rounded-xl p-2 border border-amber-400 bg-amber-500/20 font-bold text-amber-200">🔥 ไฟ</button>
-      <button type="button" data-reg-elem="water" class="reg-elem rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold">💧 น้ำ</button>
-      <button type="button" data-reg-elem="nature" class="reg-elem rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold">🌿 พืช</button>
-      <button type="button" data-reg-elem="lightning" class="reg-elem rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold">⚡ สายฟ้า</button>
+
+    <div class="space-y-1">
+      <div class="text-xs font-bold text-cyan-300">เลือกธาตุเริ่มต้น</div>
+      <div class="grid grid-cols-2 gap-1.5 text-xs">
+        <button type="button" data-reg-elem="fire" class="reg-elem rounded-xl p-2 border border-amber-400 bg-amber-500/20 font-bold text-amber-200">🔥 ไฟ</button>
+        <button type="button" data-reg-elem="water" class="reg-elem rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold text-white">💧 น้ำ</button>
+        <button type="button" data-reg-elem="nature" class="reg-elem rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold text-white">🌿 พืช</button>
+        <button type="button" data-reg-elem="lightning" class="reg-elem rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold text-white">⚡ สายฟ้า</button>
+      </div>
     </div>
+
     <p id="regError" class="text-rose-300 text-xs min-h-[1rem]"></p>
     <button type="button" id="submitRegister" class="auth-btn w-full bg-emerald-400 text-slate-950 font-extrabold rounded-xl py-2.5 text-sm">ยืนยันสมัครสมาชิก</button>
-    <button type="button" id="backToLogin" class="w-full bg-slate-800 text-slate-200 rounded-xl py-2 text-xs">กลับหน้าเข้าสู่ระบบ</button>
+    <button type="button" id="backToLogin" class="w-full bg-slate-800 text-slate-200 rounded-xl py-2 text-xs">กลับไปหน้าเข้าสู่ระบบ</button>
   </div>
 </div>
 
 <div id="vipModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
   <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-3 max-h-[92vh] overflow-y-auto">
-    <div class="flex items-center justify-between"><h2 class="font-extrabold text-amber-300 text-lg">💎 VIP Membership</h2><button type="button" id="closeVipX" class="text-slate-300 text-sm font-bold">✕</button></div>
+    <div class="flex items-center justify-between">
+      <h2 class="font-extrabold text-amber-300 text-lg">💎 VIP Membership</h2>
+      <button type="button" id="closeVipX" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+    </div>
+    <p class="text-sm">VIP ปลดล็อก Auto Farm, ออร่าทอง และ EXP x2</p>
+
     <div class="bg-white text-slate-900 rounded-xl p-3 text-center space-y-2">
-      <img src="35041.jpeg" alt="QR PromptPay 49 บาท" class="w-40 h-40 object-contain mx-auto rounded-lg border border-slate-200" onerror="this.classList.add('hidden')">
+      <img id="qrImage" src="35041.jpeg" alt="QR PromptPay 49 บาท" class="w-40 h-40 object-contain mx-auto rounded-lg border border-slate-200" onerror="this.classList.add('hidden'); document.getElementById('qrMissing').classList.remove('hidden')">
+      <div id="qrMissing" class="hidden text-xs text-rose-600 font-semibold py-4">ไม่พบไฟล์ 35041.jpeg</div>
       <div class="text-xs font-extrabold text-emerald-700">โอน 49.00 บาท • นาย ปฐมพงษ์ สิงห์แก้ว</div>
       <div id="vipUid" class="text-[10px] font-mono text-slate-600 break-all">UID: -</div>
-      <a href="35041.jpeg" download="promptpay-49-vip.jpeg" class="inline-block w-full py-2 rounded-lg bg-slate-900 text-amber-300 font-bold text-xs">💾 บันทึกรูป QR</a>
+      <a id="downloadQrBtn" href="35041.jpeg" download="promptpay-49-vip.jpeg" class="inline-block w-full py-2 rounded-lg bg-slate-900 text-amber-300 font-bold text-xs hover:bg-slate-800">
+        💾 บันทึกรูป QR ไปเปิดในแอปธนาคาร
+      </a>
     </div>
-    <input id="slipRef" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-sm" placeholder="เลขอ้างอิงสลิป">
-    <button type="button" id="sendSlip" class="w-full rounded-xl bg-emerald-400 text-slate-950 font-bold py-2 text-xs">ส่งหลักฐานสลิป</button>
-    <p id="slipStatus" class="text-xs text-cyan-300"></p>
+
+    <div class="space-y-2 text-xs">
+      <label class="block font-bold text-amber-300">แนบหลักฐานสลิปหลังโอน</label>
+      <input id="slipFile" type="file" accept="image/*" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-1.5">
+      <img id="slipPreview" alt="ตัวอย่างสลิป" class="hidden max-h-32 mx-auto rounded-lg border border-slate-700 object-contain">
+      <input id="slipRef" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-sm" placeholder="เลขอ้างอิงสลิป (ถ้ามี)">
+      <button type="button" id="sendSlip" class="w-full rounded-xl bg-emerald-400 text-slate-950 font-bold py-2">ส่งหลักฐานสลิปให้แอดมินตรวจ</button>
+      <p id="slipStatus" class="text-xs text-cyan-300"></p>
+    </div>
+
     <button type="button" id="closeVip" class="w-full rounded-xl bg-slate-700 py-2 text-sm">ปิด</button>
   </div>
 </div>
 
-<div id="shareModal" class="hidden fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-4">
-  <div class="glass rounded-3xl p-5 max-w-md w-full space-y-3">
-    <div class="flex items-center justify-between"><h2 class="text-lg font-extrabold text-amber-300">ชวนเพื่อนลุย MapleStory Mini</h2><button type="button" id="closeShareX" class="w-8 h-8 rounded-full bg-slate-800 text-sm font-bold">✕</button></div>
-    <textarea id="shareCaption" rows="2" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs"></textarea>
+<div id="shareModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="glass rounded-3xl p-5 max-w-md w-full space-y-3.5 max-h-[92vh] overflow-y-auto shadow-[0_20px_60px_rgba(0,0,0,.65)] border-amber-300/30">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="text-[11px] uppercase tracking-wider text-amber-300/90 font-bold">Invite Squad</div>
+        <h2 class="text-xl font-extrabold bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300 bg-clip-text text-transparent">
+          ชวนเพื่อนลุย MapleStory Mini
+        </h2>
+      </div>
+      <button type="button" id="closeShareX" class="w-8 h-8 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-sm font-bold">✕</button>
+    </div>
+
+    <div class="relative rounded-2xl overflow-hidden border border-white/15 bg-slate-950">
+      <img id="shareSnapshot" src="share-banner.jpg" alt="แบนเนอร์ MapleStory Mini" class="w-full h-40 object-cover opacity-95">
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent"></div>
+      <div class="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
+        <div>
+          <div id="shareMapLabel" class="text-xs font-bold text-cyan-300">ทุ่งหญ้าเฮเนซิส 1</div>
+          <div class="text-base font-extrabold text-white leading-tight">MapleStory Mini</div>
+          <div class="text-[11px] text-amber-200/90">Auto Farm • EXP x2 • เล่นฟรีบนเบราว์เซอร์</div>
+        </div>
+        <span id="shareBadge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950 shrink-0">LV.1</span>
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-300 font-semibold">ข้อความชวนเพื่อน</span>
+        <button type="button" id="regenCaptionBtn" class="text-cyan-300 hover:text-cyan-200 font-bold">↻ สุ่มคำชวน</button>
+      </div>
+      <textarea id="shareCaption" rows="2" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 p-2.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400"></textarea>
+    </div>
+
     <div class="flex gap-1.5">
       <input id="shareUrlInput" readonly class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-cyan-200 font-mono">
-      <button type="button" id="copyShareBtn" class="px-3.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">คัดลอก</button>
+      <button type="button" id="copyShareBtn" class="px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shrink-0">
+        คัดลอก
+      </button>
     </div>
-    <div class="grid grid-cols-2 gap-2 text-xs font-bold">
-      <a id="lineShareLink" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-[#06C755] text-white text-center">LINE</a>
-      <a id="fbShareLink" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-[#1877F2] text-white text-center">Facebook</a>
+
+    <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+      <button type="button" id="nativeShareBtn" class="py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950">
+        📤 แชร์เลย
+      </button>
+      <a id="lineShareLink" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-[#06C755] text-white text-center">
+        LINE
+      </a>
+      <a id="fbShareLink" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-[#1877F2] text-white text-center">
+        Facebook
+      </a>
     </div>
-    <p id="shareStatus" class="text-xs text-cyan-300 text-center"></p>
+
+    <button type="button" id="downloadCardBtn" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-300/30 text-amber-200 font-bold text-xs">
+      🖼️ บันทึกรูปการ์ดชวนเพื่อน (.PNG)
+    </button>
+
+    <p id="shareStatus" class="text-xs text-cyan-300 text-center min-h-[1rem]"></p>
   </div>
 </div>
 
 <div id="adminModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-3">
   <div class="glass rounded-2xl p-4 w-full max-w-md space-y-2 max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between"><b class="text-purple-300">แผงแอดมิน</b><button type="button" id="closeAdmin">✕</button></div>
-    <div class="flex items-center justify-between rounded-xl bg-slate-900 border border-amber-400/40 px-3 py-2">
-      <div class="text-xs font-bold text-amber-300">⚡ God Mode</div>
+    <div class="flex items-center justify-between rounded-xl bg-slate-900/90 border border-amber-400/40 px-3 py-2">
+      <div>
+        <div class="text-xs font-bold text-amber-300">⚡ God Mode (อมตะ + ดาเมจ x10)</div>
+        <div class="text-[10px] text-slate-400">HP/MP ไม่ลด, โล่ทอง, ฟันกว้างขึ้น</div>
+      </div>
       <button type="button" id="godBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">OFF</button>
     </div>
-    <button type="button" id="resetLevelBtn" class="w-full rounded-xl bg-rose-700 text-white font-extrabold py-2 text-xs">🔄 รีเซตเลเวลกลับ LV.1</button>
-    <div class="flex gap-1.5">
-      <select id="mapSelect" class="flex-1 rounded-lg bg-slate-950 border border-slate-600 p-1.5 text-xs"></select>
-      <button type="button" id="warpMapBtn" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs">วาป</button>
+    <button type="button" id="resetLevelBtn" class="w-full rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-extrabold py-2 text-xs">
+      🔄 รีเซตเลเวลกลับ LV.1 (ล้าง EXP/สเตตัส)
+    </button>
+    <div class="rounded-xl bg-slate-900/90 border border-cyan-400/30 p-2 space-y-1.5">
+      <div class="text-xs font-bold text-cyan-300">🌀 ข้ามแมพ (เฉพาะ God Mode)</div>
+      <div class="flex gap-1.5">
+        <select id="mapSelect" class="flex-1 rounded-lg bg-slate-950 border border-slate-600 p-1.5 text-xs"></select>
+        <button type="button" id="warpMapBtn" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs">วาป</button>
+      </div>
     </div>
+    <input id="targetUid" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-xs" placeholder="UID ผู้เล่น (ว่าง = ตัวเอง)">
+    <select id="vipPlan" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-xs">
+      <option value="30">VIP 30 วัน</option>
+      <option value="7">VIP 7 วัน</option>
+      <option value="lifetime">VIP ตลอดชีพ</option>
+      <option value="revoke">ถอด VIP</option>
+    </select>
+    <button type="button" id="grantVip" class="w-full rounded-lg bg-amber-400 text-slate-950 font-bold p-2">อนุมัติ VIP</button>
+    <button type="button" id="refreshSlips" class="w-full rounded-lg bg-slate-700 p-2 text-xs">โหลดคิวคำขอ</button>
+    <div id="slipQueue" class="max-h-52 overflow-auto text-xs space-y-2"></div>
     <p id="adminStatus" class="text-xs text-cyan-300"></p>
   </div>
 </div>
@@ -229,7 +346,7 @@ button{touch-action:manipulation}
 <div id="toast" class="fixed z-50 top-24 left-1/2 -translate-x-1/2 glass rounded-full px-4 py-2 text-xs text-amber-200 opacity-0 pointer-events-none transition-opacity"></div>
 
 <script>
-const ADMIN_EMAIL="noom.eze@gmail.com",MAX_LEVEL=120,POTION_CD=1.2;
+const ADMIN_EMAIL="noom.eze@gmail.com",LIFETIME_TS=9999999999999,MAX_LEVEL=120,POTION_CD=1.2;
 const CLASSES={
   warrior:{id:"warrior",name:"นักดาบ",short:"ดาบ",icon:"⚔️",ultiName:"คลื่นดาบมังกร",ultiMult:3.8,rangeMult:1.25,mpCost:25,cd:4.8,hpBonus:35,mpBonus:0,atkBonus:4},
   archer:{id:"archer",name:"นักธนู",short:"ธนู",icon:"🏹",ultiName:"ฝนธนูพายุ",ultiMult:3.5,rangeMult:2.4,mpCost:25,cd:4.5,hpBonus:0,mpBonus:10,atkBonus:7},
@@ -249,21 +366,65 @@ const MAPS=[
   {id:"leafre",name:"รังมังกรลีฟรี",minLv:96,maxLv:120,hpBase:11000,hpStep:290,mobAtk:18,exp:210,meso:180,elems:["fire","lightning"],sky1:"#450a0a",sky2:"#fca5a5",hill:"#7f1d1d",ground:"#451a03",grass:"#dc2626",leaf:"#991b1b",mobs:["dragon","knight","scorpion"]}
 ];
 const POTION_TIERS=[
-  {minLv:1,maxLv:20,label:"LV.1–20",hpName:"ยาเล็ก",hpHeal:180,hpPrice:40,mpName:"มานาเล็ก",mpHeal:90,mpPrice:35},
-  {minLv:21,maxLv:45,label:"LV.21–45",hpName:"ยากลาง",hpHeal:520,hpPrice:120,mpName:"มานากลาง",mpHeal:240,mpPrice:105},
-  {minLv:46,maxLv:70,label:"LV.46–70",hpName:"ยาใหญ่",hpHeal:1400,hpPrice:320,mpName:"มานาใหญ่",mpHeal:520,mpPrice:280},
-  {minLv:71,maxLv:95,label:"LV.71–95",hpName:"ยาพิเศษ",hpHeal:3600,hpPrice:780,mpName:"มานาพิเศษ",mpHeal:1100,mpPrice:680},
+  {minLv:1,maxLv:20,label:"LV.1–20",hpName:"ยาฟื้นฟูเล็ก",hpHeal:180,hpPrice:40,mpName:"มานาเล็ก",mpHeal:90,mpPrice:35},
+  {minLv:21,maxLv:45,label:"LV.21–45",hpName:"ยาฟื้นฟูกลาง",hpHeal:520,hpPrice:120,mpName:"มานากลาง",mpHeal:240,mpPrice:105},
+  {minLv:46,maxLv:70,label:"LV.46–70",hpName:"ยาฟื้นฟูใหญ่",hpHeal:1400,hpPrice:320,mpName:"มานาใหญ่",mpHeal:520,mpPrice:280},
+  {minLv:71,maxLv:95,label:"LV.71–95",hpName:"ยาฟื้นฟูพิเศษ",hpHeal:3600,hpPrice:780,mpName:"มานาพิเศษ",mpHeal:1100,mpPrice:680},
   {minLv:96,maxLv:120,label:"LV.96–120",hpName:"อีลิคเซอร์ HP",hpHeal:9000,hpPrice:1650,mpName:"อีลิคเซอร์ MP",mpHeal:2600,mpPrice:1450}
 ];
+const SHARE_CAPTIONS=[
+  (m,lv)=>`ตอนนี้อยู่ ${m.name} (LV.${lv}) มาเข้าตี้ตีมอนด้วยกันดิ! เล่นบนเว็บได้เลยไม่ต้องโหลด`,
+  (m,lv)=>`ใครว่างมาลุย ${m.name} หน่อย LV.${lv} กำลังฟาร์มเพลิน ลิงก์เข้าเล่นด้านล่าง`,
+  (m,lv)=>`MapleStory Mini เวอร์ชันเว็บเปิดแล้วนะ ตอนนี้ LV.${lv} ที่ ${m.name} ลองเข้ามาเทสกัน`
+];
+const AUTH_ERRORS={
+  "auth/invalid-email":"รูปแบบอีเมลไม่ถูกต้อง",
+  "auth/email-already-in-use":"อีเมลนี้ถูกสมัครไปแล้ว ลองกดเข้าสู่ระบบ",
+  "auth/weak-password":"รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร",
+  "auth/user-not-found":"ไม่พบบัญชีอีเมลนี้",
+  "auth/wrong-password":"รหัสผ่านไม่ถูกต้อง",
+  "auth/invalid-credential":"อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+  "auth/operation-not-allowed":"ยังไม่ได้เปิดวิธีล็อกอินนี้ใน Firebase Console",
+  "auth/unauthorized-domain":"โดเมนนี้ยังไม่ได้เพิ่มใน Authorized domains ของ Firebase",
+  "auth/popup-blocked":"เบราว์เซอร์บล็อกป๊อปอัป (กำลัง/ลองโหมด Redirect หรือเปิดใน Chrome/Safari)",
+  "auth/web-storage-unsupported":"เบราว์เซอร์บล็อก Storage/คุกกี้สำหรับ Redirect",
+  "auth/network-request-failed":"การเชื่อมต่อเครือข่ายมีปัญหา"
+};
+
+function createPixelFXEngine(){
+  const bufW=128,bufH=72,colorCanvas=document.createElement("canvas");colorCanvas.width=bufW;colorCanvas.height=bufH;const cCtx=colorCanvas.getContext("2d");
+  const lightCanvas=document.createElement("canvas");lightCanvas.width=bufW;lightCanvas.height=bufH;const lCtx=lightCanvas.getContext("2d");
+  const PALETTES={fire:["#450a0a","#b91c1c","#f97316","#fde047","#ffffff"],water:["#082f49","#0284c7","#38bdf8","#bae6fd","#ffffff"],nature:["#052e16","#15803d","#34d399","#bef264","#ffffff"],lightning:["#2e1065","#7c3aed","#c084fc","#fef08a","#ffffff"]};
+  let active=null;
+  const seeded=(s,i)=>{const x=Math.sin(s*91.7+i*19.31)*43758.5453;return x-Math.floor(x)};
+  function trigger(kind,dir,elem){const durMap={orb:.34,nova:.74,slash:.24,dragon:.62,volley:.28,storm:.68};active={kind,t:0,dur:durMap[kind]||.34,dir:dir||1,elem:PALETTES[elem]?elem:"fire",seed:((Date.now()^Math.floor(Math.random()*9999))%997)+1}}
+  function step(dt){if(!active)return;active.t+=dt;if(active.t>=active.dur)active=null}
+  function render(targetCtx,px,py,dir){
+    if(!active)return;
+    const p=Math.min(1,active.t/active.dur),pal=PALETTES[active.elem]||PALETTES.fire;
+    cCtx.clearRect(0,0,bufW,bufH);lCtx.clearRect(0,0,bufW,bufH);
+    if(active.kind==="orb"){const cx=Math.round(24+p*78),cy=Math.round(38-Math.sin(p*Math.PI)*6),r=Math.max(3,Math.round((1-Math.abs(p-.35))*8));cCtx.fillStyle=pal[2];cCtx.beginPath();cCtx.arc(cx,cy,r,0,Math.PI*2);cCtx.fill();cCtx.fillStyle=pal[4];cCtx.beginPath();cCtx.arc(cx,cy,Math.max(2,r-2),0,Math.PI*2);cCtx.fill();lCtx.fillStyle=pal[3];lCtx.beginPath();cCtx.arc(cx,cy,r+4,0,Math.PI*2);lCtx.fill()}
+    else if(active.kind==="nova"){const cx=76,cy=42,e=1-Math.pow(1-p,3),rad=10+e*28;cCtx.strokeStyle=pal[2];cCtx.lineWidth=2;cCtx.beginPath();cCtx.arc(cx,cy,rad,0,Math.PI*2);cCtx.stroke();for(let i=0;i<24;i++){const a=(i/24)*Math.PI*2+seeded(active.seed,i)*.25,d=8+e*36;cCtx.fillStyle=p<.15?pal[4]:pal[3];cCtx.fillRect(Math.round(cx+Math.cos(a)*d),Math.round(cy+Math.sin(a)*d*.65),3,3);lCtx.fillStyle=pal[2];lCtx.fillRect(Math.round(cx+Math.cos(a)*d)-1,Math.round(cy+Math.sin(a)*d*.65)-1,5,5)}}
+    else if(active.kind==="slash"){for(let i=0;i<14;i++){const t=i/14,a=-1.15+t*2.3,r=18+Math.sin(p*Math.PI)*7,x=Math.round(34+Math.cos(a)*r),y=Math.round(38+Math.sin(a)*r);cCtx.fillStyle=p<.2?pal[4]:pal[2];cCtx.fillRect(x-2,y-2,4,4);lCtx.fillStyle=pal[3];cCtx.fillRect(x-3,y-3,6,6)}}
+    else if(active.kind==="dragon"){const hx=Math.round(30+p*84);for(let s=0;s<6;s++){const wx=hx-s*11,wy=Math.round(38+Math.sin(p*10-s*.9)*6),r=Math.max(3,11-s*1.5);cCtx.fillStyle=s===0&&p<.25?pal[4]:pal[2];cCtx.beginPath();cCtx.arc(wx,wy,r,0,Math.PI*2);cCtx.fill();lCtx.fillStyle=pal[3];cCtx.beginPath();cCtx.arc(wx,wy,r+3,0,Math.PI*2);lCtx.fill()}}
+    else if(active.kind==="volley"){const ax=Math.round(28+p*86);cCtx.fillStyle=pal[4];cCtx.fillRect(ax-14,37,16,2);cCtx.fillStyle=pal[3];cCtx.fillRect(ax-2,35,4,6);lCtx.fillStyle=pal[2];cCtx.fillRect(ax-18,35,24,6)}
+    else{for(let i=0;i<9;i++){const drop=Math.min(1,Math.max(0,p*1.45-seeded(active.seed,i)*.25)),ax=Math.round(42+i*10+drop*26),ay=Math.round(6+drop*48);cCtx.fillStyle=pal[3];cCtx.fillRect(ax-6,ay-14,2,14);lCtx.fillStyle=pal[2];cCtx.fillRect(ax-8,ay-10,5,10)}}
+    targetCtx.save();targetCtx.imageSmoothingEnabled=false;const big=["nova","dragon","storm"].includes(active.kind),w=big?360:220,h=big?204:124;
+    targetCtx.translate(px+20,py+28);targetCtx.scale(dir,1);targetCtx.drawImage(colorCanvas,-36,-h*.58,w,h);
+    targetCtx.globalCompositeOperation="lighter";targetCtx.globalAlpha=big?.62:.48;targetCtx.drawImage(lightCanvas,-36,-h*.58,w,h);targetCtx.restore();
+  }
+  return{trigger,step,render};
+}
 
 const $=id=>document.getElementById(id);
 const isWebView=/Line|FBAN|FBAV|Instagram|wv\b/i.test(navigator.userAgent);
 if(isWebView)$("webviewHint").classList.remove("hidden");
 
-let user=null,admin=false,godMode=false,vipUntil=0,auto=false,autoRefill=false,hudCollapsed=true,currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0,toastTimer=null,fb=null;
+let user=null,admin=false,godMode=false,vipUntil=0,auto=false,autoRefill=false,hudCollapsed=true,slipHash="",currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0,toastTimer=null,fb=null;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPots:5,mpPots:5};
 const keys={left:false,right:false,jump:false};
 let mobs=[],drops=[],particles=[],texts=[],cam=0,attackCd=0,skillCd=0,ultiCd=0,hpCd=0,mpCd=0,refillCd=0;
+const pixelFx=createPixelFXEngine();
 
 const canvas=$("game"),ctx=canvas.getContext("2d");
 const groundY=()=>innerHeight-100;
@@ -273,11 +434,10 @@ const getTier=(lv=state.level)=>POTION_TIERS.find(t=>lv>=t.minLv&&lv<=t.maxLv)||
 const getRecMap=(lv=state.level)=>MAPS.slice().reverse().find(m=>lv>=m.minLv)||MAPS[0];
 const canEnter=(m)=>canGod()||state.level>=m.minLv;
 const getElemMult=(a,d)=>{const e=ELEMENTS[a];if(!e||!d)return 1;if(e.beats===d)return 1.15;if(e.weak===d)return 0.75;return 1};
-
-function toast(s){$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2200)}
-function addText(x,y,t,c="#fde047"){texts.push({x,y,t,c,life:0.85})}
-function spawnBurst(x,y,color="#fde047",count=8){for(let i=0;i<count;i++){const a=(Math.PI*2*i)/count+(Math.random()-.5)*.5,spd=70+Math.random()*130;particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-60,r:2.5+Math.random()*2.5,color,life:.5})}}
 function setAuthBusy(b){document.querySelectorAll(".auth-btn").forEach(el=>{el.disabled=b;el.classList.toggle("opacity-60",b)})}
+function toast(s){$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2200)}
+function addText(x,y,t,c="#fde047"){texts.push({x,y,t,c,life:.85})}
+function spawnBurst(x,y,color="#fde047",count=8){for(let i=0;i<count;i++){const a=(Math.PI*2*i)/count+(Math.random()-.5)*.5,spd=70+Math.random()*130;particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-60,r:2.5+Math.random()*2.5,color,life:.5})}}
 
 function applyHud(){const m=innerWidth<640;$("hudActions").classList.toggle("collapsed",m&&hudCollapsed);$("hudStats").classList.toggle("collapsed",m&&hudCollapsed);$("toggleHud").textContent=m&&hudCollapsed?"☰":"✕"}
 function resize(){const pg=groundY();canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);if(state.grounded||state.y===0)state.y=groundY()-66;else state.y+=groundY()-pg;for(const d of drops)if(d.grounded)d.y=groundY()-14;applyHud()}
@@ -331,23 +491,30 @@ async function saveGame(){
   if(!user)return;
   const p={level:state.level,exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,hpPots:state.hpPots,mpPots:state.mpPots,autoRefill,godMode:admin&&godMode,mapId:currentMap.id,classId:playerClass,element:playerElem,nickname:playerNickname};
   writeLocal(user.uid,p);
-  if(fb?.db&&!user.isAnonymous)fb.setDoc(fb.doc(fb.db,"users",user.uid),{...p,email:user.email||"",updatedAt:fb.serverTimestamp()},{merge:true}).catch(()=>{});
+  if(fb?.db&&fb?.setDoc&&!user.isAnonymous)fb.setDoc(fb.doc(fb.db,"users",user.uid),{...p,email:user.email||"",updatedAt:fb.serverTimestamp()},{merge:true}).catch(()=>{});
 }
 
-function enterLocalSession(u,msg){
+async function enterSession(u,msg){
   user=u;
-  const d=readLocal(u.uid)||{};
+  let d=readLocal(u.uid)||{};
+  if(fb?.db&&fb?.getDoc&&!u.isAnonymous){
+    try{const snap=await Promise.race([fb.getDoc(fb.doc(fb.db,"users",u.uid)),new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),3500))]);if(snap.exists())d={...d,...(snap.data()||{})}}catch(_){}
+  }
   for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos","hpPots","mpPots"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
+  if(typeof d.autoRefill==="boolean")autoRefill=d.autoRefill;
   if(d.classId&&CLASSES[d.classId])playerClass=d.classId;
   if(d.element&&ELEMENTS[d.element])playerElem=d.element;
   if(typeof d.nickname==="string")playerNickname=d.nickname;
+  vipUntil=Number(d.vipUntil||0);
   admin=(u.email||"").toLowerCase()===ADMIN_EMAIL&&u.emailVerified===true;
+  godMode=Boolean(admin&&d.godMode);
   syncAdmin();
   $("loginError").textContent="";
   $("login").classList.add("hidden");$("registerModal").classList.add("hidden");
   $("account").textContent=(admin?"👑 ":"")+(playerNickname||(u.isAnonymous?"Guest":(u.email||u.uid)));
-  applyMap(getRecMap().id,true);ui();toast(msg||"เข้าสู่ระบบสำเร็จ");
+  applyMap(canGod()?(d.mapId||getRecMap().id):getRecMap().id,true,canGod());ui();if(msg)toast(msg);
 }
+window.__mapleEnterSession=enterSession;
 
 function renderShop(){
   const t=getTier();$("shopTierLabel").textContent=`เกณฑ์เลเวลปัจจุบัน: ${t.label}`;
@@ -364,22 +531,40 @@ function renderShop(){
 
 $("shopBtn").onclick=()=>{renderShop();$("shopModal").classList.remove("hidden")};$("closeShopModal").onclick=()=>$("shopModal").classList.add("hidden");
 $("autoRefillToggle").onclick=()=>{autoRefill=!autoRefill;syncRefill();saveGame()};
-$("classBtn").onclick=()=>{const box=$("classList");box.replaceChildren();Object.values(CLASSES).forEach(c=>{const b=document.createElement("button");b.type="button";b.className="w-full rounded-xl p-3 border text-left "+(playerClass===c.id?"border-amber-400 bg-amber-500/20":"border-slate-700 bg-slate-900");b.textContent=`${c.icon} ${c.name} — อัลติ ${c.ultiName}`;b.onclick=()=>{playerClass=c.id;$("classModal").classList.add("hidden");ui();saveGame()};box.append(b)});$("classModal").classList.remove("hidden")};
+$("classBtn").onclick=()=>{const box=$("classList");box.replaceChildren();Object.values(CLASSES).forEach(c=>{const b=document.createElement("button");b.type="button";b.className="w-full rounded-xl p-3 border text-left "+(playerClass===c.id?"border-amber-400 bg-amber-500/20":"border-slate-700 bg-slate-900");b.innerHTML=`<div class="font-bold">${c.icon} ${c.name}</div><div class="text-[10px] text-slate-300">อัลติ ${c.ultiName} x${c.ultiMult}</div>`;b.onclick=()=>{playerClass=c.id;$("classModal").classList.add("hidden");ui();saveGame()};box.append(b)});$("classModal").classList.remove("hidden")};
 $("closeClassModal").onclick=()=>$("classModal").classList.add("hidden");
 $("elemBtn").onclick=()=>{const box=$("elemList");box.replaceChildren();Object.values(ELEMENTS).forEach(e=>{const b=document.createElement("button");b.type="button";b.className="rounded-xl p-2.5 border text-left font-bold "+(playerElem===e.id?"border-amber-400 bg-amber-500/20":"border-slate-700 bg-slate-900");b.textContent=`${e.icon} ${e.name}`;b.onclick=()=>{playerElem=e.id;$("elemModal").classList.add("hidden");ui();saveGame()};box.append(b)});$("elemModal").classList.remove("hidden")};
 $("closeElemModal").onclick=()=>$("elemModal").classList.add("hidden");
 $("mapBtn").onclick=()=>{const box=$("mapList");box.replaceChildren();MAPS.forEach(m=>{const ok=canEnter(m),b=document.createElement("button");b.type="button";b.className="w-full rounded-xl p-2.5 border text-left flex justify-between "+(ok?"border-slate-700 bg-slate-900":"border-slate-800 bg-slate-950 text-slate-500");b.innerHTML=`<span>${m.name}</span><span>LV.${m.minLv}+</span>`;b.onclick=()=>{if(!ok){toast(`ต้อง LV.${m.minLv}`);return}applyMap(m.id,false,canGod());$("mapModal").classList.add("hidden")};box.append(b)});$("mapModal").classList.remove("hidden")};
 $("closeMapModal").onclick=()=>$("mapModal").classList.add("hidden");
 $("vipBtn").onclick=()=>{ui();$("vipModal").classList.remove("hidden")};$("closeVip").onclick=$("closeVipX").onclick=()=>$("vipModal").classList.add("hidden");
-$("sendSlip").onclick=()=>{if(!user)return;$("slipStatus").textContent="บันทึกคำขอแล้ว รอแอดมินตรวจสอบ"};
-$("shareBtn").onclick=()=>{const u=new URL(location.href);u.searchParams.set("map",currentMap.id);$("shareUrlInput").value=u.toString();$("shareCaption").value=`อยู่ ${currentMap.name} (LV.${state.level}) มาตีมอนด้วยกัน`;$("lineShareLink").href=`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(u.toString())}`;$("fbShareLink").href=`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u.toString())}`;$("shareModal").classList.remove("hidden")};
-$("closeShareX").onclick=()=>$("shareModal").classList.add("hidden");
+
+async function sha256File(file){const buf=await file.arrayBuffer(),dig=await crypto.subtle.digest("SHA-256",buf);return[...new Uint8Array(dig)].map(b=>b.toString(16).padStart(2,"0")).join("")}
+$("slipFile").onchange=async e=>{const f=e.target.files?.[0];slipHash="";if(!f)return;$("slipPreview").src=URL.createObjectURL(f);$("slipPreview").classList.remove("hidden");slipHash=await sha256File(f);$("slipStatus").textContent="แนบสลิปแล้ว"};
+$("sendSlip").onclick=async()=>{if(!user)return;const ref=$("slipRef").value.trim();if(!slipHash&&!ref){$("slipStatus").textContent="แนบรูปสลิปหรือกรอกเลขอ้างอิงก่อน";return}const id=slipHash?`hash_${slipHash.slice(0,24)}`:`ref_${ref.replace(/[^a-zA-Z0-9_-]/g,"_")}`;if(fb?.db&&fb?.setDoc){await fb.setDoc(fb.doc(fb.db,"slip_submissions",id),{uid:user.uid,email:user.email||"",refCode:ref,fileHash:slipHash,amount:49,status:"pending",createdAt:fb.serverTimestamp()},{merge:true}).catch(()=>{})}$("slipStatus").textContent="ส่งหลักฐานแล้ว รอแอดมินตรวจสอบ"};
+
+const shareBannerImg=new Image();shareBannerImg.src="share-banner.jpg";
+function buildShareCardCanvas(){
+  const c=document.createElement("canvas");c.width=1080;c.height=600;const g=c.getContext("2d");
+  const bg=g.createLinearGradient(0,0,c.width,c.height);bg.addColorStop(0,currentMap.sky1);bg.addColorStop(.55,"#0f172a");bg.addColorStop(1,"#020617");g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
+  if(shareBannerImg.complete&&shareBannerImg.naturalWidth>0){const s=Math.max(c.width/shareBannerImg.naturalWidth,c.height/shareBannerImg.naturalHeight),w=shareBannerImg.naturalWidth*s,h=shareBannerImg.naturalHeight*s;g.globalAlpha=.72;g.drawImage(shareBannerImg,(c.width-w)/2,(c.height-h)/2,w,h);g.globalAlpha=1}
+  g.fillStyle="#fde047";g.font="800 58px Kanit,sans-serif";g.fillText("MapleStory Mini",68,130);
+  const cls=CLASSES[playerClass]||CLASSES.warrior;g.fillStyle="#67e8f9";g.font="700 32px Kanit,sans-serif";g.fillText(`${currentMap.name} • ${cls.icon} ${cls.name} • LV.${state.level} • 🪙 ${state.mesos.toLocaleString()}`,68,195);return c;
+}
+function updateShareLinks(){const u=new URL(location.href);u.searchParams.set("map",currentMap.id);$("shareUrlInput").value=u.toString();$("lineShareLink").href=`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(u.toString())}`;$("fbShareLink").href=`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u.toString())}`}
+$("shareBtn").onclick=()=>{$("shareMapLabel").textContent=currentMap.name;$("shareBadge").textContent=`LV.${state.level}`;$("shareCaption").value=SHARE_CAPTIONS[Math.floor(Math.random()*SHARE_CAPTIONS.length)](currentMap,state.level);updateShareLinks();$("shareModal").classList.remove("hidden")};
+$("closeShareX").onclick=()=>$("shareModal").classList.add("hidden");$("regenCaptionBtn").onclick()=>{$("shareCaption").value=SHARE_CAPTIONS[Math.floor(Math.random()*SHARE_CAPTIONS.length)](currentMap,state.level);updateShareLinks()};
 $("copyShareBtn").onclick=async()=>{try{await navigator.clipboard.writeText(`${$("shareCaption").value}\n${$("shareUrlInput").value}`);$("shareStatus").textContent="คัดลอกแล้ว"}catch(_){}};
-$("adminBtn").onclick=()=>{if(!admin)return;$("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name}</option>`).join("");$("adminModal").classList.remove("hidden")};
+$("nativeShareBtn").onclick=async()=>{if(navigator.share){try{await navigator.share({title:"MapleStory Mini",text:$("shareCaption").value,url:$("shareUrlInput").value});return}catch(e){if(e?.name==="AbortError")return}}$("copyShareBtn").click()};
+$("downloadCardBtn").onclick=()=>{const a=document.createElement("a");a.href=buildShareCardCanvas().toDataURL("image/png");a.download=`maplestory-mini-${currentMap.id}.png`;document.body.append(a);a.click();a.remove()};
+
+$("adminBtn").onclick=()=>{if(!admin)return;syncGod();$("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name}</option>`).join("");$("adminModal").classList.remove("hidden")};
 $("closeAdmin").onclick=()=>$("adminModal").classList.add("hidden");
 $("godBtn").onclick=()=>{if(!admin)return;godMode=!godMode;syncGod();ui();saveGame()};
 $("resetLevelBtn").onclick=()=>{if(!admin)return;state.level=1;state.exp=0;state.maxExp=180;state.maxHp=150;state.hp=150;state.maxMp=80;state.mp=80;state.atk=26;applyMap(MAPS[0].id,true);ui();saveGame();toast("รีเซต LV.1 แล้ว")};
 $("warpMapBtn").onclick=()=>{if(!admin||!godMode){toast("เปิด God Mode ก่อน");return}applyMap($("mapSelect").value,false,true);$("adminModal").classList.add("hidden")};
+$("grantVip").onclick=async()=>{if(!admin||!fb?.db||!fb?.setDoc)return;const uid=$("targetUid").value.trim()||user.uid,plan=$("vipPlan").value,nextVip=plan==="lifetime"?LIFETIME_TS:plan==="revoke"?0:Date.now()+Number(plan)*86400000;await fb.setDoc(fb.doc(fb.db,"users",uid),{vipUntil:nextVip,vipPlan:plan==="revoke"?"free":plan,vipUpdatedAt:fb.serverTimestamp()},{merge:true});$("adminStatus").textContent="อัปเดต VIP แล้ว"};
+$("refreshSlips").onclick=async()=>{if(!admin||!fb?.db||!fb?.getDocs)return;const box=$("slipQueue");box.replaceChildren();const snap=await fb.getDocs(fb.query(fb.collection(fb.db,"slip_submissions"),fb.where("status","==","pending"),fb.limit(20)));snap.forEach(d=>{const s=d.data(),r=document.createElement("div");r.className="rounded-lg bg-slate-900 p-2";r.textContent=`${s.uid} | ${s.refCode||"-"} | ${s.amount} บาท`;box.append(r)})};
 
 function syncReg(){
   document.querySelectorAll(".reg-class").forEach(b=>b.className="reg-class rounded-xl p-2 border font-bold "+(b.dataset.regClass===regClass?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900"));
@@ -390,15 +575,16 @@ document.querySelectorAll(".reg-elem").forEach(b=>b.onclick=()=>{regElem=b.datas
 $("register").onclick=()=>{syncReg();$("registerModal").classList.remove("hidden")};
 $("closeRegisterModal").onclick=$("backToLogin").onclick=()=>$("registerModal").classList.add("hidden");
 
+function formatErr(e){const c=e?.code||"";return `${AUTH_ERRORS[c]||e?.message||"เข้าสู่ระบบไม่สำเร็จ"}${c?` [${c}]`:""}`}
 $("submitRegister").onclick=async()=>{
   const nick=$("regName").value.trim(),email=$("regEmail").value.trim(),pass=$("regPassword").value,conf=$("regPasswordConfirm").value;
   if(!email||pass.length<6){$("regError").textContent="กรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัว";return}
   if(pass!==conf){$("regError").textContent="รหัสผ่านไม่ตรงกัน";return}
   playerClass=regClass;playerElem=regElem;playerNickname=nick;
-  if(!fb?.auth){enterLocalSession({uid:"local_"+Date.now(),email,isAnonymous:false},"สมัครสมาชิกโหมดเครื่องสำเร็จ");return}
+  if(!fb?.auth){enterSession({uid:"local_"+Date.now(),email,isAnonymous:false},"สมัครสมาชิกโหมดเครื่องสำเร็จ");return}
   setAuthBusy(true);
-  try{const cred=await fb.createUserWithEmailAndPassword(fb.auth,email,pass);writeLocal(cred.user.uid,{nickname:nick,classId:regClass,element:regElem});enterLocalSession(cred.user,"สมัครสมาชิกสำเร็จ")}
-  catch(e){$("regError").textContent=`${e.message} [${e.code||"err"}]`}
+  try{const cred=await fb.createUserWithEmailAndPassword(fb.auth,email,pass);writeLocal(cred.user.uid,{nickname:nick,classId:regClass,element:regElem});await enterSession(cred.user,"สมัครสมาชิกสำเร็จ")}
+  catch(e){$("regError").textContent=formatErr(e)}
   finally{setAuthBusy(false)}
 };
 
@@ -407,14 +593,12 @@ async function doProvider(kind){
   if(!fb?.auth){$("loginError").textContent="Firebase Auth ยังไม่พร้อม — กด Guest เพื่อเล่นได้ทันที";return}
   const provider=kind==="facebook"?new fb.FacebookAuthProvider():new fb.GoogleAuthProvider();
   setAuthBusy(true);
-  try{
-    if(isWebView){await fb.signInWithRedirect(fb.auth,provider);return}
-    await fb.signInWithPopup(fb.auth,provider);
-  }catch(e){
+  try{if(isWebView){await fb.signInWithRedirect(fb.auth,provider);return}await fb.signInWithPopup(fb.auth,provider)}
+  catch(e){
     if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(e?.code)){
-      try{await fb.signInWithRedirect(fb.auth,provider);return}catch(e2){e=e2}
+      try{$("loginError").textContent="กำลังเปลี่ยนไปโหมด Redirect...";await fb.signInWithRedirect(fb.auth,provider);return}catch(e2){e=e2}
     }
-    $("loginError").textContent=`${e.message||"เข้าสู่ระบบไม่สำเร็จ"} [${e.code||"err"}]`;
+    $("loginError").textContent=formatErr(e);
   }finally{setAuthBusy(false)}
 }
 $("google").onclick=()=>doProvider("google");
@@ -422,73 +606,86 @@ $("facebookLogin").onclick=()=>doProvider("facebook");
 $("guestSignIn").onclick=async()=>{
   $("loginError").textContent="";setAuthBusy(true);
   try{if(fb?.auth){await fb.signInAnonymously(fb.auth);return}}catch(_){}
-  enterLocalSession({uid:"guest_"+Math.random().toString(36).slice(2,8),isAnonymous:true},"เข้าเล่นแบบ Guest แล้ว");
+  await enterSession({uid:"guest_"+Math.random().toString(36).slice(2,8),isAnonymous:true},"เข้าเล่นแบบ Guest แล้ว");
   setAuthBusy(false);
 };
 $("signIn").onclick=async()=>{
-  $("loginError").textContent="";
-  const email=$("email").value.trim(),pass=$("password").value;
+  $("loginError").textContent="";const email=$("email").value.trim(),pass=$("password").value;
   if(!fb?.auth){$("loginError").textContent="Firebase Auth ยังไม่พร้อม";return}
   setAuthBusy(true);
   try{await fb.signInWithEmailAndPassword(fb.auth,email,pass)}
-  catch(e){$("loginError").textContent=`${e.message} [${e.code||"err"}]`}
+  catch(e){$("loginError").textContent=formatErr(e)}
   finally{setAuthBusy(false)}
 };
 $("logoutBtn").onclick=async()=>{await saveGame();if(fb?.auth)await fb.signOut(fb.auth).catch(()=>{});user=null;auto=false;$("login").classList.remove("hidden")};
 
 function useHp(){if(hpCd>0||state.hp>=state.maxHp)return;const t=getTier();if(state.hpPots>0){state.hpPots--;state.hp=Math.min(state.maxHp,state.hp+t.hpHeal);addText(state.x+20,state.y-24,`+${t.hpHeal} HP`,"#fb7185")}hpCd=POTION_CD;ui()}
-function useMp(){if(mpCd>0||state.mp>=state.maxMp)return;const t=getTier();if(state.mpPots>0){state.mpPots--;state.mp=Math.min(state.maxMp,state.mp+t.mpHeal);addText(state.x+20,state.y-40,`+${t.mpHeal} MP`,"#38bdf8")}hpCd=mpCd=POTION_CD;ui()}
+function useMp(){if(mpCd>0||state.mp>=state.maxMp)return;const t=getTier();if(state.mpPots>0){state.mpPots--;state.mp=Math.min(state.maxMp,state.mp+t.mpHeal);addText(state.x+20,state.y-40,`+${t.mpHeal} MP`,"#38bdf8")}mpCd=POTION_CD;ui()}
 function attack(skill=false){
+  const cls=CLASSES[playerClass]||CLASSES.warrior;
   if(skill&&(skillCd>0||(!canGod()&&state.mp<12)))return;
   if(!skill&&attackCd>0)return;
-  if(skill){if(!canGod())state.mp-=12;skillCd=.55;state.skillAnim=.25}else attackCd=.22;
-  state.atkAnim=.2;const mult=(skill?2.15:1)*(canGod()?10:1);
+  if(skill){if(!canGod())state.mp-=12;skillCd=.55;state.skillAnim=.25;pixelFx.trigger(cls.id==="mage"?"orb":cls.id==="archer"?"volley":"slash",state.face,playerElem)}
+  else{attackCd=.22;pixelFx.trigger(cls.id==="archer"?"volley":"slash",state.face,playerElem)}
+  state.atkAnim=.2;const mult=(skill?2.15:1)*(canGod()?10:1);let hitAny=false;
   for(const m of mobs){
-    if(Math.abs(m.x-state.x)<(skill?240:125)){
+    if(Math.abs(m.x-state.x)<(skill?240:125)*cls.rangeMult){
       const dmg=Math.max(1,Math.round(state.atk*mult*getElemMult(playerElem,m.elem)));
-      m.hp-=dmg;addText(m.x+20,m.y-14,(skill?"✦":"")+dmg,skill?"#38bdf8":"#fde047");
+      m.hp-=dmg;hitAny=true;addText(m.x+20,m.y-14,(skill?"✦":"")+dmg,skill?"#38bdf8":"#fde047");
       if(m.hp<=0){state.exp+=hasVip()?m.exp*2:m.exp;drops.push({x:m.x+20,y:m.y+12,vy:-240,groundY:groundY()-14,grounded:false,magnet:false,val:m.meso,ttl:20});spawnBurst(m.x+20,m.y+20,"#fde047",6);while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){state.exp-=state.maxExp;state.level++;state.maxExp=Math.round(state.maxExp*1.16+state.level*48);state.maxHp+=55;state.hp=state.maxHp;state.maxMp+=12;state.mp=state.maxMp;state.atk+=18;toast("LEVEL UP! Lv."+state.level)}}
     }
   }
-  mobs=mobs.filter(m=>m.hp>0);ui();
+  if(hitAny)hitstop=.03;mobs=mobs.filter(m=>m.hp>0);ui();
 }
-function castUlti(){if(!canGod()&&(ultiCd>0||state.mp<25))return;if(!canGod())state.mp-=25;ultiCd=4.5;state.ultiAnim=.7;attack(true)}
+function castUlti(){const cls=CLASSES[playerClass]||CLASSES.warrior;if(!canGod()&&(ultiCd>0||state.mp<25))return;if(!canGod())state.mp-=25;ultiCd=cls.cd;state.ultiAnim=.72;state.shake=8;pixelFx.trigger(cls.id==="mage"?"nova":cls.id==="archer"?"storm":"dragon",state.face,playerElem);toast(`${cls.icon} ${cls.ultiName}!`);attack(true)}
 function collectDrops(){for(const d of drops)if(Math.hypot(state.x+20-d.x,state.y+36-d.y)<220)d.magnet=true}
 
 $("hit").onpointerdown=e=>{e.preventDefault();attack(false)};$("skill").onpointerdown=e=>{e.preventDefault();attack(true)};$("ulti").onpointerdown=e=>{e.preventDefault();castUlti()};$("healHp").onpointerdown=e=>{e.preventDefault();useHp()};$("healMp").onpointerdown=e=>{e.preventDefault();useMp()};$("pick").onpointerdown=e=>{e.preventDefault();collectDrops()};
 $("left").onpointerdown=()=>keys.left=true;$("left").onpointerup=$("left").onpointerleave=()=>keys.left=false;
 $("right").onpointerdown=()=>keys.right=true;$("right").onpointerup=$("right").onpointerleave=()=>keys.right=false;
 $("jump").onpointerdown=()=>{if(state.grounded){state.vy=-620;state.grounded=false}};
-addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;if(e.key==="ArrowRight"||e.key==="d")keys.right=true;if(e.key===" "&&state.grounded){state.vy=-620;state.grounded=false}if(e.key.toLowerCase()==="z")attack(false);if(e.key.toLowerCase()==="x")attack(true);if(e.key.toLowerCase()==="r")castUlti();if(e.key.toLowerCase()==="h")useHp();if(e.key.toLowerCase()==="j")useMp();if(e.key.toLowerCase()==="e")collectDrops()});
-addEventListener("keyup",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;if(e.key==="ArrowRight"||e.key==="d")keys.right=false});
+addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;if(e.key==="ArrowRight"||e.key==="d")keys.right=true;if(e.key===" "&&state.grounded){state.vy=-620;state.grounded=false}if(e.key.toLowerCase()==="z")attack(false);if(e.key.toLowerCase()==="x")attack(true);if(["r","q"].includes(e.key.toLowerCase()))castUlti();if(e.key.toLowerCase()==="h")useHp();if(e.key.toLowerCase()==="j")useMp();if(["e","c"].includes(e.key.toLowerCase()))collectDrops()});
+addEventListener("keyup",e=>{if(["ArrowLeft","a"].includes(e.key))keys.left=false;if(["ArrowRight","d"].includes(e.key))keys.right=false});
 
 let last=performance.now();
 function loop(t){
   const dt=Math.min(.04,(t-last)/1000);last=t;
   if(user){
-    attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);ultiCd=Math.max(0,ultiCd-dt);hpCd=Math.max(0,hpCd-dt);mpCd=Math.max(0,mpCd-dt);
-    state.atkAnim=Math.max(0,state.atkAnim-dt);state.skillAnim=Math.max(0,state.skillAnim-dt);state.ultiAnim=Math.max(0,state.ultiAnim-dt);
-    state.mp=Math.min(state.maxMp,state.mp+dt*3);
-    if(keys.left){state.x-=260*dt;state.face=-1}if(keys.right){state.x+=260*dt;state.face=1}
-    const fl=groundY()-66;state.vy+=1500*dt;state.y+=state.vy*dt;if(state.y>=fl){state.y=fl;state.vy=0;state.grounded=true}
-    for(const m of mobs){m.y=groundY()-m.h;m.x+=m.dir*35*dt;if(m.x<20||m.x>1550)m.dir*=-1}
-    for(const d of drops){if(d.magnet){const dx=state.x+20-d.x,dy=state.y+36-d.y,dist=Math.hypot(dx,dy)||1;d.x+=dx/dist*520*dt;d.y+=dy/dist*520*dt;if(dist<28){state.mesos+=d.val;d.ttl=0}}else if(!d.grounded){d.vy+=1200*dt;d.y+=d.vy*dt;if(d.y>=d.groundY){d.y=d.groundY;d.grounded=true}}}
-    drops=drops.filter(d=>d.ttl>0);
-    for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
-    for(const tx of texts){tx.y-=48*dt;tx.life-=dt}texts=texts.filter(tx=>tx.life>0);
-    if(mobs.length<20)mobs.push(spawnMob());ui();
+    if(hitstop>0){hitstop=Math.max(0,hitstop-dt);pixelFx.step(dt*.35)}
+    else{
+      pixelFx.step(dt);attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);ultiCd=Math.max(0,ultiCd-dt);hpCd=Math.max(0,hpCd-dt);mpCd=Math.max(0,mpCd-dt);refillCd=Math.max(0,refillCd-dt);
+      state.atkAnim=Math.max(0,state.atkAnim-dt);state.skillAnim=Math.max(0,state.skillAnim-dt);state.ultiAnim=Math.max(0,state.ultiAnim-dt);state.shake=Math.max(0,state.shake-dt*28);
+      state.mp=Math.min(state.maxMp,state.mp+dt*3);
+      if(keys.left){state.x-=260*dt;state.face=-1}if(keys.right){state.x+=260*dt;state.face=1}
+      const fl=groundY()-66;state.vy+=1500*dt;state.y+=state.vy*dt;if(state.y>=fl){state.y=fl;state.vy=0;state.grounded=true}
+      if(auto&&(hasVip()||canGod())){
+        if(autoRefill&&refillCd<=0){const tier=getTier();if(state.hpPots<=1&&state.mesos>=tier.hpPrice*5){state.mesos-=tier.hpPrice*5;state.hpPots+=5;refillCd=3.5}if(state.mpPots<=1&&state.mesos>=tier.mpPrice*5){state.mesos-=tier.mpPrice*5;state.mpPots+=5;refillCd=3.5}}
+        if(state.hp<state.maxHp*.55)useHp();if(state.mp<state.maxMp*.35)useMp();
+        const m=mobs[0];if(m){const dx=m.x-state.x;if(Math.abs(dx)>70){state.x+=Math.sign(dx)*210*dt;state.face=Math.sign(dx)}else attack(false);if(Math.abs(dx)<210)attack(true)}
+      }
+      for(const m of mobs){m.y=groundY()-m.h;m.x+=m.dir*35*dt;if(m.x<20||m.x>1550)m.dir*=-1}
+      for(const d of drops){if(d.magnet){const dx=state.x+20-d.x,dy=state.y+36-d.y,dist=Math.hypot(dx,dy)||1;d.x+=dx/dist*520*dt;d.y+=dy/dist*520*dt;if(dist<28){state.mesos+=d.val;d.ttl=0}}else if(!d.grounded){d.vy+=1200*dt;d.y+=d.vy*dt;if(d.y>=d.groundY){d.y=d.groundY;d.grounded=true}}}
+      drops=drops.filter(d=>d.ttl>0);
+      for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
+      for(const tx of texts){tx.y-=48*dt;tx.life-=dt}texts=texts.filter(tx=>tx.life>0);
+      if(mobs.length<20)mobs.push(spawnMob());
+    }
+    ui();
   }
   const gY=groundY();cam=Math.max(0,Math.min(Math.max(0,1600-innerWidth),state.x-innerWidth/2));
+  ctx.save();if(state.shake>0)ctx.translate((Math.random()-.5)*state.shake,(Math.random()-.5)*state.shake);
   const g=ctx.createLinearGradient(0,0,0,innerHeight);g.addColorStop(0,currentMap.sky1);g.addColorStop(1,currentMap.sky2);ctx.fillStyle=g;ctx.fillRect(0,0,innerWidth,innerHeight);
   ctx.fillStyle=currentMap.ground;ctx.fillRect(-cam,gY+5,1600,140);ctx.fillStyle=currentMap.grass;ctx.fillRect(-cam,gY,1600,9);
   for(const d of drops){ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(d.x-cam,d.y,9,0,7);ctx.fill()}
   for(const m of mobs){ctx.fillStyle="#22c55e";ctx.beginPath();ctx.arc(m.x-cam+23,gY-20,20,0,7);ctx.fill();ctx.fillStyle="#ef4444";ctx.fillRect(m.x-cam,gY-48,46*Math.max(0,m.hp/m.max),5)}
   ctx.fillStyle="#38bdf8";ctx.fillRect(state.x-cam+6,state.y+10,28,54);
+  pixelFx.render(ctx,state.x-cam,state.y,state.face);
   for(const p of particles){ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x-cam,p.y,p.r,0,7);ctx.fill()}
   for(const tx of texts){ctx.font="bold 15px Kanit";ctx.textAlign="center";ctx.fillStyle=tx.c;ctx.fillText(tx.t,tx.x-cam,tx.y)}
-  requestAnimationFrame(loop);
+  ctx.restore();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+setInterval(()=>{if(user)saveGame()},30000);
 </script>
 
 <script type="module">
@@ -502,12 +699,12 @@ try{
   const auth=authMod.getAuth(app),db=dbMod.getFirestore(app);
   fb={auth,db,...authMod,...dbMod};
   authMod.getRedirectResult(auth).catch(e=>{if(e?.code&&e.code!=="auth/no-current-user")document.getElementById("loginError").textContent=`${e.message} [${e.code}]`});
-  authMod.onAuthStateChanged(auth,u=>{
+  authMod.onAuthStateChanged(auth,async u=>{
     if(!u){user=null;document.getElementById("login").classList.remove("hidden");return}
-    enterLocalSession(u,"เข้าสู่ระบบสำเร็จ");
+    await window.__mapleEnterSession(u,"เข้าสู่ระบบสำเร็จ");
   });
-}catch(e){
-  document.getElementById("loginError").textContent="โหลด Firebase ไม่สำเร็จ (เล่น Guest ได้ทันที)";
+}catch(_){
+  document.getElementById("loginError").textContent="โหลด Firebase ไม่สำเร็จ — กด Guest เพื่อเล่นได้ทันที";
 }
 </script>
 </body></html>
