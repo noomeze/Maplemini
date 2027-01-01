@@ -161,15 +161,15 @@ button{touch-action:manipulation}
       <p class="text-xs text-slate-300">เลือกวิธีเข้าสู่ระบบหรือเข้าเล่นไว</p>
       <p id="webviewHint" class="hidden text-[11px] text-amber-300 mt-1">หากล็อกอินผ่านแอปแชทไม่สำเร็จ ให้กดเปิดใน Safari/Chrome</p>
     </div>
-    <button type="button" id="google" class="w-full bg-white text-slate-900 font-bold rounded-xl py-2 text-sm">เข้าสู่ระบบด้วย Google</button>
-    <button type="button" id="facebookLogin" class="w-full bg-[#1877F2] text-white font-bold rounded-xl py-2 text-sm">เข้าสู่ระบบด้วย Facebook</button>
-    <button type="button" id="guestSignIn" class="w-full bg-emerald-500 text-slate-950 font-extrabold rounded-xl py-2 text-sm">⚡ เข้าเล่นไว (Guest ไม่ต้องสมัคร)</button>
+    <button type="button" id="google" class="auth-btn w-full bg-white text-slate-900 font-bold rounded-xl py-2 text-sm">เข้าสู่ระบบด้วย Google</button>
+    <button type="button" id="facebookLogin" class="auth-btn w-full bg-[#1877F2] text-white font-bold rounded-xl py-2 text-sm">เข้าสู่ระบบด้วย Facebook</button>
+    <button type="button" id="guestSignIn" class="auth-btn w-full bg-emerald-500 text-slate-950 font-extrabold rounded-xl py-2 text-sm">⚡ เข้าเล่นไว (Guest ไม่ต้องสมัคร)</button>
     <div class="border-t border-white/15 pt-2 space-y-2">
       <input id="email" type="email" placeholder="อีเมล" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
       <input id="password" type="password" placeholder="รหัสผ่านอย่างน้อย 6 ตัว" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" id="signIn" class="bg-sky-500 text-slate-950 rounded-xl py-2 font-bold">เข้าสู่ระบบ</button>
-        <button type="button" id="register" class="bg-slate-700 rounded-xl py-2 font-bold">สมัครสมาชิก</button>
+        <button type="button" id="signIn" class="auth-btn bg-sky-500 text-slate-950 rounded-xl py-2 font-bold">เข้าสู่ระบบ</button>
+        <button type="button" id="register" class="auth-btn bg-slate-700 rounded-xl py-2 font-bold">สมัครสมาชิก</button>
       </div>
     </div>
     <p id="loginError" class="text-rose-300 text-xs min-h-[1rem]"></p>
@@ -349,7 +349,7 @@ button{touch-action:manipulation}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,FacebookAuthProvider,signInWithPopup,signInWithRedirect,signInAnonymously,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,limit,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,collection,query,where,limit,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBiEL1LAsiBAIdoycTOMSICliIFK3co3vs",authDomain:"maplemini-96328.firebaseapp.com",projectId:"maplemini-96328",storageBucket:"maplemini-96328.firebasestorage.app",messagingSenderId:"925447945299",appId:"1:925447945299:web:49d2012720ab2e9b761aa6"};
 const ADMIN_EMAIL="noom.eze@gmail.com";
@@ -485,9 +485,12 @@ const db=getFirestore(app);
 const call=(name)=>httpsCallable(functions,name);
 const $=id=>document.getElementById(id);
 
+const withTimeout=(promise,ms=4500)=>Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
+function setAuthBusy(busy){document.querySelectorAll(".auth-btn").forEach(b=>{b.disabled=busy;b.classList.toggle("opacity-60",busy)})}
+
 if(/Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent)){$("webviewHint").classList.remove("hidden")}
 
-let user=null,admin=false,godMode=false,vipUntil=0,auto=false,autoRefill=false,hudCollapsed=true,slipHash="",useDirectDb=false,currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0;
+let user=null,admin=false,godMode=false,vipUntil=0,auto=false,autoRefill=false,hudCollapsed=true,slipHash="",useDirectDb=false,currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0,loadingUser=false;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPots:5,mpPots:5};
 const keys={left:false,right:false,jump:false};
 let mobs=[],drops=[],particles=[],texts=[],cam=0,attackCd=0,skillCd=0,ultiCd=0,hpCd=0,mpCd=0,refillCd=0,toastTimer=null;
@@ -861,32 +864,71 @@ $("slipFile").onchange=async e=>{const file=e.target.files?.[0];slipHash="";if(!
 
 function syncAdminButton(){const ok=Boolean(admin||((user?.email||"").toLowerCase()===ADMIN_EMAIL&&user?.emailVerified===true));$("adminBtn").classList.toggle("hidden",!ok);if(!ok){godMode=false;manualWarpMapId=""}}
 
+const localSaveKey=(uid)=>`maplemini_save_${uid}`;
+function readLocalSave(uid){try{return JSON.parse(localStorage.getItem(localSaveKey(uid))||"null")}catch(_){return null}}
+function writeLocalSave(uid,payload){try{localStorage.setItem(localSaveKey(uid),JSON.stringify(payload))}catch(_){}}
+
 async function save(){
   if(!user)return;
   const payload={level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,hpPots:state.hpPots,mpPots:state.mpPots,autoRefill,godMode:admin&&godMode,mapId:currentMap.id,classId:playerClass,element:playerElem,nickname:playerNickname};
-  if(!useDirectDb){try{await call("saveGame")(payload);return}catch(_){useDirectDb=true}}
-  try{await setDoc(doc(db,"users",user.uid),{...payload,email:user.email||"",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("save:",e.message)}
+  writeLocalSave(user.uid,payload);
+  if(!useDirectDb){try{await withTimeout(call("saveGame")(payload),4000);return}catch(_){useDirectDb=true}}
+  try{await withTimeout(setDoc(doc(db,"users",user.uid),{...payload,email:user.email||"",updatedAt:serverTimestamp()},{merge:true}),4000)}catch(e){console.warn("save:",e.message)}
 }
 
 async function load(){
-  const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL&&user?.emailVerified===true;let d={};
-  try{const r=await call("loadGame")();d=r.data||{};for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos","hpPots","mpPots"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);vipUntil=Number(d.vipUntil||0);admin=Boolean(d.isAdmin||emailVerifiedAdmin);godMode=Boolean(admin&&d.godMode);useDirectDb=false}
-  catch(_){useDirectDb=true;const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);if(!snap.exists()){await setDoc(ref,{email:user.email||"",nickname:playerNickname,classId:playerClass||"warrior",element:playerElem||"fire",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPots:5,mpPots:5,autoRefill:false,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});snap=await getDoc(ref)}d=snap.data()||{};for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos","hpPots","mpPots"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode)}
-  if(typeof d.autoRefill==="boolean")autoRefill=d.autoRefill;
-  if(d.classId&&CLASSES[d.classId])playerClass=d.classId;if(d.element&&ELEMENTS[d.element])playerElem=d.element;if(typeof d.nickname==="string")playerNickname=d.nickname;
-  state.level=Math.max(1,Math.min(MAX_LEVEL,state.level));if(state.level>=MAX_LEVEL)state.exp=state.maxExp;syncAdminButton();syncRefillButton();
-  const recMap=getRecommendedMapForLevel(state.level),requestedMapId=canGod()?(initMapParam||d.mapId||recMap.id):recMap.id;
-  manualWarpMapId=canGod()&&requestedMapId!==recMap.id?requestedMapId:"";applyMap(requestedMapId,true,canGod());
-  $("account").textContent=(admin?"👑 ":"")+(playerNickname||(user.isAnonymous?"Guest":(user.email||user.uid)));ui();
+  if(!user||loadingUser)return;
+  loadingUser=true;
+  try{
+    const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL&&user?.emailVerified===true;
+    let d=readLocalSave(user.uid)||{};
+    if(!useDirectDb){
+      try{const r=await withTimeout(call("loadGame")(),3500);d={...d,...(r.data||{})};vipUntil=Number(d.vipUntil||0);admin=Boolean(d.isAdmin||emailVerifiedAdmin);godMode=Boolean(admin&&d.godMode)}
+      catch(_){useDirectDb=true}
+    }
+    if(useDirectDb){
+      try{
+        const ref=doc(db,"users",user.uid);
+        const snap=await withTimeout(getDoc(ref),3500);
+        if(snap.exists())d={...d,...(snap.data()||{})};
+        else setDoc(ref,{email:user.email||"",nickname:playerNickname,classId:playerClass||"warrior",element:playerElem||"fire",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPots:5,mpPots:5,autoRefill:false,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true}).catch(()=>{});
+        vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode);
+      }catch(_){admin=emailVerifiedAdmin}
+    }
+    for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos","hpPots","mpPots"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
+    if(typeof d.autoRefill==="boolean")autoRefill=d.autoRefill;
+    if(d.classId&&CLASSES[d.classId])playerClass=d.classId;if(d.element&&ELEMENTS[d.element])playerElem=d.element;if(typeof d.nickname==="string")playerNickname=d.nickname;
+    state.level=Math.max(1,Math.min(MAX_LEVEL,state.level));if(state.level>=MAX_LEVEL)state.exp=state.maxExp;
+    syncAdminButton();syncRefillButton();
+    const recMap=getRecommendedMapForLevel(state.level),requestedMapId=canGod()?(initMapParam||d.mapId||recMap.id):recMap.id;
+    manualWarpMapId=canGod()&&requestedMapId!==recMap.id?requestedMapId:"";applyMap(requestedMapId,true,canGod());
+    $("account").textContent=(admin?"👑 ":"")+(playerNickname||(user.isAnonymous?"Guest":(user.email||user.uid)));ui();
+  }finally{loadingUser=false}
 }
 
 const formatAuthError=(e)=>AUTH_ERRORS[e?.code]||e?.message||"เกิดข้อผิดพลาดในการเข้าสู่ระบบ";
-onAuthStateChanged(auth,async u=>{user=u;if(!u){$("login").classList.remove("hidden");auto=false;admin=false;godMode=false;syncAdminButton();return}$("login").classList.add("hidden");$("registerModal").classList.add("hidden");await load();toast("เข้าสู่ระบบสำเร็จ")});
+onAuthStateChanged(auth,async u=>{
+  user=u;setAuthBusy(false);
+  if(!u){$("login").classList.remove("hidden");auto=false;admin=false;godMode=false;syncAdminButton();return}
+  $("login").classList.add("hidden");$("registerModal").classList.add("hidden");
+  await load();toast("เข้าสู่ระบบสำเร็จ");
+});
 
-$("google").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("loginError").textContent=formatAuthError(e)}};
-$("facebookLogin").onclick=async()=>{try{await signInWithPopup(auth,new FacebookAuthProvider())}catch(e){$("loginError").textContent=formatAuthError(e)}};
-$("guestSignIn").onclick=async()=>{try{await signInAnonymously(auth)}catch(e){$("loginError").textContent=formatAuthError(e)}};
-$("signIn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){$("loginError").textContent=formatAuthError(e)}};
+async function loginProvider(provider){
+  $("loginError").textContent="";setAuthBusy(true);
+  try{await signInWithPopup(auth,provider)}
+  catch(e){
+    if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(e?.code)){
+      try{await signInWithRedirect(auth,provider);return}catch(e2){e=e2}
+    }
+    $("loginError").textContent=formatAuthError(e);setAuthBusy(false);
+  }
+}
+
+$("google").onclick=()=>loginProvider(new GoogleAuthProvider());
+$("facebookLogin").onclick=()=>loginProvider(new FacebookAuthProvider());
+$("guestSignIn").onclick=async()=>{$("loginError").textContent="";setAuthBusy(true);try{await signInAnonymously(auth)}catch(e){$("loginError").textContent=formatAuthError(e);setAuthBusy(false)}};
+$("signIn").onclick=async()=>{$("loginError").textContent="";setAuthBusy(true);try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){$("loginError").textContent=formatAuthError(e);setAuthBusy(false)}};
 
 function syncRegButtons(){
   document.querySelectorAll(".reg-class").forEach(b=>{b.className="reg-class rounded-xl p-2 border font-bold "+(b.dataset.regClass===regClass?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900 text-white")});
@@ -899,7 +941,9 @@ $("closeRegisterModal").onclick=$("backToLogin").onclick=()=>$("registerModal").
 $("submitRegister").onclick=async()=>{
   const nick=$("regName").value.trim(),email=$("regEmail").value.trim(),pass=$("regPassword").value,confirm=$("regPasswordConfirm").value;
   if(!email||pass.length<6){$("regError").textContent="กรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัว";return}if(pass!==confirm){$("regError").textContent="รหัสผ่านไม่ตรงกัน";return}
-  try{const cred=await createUserWithEmailAndPassword(auth,email,pass),cls=CLASSES[regClass]||CLASSES.warrior;playerClass=cls.id;playerElem=regElem;playerNickname=nick;await setDoc(doc(db,"users",cred.user.uid),{email,nickname:nick,classId:cls.id,element:regElem,level:1,exp:0,maxExp:180,hp:150+cls.hpBonus,maxHp:150+cls.hpBonus,mp:80+cls.mpBonus,maxMp:80+cls.mpBonus,atk:26+cls.atkBonus,mesos:0,hpPots:5,mpPots:5,autoRefill:false,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});$("registerModal").classList.add("hidden");toast("สมัครสมาชิกสำเร็จ")}catch(e){$("regError").textContent=formatAuthError(e)}
+  setAuthBusy(true);
+  try{const cred=await createUserWithEmailAndPassword(auth,email,pass),cls=CLASSES[regClass]||CLASSES.warrior;playerClass=cls.id;playerElem=regElem;playerNickname=nick;const initPayload={email,nickname:nick,classId:cls.id,element:regElem,level:1,exp:0,maxExp:180,hp:150+cls.hpBonus,maxHp:150+cls.hpBonus,mp:80+cls.mpBonus,maxMp:80+cls.mpBonus,atk:26+cls.atkBonus,mesos:0,hpPots:5,mpPots:5,autoRefill:false,mapId:MAPS[0].id};writeLocalSave(cred.user.uid,initPayload);setDoc(doc(db,"users",cred.user.uid),{...initPayload,createdAt:serverTimestamp()},{merge:true}).catch(()=>{});$("registerModal").classList.add("hidden");toast("สมัครสมาชิกสำเร็จ")}
+  catch(e){$("regError").textContent=formatAuthError(e);setAuthBusy(false)}
 };
 
 $("logoutBtn").onclick=async()=>{await save();await signOut(auth)};
