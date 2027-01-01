@@ -28,12 +28,15 @@ button{touch-action:manipulation}
   <div class="glass rounded-xl p-2 pointer-events-auto flex items-center gap-2">
     <div>
       <div class="font-extrabold text-amber-300 text-sm" id="mapName">ทุ่งหญ้าเฮเนซิส 1</div>
+      <div class="text-[10px] text-emerald-300" id="mapReq">เกณฑ์ LV.1–20</div>
       <div class="text-[10px] text-cyan-300 truncate max-w-[170px]" id="account">ยังไม่เข้าสู่ระบบ</div>
     </div>
     <button type="button" id="toggleHud" class="sm:hidden bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs font-bold text-amber-300">☰</button>
   </div>
 
   <div id="hudActions" class="glass rounded-xl p-2 flex gap-1 pointer-events-auto flex-wrap justify-end">
+    <button type="button" class="bg-slate-800 border border-amber-400/50 text-amber-200 rounded-lg px-2 py-1 text-xs font-bold" id="elemBtn">🔥 ธาตุ</button>
+    <button type="button" class="bg-slate-800 border border-cyan-400/40 text-cyan-200 rounded-lg px-2 py-1 text-xs font-bold" id="mapBtn">🗺️ แมพ</button>
     <button type="button" class="bg-emerald-700 rounded-lg px-2 py-1 text-xs" id="autoBtn">🤖 Auto: OFF</button>
     <button type="button" class="bg-cyan-500 text-slate-950 rounded-lg px-2 py-1 text-xs font-bold" id="shareBtn">🔗 แชร์</button>
     <button type="button" class="bg-amber-500 text-slate-950 rounded-lg px-2 py-1 text-xs font-bold" id="vipBtn">💎 VIP</button>
@@ -64,6 +67,27 @@ button{touch-action:manipulation}
     <button type="button" id="hit" class="bg-rose-700 rounded-lg px-3">ตี</button>
     <button type="button" id="skill" class="bg-cyan-700 rounded-lg px-3">สกิล</button>
     <button type="button" id="pick" class="bg-amber-600 rounded-lg px-3">เก็บ</button>
+  </div>
+</div>
+
+<div id="elemModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
+  <div class="glass rounded-2xl p-4 max-w-sm w-full space-y-2.5">
+    <div class="flex items-center justify-between">
+      <h2 class="font-extrabold text-amber-300 text-base">🔮 เลือกธาตุประจำตัว</h2>
+      <button type="button" id="closeElemModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+    </div>
+    <p class="text-[11px] text-slate-300">ชนะธาตุ ดาเมจ ×1.5 • แพ้ธาตุ ดาเมจ ×0.7 • ออร่า LV.120 เปลี่ยนสีตามธาตุ</p>
+    <div id="elemList" class="grid grid-cols-2 gap-2 text-xs"></div>
+  </div>
+</div>
+
+<div id="mapModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
+  <div class="glass rounded-2xl p-4 max-w-sm w-full space-y-2.5">
+    <div class="flex items-center justify-between">
+      <h2 class="font-extrabold text-amber-300 text-base">🗺️ เลือกแมพตามเกณฑ์เลเวล</h2>
+      <button type="button" id="closeMapModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+    </div>
+    <div id="mapList" class="space-y-1.5 text-xs"></div>
   </div>
 </div>
 
@@ -229,12 +253,19 @@ const MAX_LEVEL=120;
 const LINE_AUTH_URL="";
 const TIKTOK_AUTH_URL="";
 
+const ELEMENTS={
+  fire:{id:"fire",name:"ไฟ",icon:"🔥",beats:"nature",weak:"water",core:"253,186,116",mid:"239,68,68",ring1:"251,146,60",ring2:"248,113,113",cape:"#dc2626",label:"MAX 120 · FLAME"},
+  water:{id:"water",name:"น้ำ",icon:"💧",beats:"fire",weak:"lightning",core:"224,242,254",mid:"56,189,248",ring1:"125,211,252",ring2:"14,165,233",cape:"#0284c7",label:"MAX 120 · FROST"},
+  nature:{id:"nature",name:"พืช",icon:"🌿",beats:"lightning",weak:"fire",core:"254,240,138",mid:"74,222,128",ring1:"52,211,153",ring2:"163,230,53",cape:"#16a34a",label:"MAX 120 · NATURE"},
+  lightning:{id:"lightning",name:"สายฟ้า",icon:"⚡",beats:"water",weak:"nature",core:"254,249,195",mid:"196,181,253",ring1:"250,204,21",ring2:"167,139,250",cape:"#7c3aed",label:"MAX 120 · STORM"}
+};
+
 const MAPS=[
-  {id:"henesys",name:"ทุ่งหญ้าเฮเนซิส 1",minLv:1,maxLv:20,hpBase:55,hpStep:9,mobAtk:1,exp:4,meso:10,sky1:"#60a5fa",sky2:"#d1fae5",hill:"#86efac",ground:"#16a34a",grass:"#4ade80",leaf:"#15803d",mobs:["slime","mushroom","emerald"]},
-  {id:"ellinia",name:"ป่าเอลลิเนีย",minLv:21,maxLv:45,hpBase:380,hpStep:22,mobAtk:3,exp:12,meso:25,sky1:"#312e81",sky2:"#6ee7b7",hill:"#34d399",ground:"#065f46",grass:"#10b981",leaf:"#047857",mobs:["bat","ghost","slime"]},
-  {id:"perion",name:"ที่ราบสูงเพเรียน",minLv:46,maxLv:70,hpBase:1400,hpStep:58,mobAtk:6,exp:30,meso:50,sky1:"#b45309",sky2:"#fde68a",hill:"#d97706",ground:"#78350f",grass:"#f59e0b",leaf:"#92400e",mobs:["scorpion","knight","mushroom"]},
-  {id:"elnath",name:"ภูเขาหิมะเอลนาธ",minLv:71,maxLv:95,hpBase:4200,hpStep:135,mobAtk:10,exp:75,meso:90,sky1:"#0f172a",sky2:"#bae6fd",hill:"#e2e8f0",ground:"#cbd5e1",grass:"#f8fafc",leaf:"#94a3b8",mobs:["yeti","ghost","knight"]},
-  {id:"leafre",name:"รังมังกรลีฟรี",minLv:96,maxLv:120,hpBase:10000,hpStep:270,mobAtk:15,exp:180,meso:160,sky1:"#450a0a",sky2:"#fca5a5",hill:"#7f1d1d",ground:"#451a03",grass:"#dc2626",leaf:"#991b1b",mobs:["dragon","knight","scorpion"]}
+  {id:"henesys",name:"ทุ่งหญ้าเฮเนซิส 1",minLv:1,maxLv:20,hpBase:60,hpStep:8.4,mobAtk:1,exp:5,meso:12,elems:["nature","water"],sky1:"#60a5fa",sky2:"#d1fae5",hill:"#86efac",ground:"#16a34a",grass:"#4ade80",leaf:"#15803d",mobs:["slime","mushroom","emerald"]},
+  {id:"ellinia",name:"ป่าเอลลิเนีย",minLv:21,maxLv:45,hpBase:420,hpStep:23,mobAtk:3,exp:14,meso:28,elems:["nature","lightning"],sky1:"#312e81",sky2:"#6ee7b7",hill:"#34d399",ground:"#065f46",grass:"#10b981",leaf:"#047857",mobs:["bat","ghost","slime"]},
+  {id:"perion",name:"ที่ราบสูงเพเรียน",minLv:46,maxLv:70,hpBase:1500,hpStep:66,mobAtk:7,exp:36,meso:55,elems:["fire","nature"],sky1:"#b45309",sky2:"#fde68a",hill:"#d97706",ground:"#78350f",grass:"#f59e0b",leaf:"#92400e",mobs:["scorpion","knight","mushroom"]},
+  {id:"elnath",name:"ภูเขาหิมะเอลนาธ",minLv:71,maxLv:95,hpBase:4600,hpStep:150,mobAtk:12,exp:88,meso:100,elems:["water","lightning"],sky1:"#0f172a",sky2:"#bae6fd",hill:"#e2e8f0",ground:"#cbd5e1",grass:"#f8fafc",leaf:"#94a3b8",mobs:["yeti","ghost","knight"]},
+  {id:"leafre",name:"รังมังกรลีฟรี",minLv:96,maxLv:120,hpBase:11000,hpStep:290,mobAtk:18,exp:210,meso:180,elems:["fire","lightning"],sky1:"#450a0a",sky2:"#fca5a5",hill:"#7f1d1d",ground:"#451a03",grass:"#dc2626",leaf:"#991b1b",mobs:["dragon","knight","scorpion"]}
 ];
 
 const SHARE_CAPTIONS=[
@@ -263,7 +294,7 @@ const db=getFirestore(app);
 const call=(name)=>httpsCallable(functions,name);
 const $=id=>document.getElementById(id);
 
-let user=null,admin=false,godMode=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,currentMap=MAPS[0];
+let user=null,admin=false,godMode=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,currentMap=MAPS[0],manualWarpMapId="",playerElem="fire";
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,runPhase:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0};
 const keys={left:false,right:false,jump:false};
 let mobs=[],drops=[],texts=[],cam=0,attackCd=0,skillCd=0,toastTimer=null;
@@ -271,7 +302,27 @@ let mobs=[],drops=[],texts=[],cam=0,attackCd=0,skillCd=0,toastTimer=null;
 const canvas=$("game"),ctx=canvas.getContext("2d");
 const groundY=()=>innerHeight-100;
 
-$("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name}</option>`).join("");
+$("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name} (LV.${m.minLv}+)</option>`).join("");
+
+function getElemMultiplier(atkElem,defElem){
+  const e=ELEMENTS[atkElem];
+  if(!e||!defElem)return 1;
+  if(e.beats===defElem)return 1.5;
+  if(e.weak===defElem)return 0.7;
+  return 1;
+}
+
+function getRecommendedMapForLevel(lv=state.level){
+  let chosen=MAPS[0];
+  for(const m of MAPS){
+    if(lv>=m.minLv)chosen=m;
+  }
+  return chosen;
+}
+
+function canEnterMap(map){
+  return canGod() || state.level>=map.minLv;
+}
 
 function applyHudCollapse(){
   const mobile=innerWidth<640;
@@ -306,6 +357,8 @@ function syncGodButton(){
 }
 
 function ui(){
+  const el=ELEMENTS[playerElem]||ELEMENTS.fire;
+  $("elemBtn").textContent=`${el.icon} ${el.name}`;
   $("level").textContent=state.level;
   $("mesos").textContent=state.mesos.toLocaleString();
   $("hpbar").style.width=Math.max(0,Math.min(100,100*state.hp/state.maxHp))+"%";
@@ -314,6 +367,8 @@ function ui(){
   $("hpText").textContent=canGod()?"∞ HP":`${Math.ceil(state.hp)}/${state.maxHp} HP`;
   $("mpText").textContent=canGod()?"∞ MP":`${Math.ceil(state.mp)}/${state.maxMp} MP`;
   $("expText").textContent=state.level>=MAX_LEVEL?`MAX LV.${MAX_LEVEL}`:`${state.exp}/${state.maxExp} EXP`;
+  $("mapName").textContent=currentMap.name;
+  $("mapReq").textContent=`เกณฑ์ LV.${currentMap.minLv}–${currentMap.maxLv} • มอน HP ~${Math.round(currentMap.hpBase+((currentMap.maxLv-currentMap.minLv)*currentMap.hpStep))}`;
   $("autoBtn").textContent="🤖 Auto: "+(auto?"ON":"OFF");
   $("vipUid").textContent="UID: "+(user?user.uid:"-");
   syncGodButton();
@@ -322,27 +377,49 @@ function ui(){
 function spawn(){
   const pool=currentMap?.mobs||["slime","mushroom","emerald"];
   const t=pool[Math.floor(Math.random()*pool.length)];
+  const elemPool=currentMap?.elems||["nature"];
+  const elem=elemPool[Math.floor(Math.random()*elemPool.length)];
   const span=Math.max(0,(currentMap?.maxLv||20)-(currentMap?.minLv||1));
-  const hp=Math.round((currentMap?.hpBase||55)+Math.random()*span*(currentMap?.hpStep||9));
-  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp,max:hp,atk:currentMap?.mobAtk||1,exp:currentMap?.exp||4,meso:currentMap?.meso||10,type:t,dir:Math.random()<.5?-1:1};
+  const hp=Math.round((currentMap?.hpBase||60)+Math.random()*span*(currentMap?.hpStep||8.4));
+  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp,max:hp,atk:currentMap?.mobAtk||1,exp:currentMap?.exp||5,meso:currentMap?.meso||12,elem,type:t,dir:Math.random()<.5?-1:1};
 }
 function init(){mobs=Array.from({length:24},spawn)}
-init();
 
-function applyMap(mapId,silent=false){
-  const m=MAPS.find(x=>x.id===mapId)||MAPS[0];
+function applyMap(mapId,silent=false,forceGodWarp=false){
+  const target=MAPS.find(x=>x.id===mapId)||MAPS[0];
+  let m=target;
+  if(!forceGodWarp && !canEnterMap(target)){
+    m=getRecommendedMapForLevel(state.level);
+    manualWarpMapId="";
+    if(!silent)toast(`ยังไม่ถึงเกณฑ์ LV.${target.minLv} — อยู่ที่ ${m.name}`);
+  }else if(forceGodWarp && canGod()){
+    manualWarpMapId=target.id;
+  }
+  const changed=currentMap.id!==m.id||mobs.length===0;
   currentMap=m;
-  $("mapName").textContent=m.name;
   $("mapSelect").value=m.id;
-  state.x=150;
-  drops=[];
-  init();
-  if(!silent)toast("วาปไปยัง "+m.name);
+  if(changed){
+    state.x=150;
+    drops=[];
+    init();
+  }
+  ui();
+  if(!silent && currentMap.id===target.id)toast("เข้าสู่ "+m.name);
 }
+
+function syncMapByLevel(announce=true){
+  if(manualWarpMapId && canGod())return;
+  const rec=getRecommendedMapForLevel(state.level);
+  if(currentMap.id!==rec.id){
+    applyMap(rec.id,true);
+    if(announce)toast(`เลื่อนแมพอัตโนมัติ: ${rec.name} (LV.${rec.minLv}+)`);
+  }
+}
+
+applyMap(MAPS[0].id,true);
 
 const initParams=new URLSearchParams(location.search);
 const initMapParam=initParams.get("map");
-if(initMapParam)applyMap(initMapParam,true);
 
 (async()=>{
   const customToken=initParams.get("auth_token");
@@ -355,6 +432,51 @@ if(initMapParam)applyMap(initMapParam,true);
     }
   }
 })();
+
+function renderElemModal(){
+  const box=$("elemList");
+  box.replaceChildren();
+  for(const e of Object.values(ELEMENTS)){
+    const active=playerElem===e.id;
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="rounded-xl p-2.5 border text-left space-y-0.5 "+(active?"bg-amber-500/20 border-amber-400 text-amber-200":"bg-slate-900/90 border-slate-700 hover:border-cyan-400 text-white");
+    btn.innerHTML=`<div class="font-bold text-sm">${e.icon} ${e.name}</div><div class="text-[10px] text-emerald-300">ชนะ ${ELEMENTS[e.beats].icon} ${ELEMENTS[e.beats].name}</div><div class="text-[10px] text-rose-300">แพ้ ${ELEMENTS[e.weak].icon} ${ELEMENTS[e.weak].name}</div>`;
+    btn.onclick=async()=>{
+      playerElem=e.id;
+      ui();
+      $("elemModal").classList.add("hidden");
+      toast(`เปลี่ยนเป็นธาตุ${e.name} ${e.icon} แล้ว`);
+      await save();
+    };
+    box.append(btn);
+  }
+}
+$("elemBtn").onclick=()=>{renderElemModal();$("elemModal").classList.remove("hidden")};
+$("closeElemModal").onclick=()=>$("elemModal").classList.add("hidden");
+
+function renderMapModal(){
+  const box=$("mapList");
+  box.replaceChildren();
+  for(const m of MAPS){
+    const unlocked=canEnterMap(m);
+    const active=currentMap.id===m.id;
+    const elemIcons=m.elems.map(id=>ELEMENTS[id]?.icon||"").join(" ");
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="w-full text-left rounded-xl p-2.5 border flex items-center justify-between "+(active?"bg-amber-500/20 border-amber-400 text-amber-200":unlocked?"bg-slate-900/90 border-slate-700 hover:border-cyan-400 text-white":"bg-slate-950/80 border-slate-800 text-slate-500");
+    btn.innerHTML=`<div><div class="font-bold">${m.name} <span class="text-[10px]">${elemIcons}</span></div><div class="text-[10px] opacity-80">EXP ${m.exp} • 🪙 ${m.meso} • มอนตี ${m.mobAtk}</div></div><span class="text-[11px] font-bold">${active?"กำลังเล่น":unlocked?`LV.${m.minLv}+`:`ต้อง LV.${m.minLv}`}</span>`;
+    btn.onclick=()=>{
+      if(!unlocked){toast(`ต้อง LV.${m.minLv} จึงจะเข้า ${m.name} ได้`);return}
+      manualWarpMapId=canGod()?m.id:"";
+      applyMap(m.id,false,canGod());
+      $("mapModal").classList.add("hidden");
+    };
+    box.append(btn);
+  }
+}
+$("mapBtn").onclick=()=>{renderMapModal();$("mapModal").classList.remove("hidden")};
+$("closeMapModal").onclick=()=>$("mapModal").classList.add("hidden");
 
 function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 
@@ -390,28 +512,68 @@ function drawMonster(m){
     rounded(cx-9,y+22+b,5,6,2,"#fee2e2");rounded(cx+5,y+22+b,5,6,2,"#fee2e2");
   }
   ctx.fillStyle="#111827";ctx.fillRect(x,y-9,m.w,5);ctx.fillStyle="#ef4444";ctx.fillRect(x,y-9,m.w*Math.max(0,m.hp/m.max),5);
+  ctx.font="11px Kanit";ctx.textAlign="center";
+  ctx.fillText(ELEMENTS[m.elem]?.icon||"",cx,y-13);
 }
 
 function drawCharacter(px,py){
   const f=state.face;
+  const now=performance.now();
+  const isMax=state.level>=MAX_LEVEL;
+  const aura=ELEMENTS[playerElem]||ELEMENTS.fire;
   const moving=keys.left||keys.right||(auto&&hasVip());
-  const bob=state.grounded?(moving?Math.sin(state.runPhase)*2.5:Math.sin(performance.now()/300)*1.2):-3;
+  const bob=state.grounded?(moving?Math.sin(state.runPhase)*2.5:Math.sin(now/300)*1.2):-3;
   const legSwing=state.grounded?(moving?Math.sin(state.runPhase)*6:0):5;
   const atkSwing=state.atkAnim>0?Math.sin((1-state.atkAnim/0.24)*Math.PI):0;
 
   ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(px+20,py+65,18,5,0,0,7);ctx.fill();
 
-  if(canGod()||hasVip()){
-    const pulse=0.55+0.35*Math.sin(performance.now()/160);
+  if(isMax){
+    const pulse=0.72+0.28*Math.sin(now/140);
+    const glow=ctx.createRadialGradient(px+20,py+32,6,px+20,py+32,66);
+    glow.addColorStop(0,`rgba(${aura.core},${0.52*pulse})`);
+    glow.addColorStop(0.5,`rgba(${aura.mid},${0.32*pulse})`);
+    glow.addColorStop(1,"rgba(15,23,42,0)");
     ctx.save();
-    ctx.strokeStyle=canGod()?`rgba(251,191,36,${pulse})`:`rgba(56,189,248,${pulse*0.7})`;
+    ctx.fillStyle=glow;
+    ctx.beginPath();ctx.arc(px+20,py+32,66,0,7);ctx.fill();
+
+    ctx.translate(px+20,py+34);
+    ctx.rotate(now/900);
+    ctx.strokeStyle=`rgba(${aura.ring1},${0.9*pulse})`;
+    ctx.lineWidth=2.5;
+    ctx.setLineDash([14,8]);
+    ctx.beginPath();ctx.ellipse(0,0,40,46,0,0,7);ctx.stroke();
+
+    ctx.rotate(-now/450);
+    ctx.strokeStyle=`rgba(${aura.ring2},${0.8*pulse})`;
+    ctx.lineWidth=2;
+    ctx.setLineDash([6,10]);
+    ctx.beginPath();ctx.ellipse(0,0,47,53,0,0,7);ctx.stroke();
+    ctx.restore();
+
+    for(let i=0;i<10;i++){
+      const phase=(now/1100+i*0.17)%1;
+      const angle=i*0.628+Math.sin(now/700+i)*0.25;
+      const sx=px+20+Math.cos(angle)*(26+phase*22);
+      const sy=py+56-phase*66;
+      const alpha=(1-phase)*0.95;
+      ctx.save();
+      ctx.fillStyle=i%2===0?`rgba(${aura.core},${alpha})`:`rgba(${aura.mid},${alpha})`;
+      ctx.beginPath();ctx.arc(sx,sy,2.2+(1-phase)*2.2,0,7);ctx.fill();
+      ctx.restore();
+    }
+  }else if(canGod()||hasVip()){
+    const pulse=0.55+0.35*Math.sin(now/160);
+    ctx.save();
+    ctx.strokeStyle=canGod()?`rgba(251,191,36,${pulse})`:`rgba(${aura.mid},${pulse*0.7})`;
     ctx.lineWidth=canGod()?3:2;
     ctx.beginPath();ctx.ellipse(px+20,py+34,canGod()?34:28,38,0,0,7);ctx.stroke();
     ctx.restore();
   }
 
-  const capeWave=Math.sin(performance.now()/140+state.runPhase)*4;
-  ctx.fillStyle=canGod()?"#f59e0b":"#b91c1c";
+  const capeWave=Math.sin(now/140+state.runPhase)*4;
+  ctx.fillStyle=isMax?aura.cape:canGod()?"#f59e0b":aura.cape;
   ctx.beginPath();
   ctx.moveTo(px+18-f*4,py+28+bob);
   ctx.quadraticCurveTo(px+18-f*26,py+38+bob+capeWave,px+18-f*22,py+58+bob);
@@ -426,8 +588,8 @@ function drawCharacter(px,py){
   rounded(px+20,legR+7,12,7,3,"#78350f");
 
   const bodyGrad=ctx.createLinearGradient(px,py+25,px,py+50);
-  bodyGrad.addColorStop(0,canGod()?"#fde047":"#38bdf8");
-  bodyGrad.addColorStop(1,canGod()?"#b45309":"#0369a1");
+  bodyGrad.addColorStop(0,isMax||canGod()?"#fef08a":"#38bdf8");
+  bodyGrad.addColorStop(1,isMax||canGod()?"#d97706":"#0369a1");
   rounded(px+8,py+27+bob,24,22,7,bodyGrad);
   ctx.fillStyle="#f8fafc";
   ctx.beginPath();ctx.moveTo(px+14,py+27+bob);ctx.lineTo(px+20,py+36+bob);ctx.lineTo(px+26,py+27+bob);ctx.closePath();ctx.fill();
@@ -448,7 +610,7 @@ function drawCharacter(px,py){
   ctx.fillStyle="#fff";
   ctx.beginPath();ctx.arc(eyeX-4.5,hy-1,1.6,0,7);ctx.arc(eyeX+3.5,hy-1,1.6,0,7);ctx.fill();
 
-  const hairCol=canGod()?"#fef08a":"#3b2314";
+  const hairCol=isMax||canGod()?"#fef08a":"#3b2314";
   ctx.fillStyle=hairCol;
   ctx.beginPath();
   ctx.moveTo(px+5,hy-4);
@@ -472,26 +634,26 @@ function drawCharacter(px,py){
   rounded(-4,-3,13,7,3,"#fde68a");
   rounded(7,-2,6,4,1,"#78350f");
   rounded(12,-7,3,14,1.5,"#fbbf24");
-  ctx.fillStyle=canGod()?"#fef08a":"#e2e8f0";
+  ctx.fillStyle=isMax||canGod()?"#fef08a":"#e2e8f0";
   ctx.beginPath();ctx.moveTo(15,-4);ctx.lineTo(42,-1);ctx.lineTo(15,4);ctx.closePath();ctx.fill();
   ctx.restore();
 
   if(state.atkAnim>0){
     ctx.save();
-    ctx.strokeStyle=canGod()?"#fef08a":"#fde047";
-    ctx.lineWidth=canGod()?8:5;
-    ctx.shadowColor=canGod()?"#f59e0b":"#fde047";
-    ctx.shadowBlur=12;
+    ctx.strokeStyle=`rgba(${aura.ring1},0.95)`;
+    ctx.lineWidth=isMax||canGod()?9:5;
+    ctx.shadowColor=`rgba(${aura.mid},0.9)`;
+    ctx.shadowBlur=isMax?20:12;
     ctx.beginPath();
-    if(f===1)ctx.arc(px+24,py+32,canGod()?52:38,-0.9,0.9);
-    else ctx.arc(px+16,py+32,canGod()?52:38,Math.PI-0.9,Math.PI+0.9);
+    if(f===1)ctx.arc(px+24,py+32,isMax||canGod()?56:38,-0.9,0.9);
+    else ctx.arc(px+16,py+32,isMax||canGod()?56:38,Math.PI-0.9,Math.PI+0.9);
     ctx.stroke();
     ctx.restore();
   }
 
   if(state.skillAnim>0){
     ctx.save();
-    ctx.strokeStyle="#38bdf8";ctx.lineWidth=4;ctx.shadowColor="#38bdf8";ctx.shadowBlur=16;
+    ctx.strokeStyle=`rgba(${aura.ring1},0.95)`;ctx.lineWidth=4;ctx.shadowColor=`rgba(${aura.mid},1)`;ctx.shadowBlur=16;
     const bx=px+20+f*75;
     ctx.beginPath();ctx.moveTo(bx-15,py-90);ctx.lineTo(bx+8,py-30);ctx.lineTo(bx-10,py-25);ctx.lineTo(bx+16,py+58);ctx.stroke();
     ctx.restore();
@@ -499,10 +661,13 @@ function drawCharacter(px,py){
 
   const tags=[];
   if(canGod())tags.push({t:"⚡ GOD",c:"#fde047"});
+  if(isMax)tags.push({t:`${aura.icon} ${aura.label}`,c:"#fef08a"});
   else if(auto)tags.push({t:"AUTO",c:"#4ade80"});
   if(tags.length){
     ctx.font="bold 11px Kanit";ctx.textAlign="center";
-    ctx.fillStyle=tags[0].c;ctx.fillText(tags[0].t,px+20,py-10);
+    ctx.shadowColor="#000";ctx.shadowBlur=6;
+    ctx.fillStyle=tags[0].c;ctx.fillText(tags.map(x=>x.t).join(" · "),px+20,py-14);
+    ctx.shadowBlur=0;
   }
 }
 
@@ -524,14 +689,18 @@ function attack(skill=false){
 
   const mult=canGod()?10:1;
   const rangeX=(skill?220:115)*(canGod()?1.45:1);
-  const dmg=(skill?state.atk*2:state.atk)*mult;
-  let hitAny=false;
+  const baseDmg=(skill?state.atk*2:state.atk)*mult;
+  let hitAny=false,leveledUp=false;
   for(const m of mobs){
     const dx=m.x-state.x;
     const inFront=(dx*state.face)>=-35||skill||canGod();
     if(inFront&&Math.abs(dx)<rangeX){
+      const elemMult=getElemMultiplier(playerElem,m.elem);
+      const dmg=Math.max(1,Math.round(baseDmg*elemMult));
       m.hp-=dmg;hitAny=true;
-      addText(m.x+m.w/2,m.y-14,(canGod()?"⚡":"")+(skill?"✦":"")+dmg,canGod()?"#fef08a":skill?"#38bdf8":"#fde047");
+      const tag=elemMult>1?" ชนะ!":elemMult<1?" แพ้":"";
+      const col=elemMult>1?"#4ade80":elemMult<1?"#94a3b8":canGod()?"#fef08a":skill?"#38bdf8":"#fde047";
+      addText(m.x+m.w/2,m.y-14,(canGod()?"⚡":"")+(skill?"✦":"")+dmg+tag,col);
       if(m.hp<=0){
         const gainExp=hasVip()?m.exp*2:m.exp;
         if(state.level<MAX_LEVEL)state.exp+=gainExp;
@@ -539,16 +708,18 @@ function attack(skill=false){
         drops.push({x:m.x,y:m.y,val:m.meso});
         while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){
           state.exp-=state.maxExp;state.level++;
-          state.maxExp=Math.round(state.maxExp*1.18+state.level*45);
-          state.maxHp+=45;state.hp=state.maxHp;
-          state.maxMp+=10;state.mp=state.maxMp;
-          state.atk+=12;
+          state.maxExp=Math.round(state.maxExp*1.16+state.level*48);
+          state.maxHp+=55;state.hp=state.maxHp;
+          state.maxMp+=12;state.mp=state.maxMp;
+          state.atk+=18;
+          leveledUp=true;
           toast("LEVEL UP! Lv."+state.level);
         }
         if(state.level>=MAX_LEVEL){state.level=MAX_LEVEL;state.exp=state.maxExp;}
       }
     }
   }
+  if(leveledUp)syncMapByLevel(true);
   if(!hitAny)addText(state.x+state.face*45,state.y-45,skill?"⚡":"/",skill?"#38bdf8":"#fff");
   mobs=mobs.filter(m=>m.hp>0);ui();
 }
@@ -570,7 +741,10 @@ function update(dt){
   for(const m of mobs){
     m.y=groundY()-m.h;m.x+=m.dir*35*dt;
     if(m.x<20||m.x>1550)m.dir*=-1;
-    if(!canGod()&&Math.abs(m.x-state.x)<34&&Math.random()<dt*.5)state.hp=Math.max(1,state.hp-m.atk);
+    if(!canGod()&&Math.abs(m.x-state.x)<34&&Math.random()<dt*.5){
+      const mobMult=getElemMultiplier(m.elem,playerElem);
+      state.hp=Math.max(1,state.hp-Math.max(1,Math.round(m.atk*mobMult)));
+    }
   }
 
   if(canGod()){state.hp=state.maxHp;state.mp=state.maxMp}
@@ -767,12 +941,12 @@ function syncAdminButton(){
   const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL && user?.emailVerified===true;
   const show=Boolean(admin || emailVerifiedAdmin);
   $("adminBtn").classList.toggle("hidden",!show);
-  if(!show)godMode=false;
+  if(!show){godMode=false;manualWarpMapId="";}
 }
 
 async function save(){
   if(!user)return;
-  const payload={level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,godMode:admin&&godMode,mapId:currentMap.id};
+  const payload={level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,godMode:admin&&godMode,mapId:currentMap.id,element:playerElem};
   if(!useDirectDb){try{await call("saveGame")(payload);return}catch(_){useDirectDb=true}}
   try{await setDoc(doc(db,"users",user.uid),{...payload,email:user.email||"",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("save:",e.message)}
 }
@@ -788,17 +962,23 @@ async function load(){
     useDirectDb=true;
     const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);
     if(!snap.exists()){
-      await setDoc(ref,{email:user.email||"",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});
+      await setDoc(ref,{email:user.email||"",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,mapId:MAPS[0].id,element:"fire",createdAt:serverTimestamp()},{merge:true});
       snap=await getDoc(ref);
     }
     d=snap.data()||{};
     for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
     vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode);
   }
+  if(d.element && ELEMENTS[d.element])playerElem=d.element;
   state.level=Math.max(1,Math.min(MAX_LEVEL,state.level));
   if(state.level>=MAX_LEVEL)state.exp=state.maxExp;
-  if(!initMapParam && d.mapId)applyMap(d.mapId,true);
   syncAdminButton();
+
+  const recMap=getRecommendedMapForLevel(state.level);
+  const requestedMapId=canGod()?(initMapParam||d.mapId||recMap.id):recMap.id;
+  manualWarpMapId=canGod()&&requestedMapId!==recMap.id?requestedMapId:"";
+  applyMap(requestedMapId,true,canGod());
+
   const label=user.isAnonymous?"Guest":(user.email||user.uid);
   $("account").textContent=(admin?"👑 ":"")+label;
   ui();
@@ -810,7 +990,7 @@ function formatAuthError(e){
 
 onAuthStateChanged(auth,async u=>{
   user=u;
-  if(!u){$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;syncAdminButton();return}
+  if(!u){$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;manualWarpMapId="";syncAdminButton();return}
   $("loginError").textContent="";
   $("login").classList.add("hidden");await load();toast("เข้าสู่ระบบสำเร็จ");
 });
@@ -890,6 +1070,7 @@ $("godBtn").onclick=async()=>{
   if(!admin)return;
   godMode=!godMode;
   if(godMode){state.hp=state.maxHp;state.mp=state.maxMp}
+  else{manualWarpMapId="";syncMapByLevel(true)}
   syncGodButton();
   ui();
   await save();
@@ -899,7 +1080,7 @@ $("godBtn").onclick=async()=>{
 $("warpMapBtn").onclick=async()=>{
   if(!admin)return;
   if(!godMode){toast("ต้องเปิด God Mode ก่อนจึงจะข้ามแมพได้");return}
-  applyMap($("mapSelect").value);
+  applyMap($("mapSelect").value,false,true);
   await save();
   $("adminModal").classList.add("hidden");
 };
