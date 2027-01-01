@@ -356,6 +356,153 @@ const AUTH_ERRORS={
   "auth/account-exists-with-different-credential":"อีเมลนี้ผูกกับวิธีล็อกอินอื่นอยู่แล้ว"
 };
 
+function createPixelFXEngine(){
+  const bufW=128,bufH=72;
+  const colorCanvas=document.createElement("canvas");
+  colorCanvas.width=bufW;colorCanvas.height=bufH;
+  const cCtx=colorCanvas.getContext("2d");
+
+  const lightCanvas=document.createElement("canvas");
+  lightCanvas.width=bufW;lightCanvas.height=bufH;
+  const lCtx=lightCanvas.getContext("2d");
+
+  const PALETTES={
+    fire:      ["#450a0a","#b91c1c","#f97316","#fde047","#ffffff"],
+    water:     ["#082f49","#0284c7","#38bdf8","#bae6fd","#ffffff"],
+    nature:    ["#052e16","#15803d","#34d399","#bef264","#ffffff"],
+    lightning: ["#2e1065","#7c3aed","#c084fc","#fef08a","#ffffff"]
+  };
+
+  let active=null;
+  const seeded=(seed,i)=>{
+    const x=Math.sin(seed*91.7+i*19.31)*43758.5453;
+    return x-Math.floor(x);
+  };
+
+  function trigger(kind,dir,elem){
+    active={
+      kind,
+      t:0,
+      dur:kind==="nova"?0.72:0.34,
+      dir:dir||1,
+      elem:PALETTES[elem]?elem:"fire",
+      seed:((Date.now()^Math.floor(Math.random()*9999))%997)+1
+    };
+  }
+
+  function step(dt){
+    if(!active)return;
+    active.t+=dt;
+    if(active.t>=active.dur)active=null;
+  }
+
+  function drawOrb(p,pal,seed){
+    const cx=Math.round(24+p*78);
+    const cy=Math.round(38-Math.sin(p*Math.PI)*6);
+    const r=Math.max(3,Math.round((1-Math.abs(p-0.35))*8));
+
+    for(let i=0;i<14;i++){
+      const u=seeded(seed,i);
+      const tx=Math.round(cx-(8+u*34));
+      const ty=Math.round(cy+(seeded(seed,i+50)-0.5)*(10+u*16));
+      const sz=u>0.65?2:1;
+      cCtx.fillStyle=pal[u>0.75?3:u>0.35?2:1];
+      cCtx.fillRect(tx,ty,sz,sz);
+      lCtx.fillStyle=pal[2];
+      lCtx.fillRect(tx,ty,sz+1,sz+1);
+    }
+
+    cCtx.fillStyle=pal[1];
+    cCtx.fillRect(cx-r-2,cy-2,r*2+4,4);
+    cCtx.fillRect(cx-2,cy-r-2,4,r*2+4);
+
+    cCtx.fillStyle=pal[2];
+    cCtx.beginPath();cCtx.arc(cx,cy,r,0,Math.PI*2);cCtx.fill();
+    cCtx.fillStyle=p<0.22?pal[4]:pal[3];
+    cCtx.beginPath();cCtx.arc(cx,cy,Math.max(2,r-2),0,Math.PI*2);cCtx.fill();
+
+    lCtx.fillStyle=pal[3];
+    lCtx.beginPath();cCtx.arc(cx,cy,r+4,0,Math.PI*2);lCtx.fill();
+  }
+
+  function drawNova(p,pal,seed){
+    const cx=76,cy=42;
+    const easeOut=1-Math.pow(1-p,3);
+
+    const segs=16;
+    const rad=10+easeOut*26;
+    cCtx.strokeStyle=pal[2];
+    cCtx.lineWidth=2;
+    for(let i=0;i<segs;i++){
+      if((i+Math.floor(p*12))%2===0)continue;
+      const a0=(i/segs)*Math.PI*2+p*1.4;
+      const a1=((i+0.7)/segs)*Math.PI*2+p*1.4;
+      const x0=Math.round(cx+Math.cos(a0)*rad);
+      const y0=Math.round(cy+Math.sin(a0)*rad*0.55);
+      const x1=Math.round(cx+Math.cos(a1)*rad);
+      const y1=Math.round(cy+Math.sin(a1)*rad*0.55);
+      cCtx.beginPath();cCtx.moveTo(x0,y0);cCtx.lineTo(x1,y1);cCtx.stroke();
+    }
+
+    for(let i=0;i<24;i++){
+      const ang=(i/24)*Math.PI*2+seeded(seed,i)*0.25;
+      const dist=(6+seeded(seed,i+10)*10)+easeOut*34;
+      const sx=Math.round(cx+Math.cos(ang)*dist);
+      const sy=Math.round(cy+Math.sin(ang)*dist*0.65);
+      const life=1-p;
+      if(life<=0.08)continue;
+      cCtx.fillStyle=p<0.14?pal[4]:life>0.55?pal[3]:pal[2];
+      cCtx.fillRect(sx,sy,life>0.5?3:2,life>0.5?3:2);
+      lCtx.fillStyle=pal[2];
+      lCtx.fillRect(sx-1,sy-1,4,4);
+    }
+
+    for(let k=-2;k<=2;k++){
+      const px=cx+k*18;
+      const drop=Math.min(1,Math.max(0,(p*1.45)-Math.abs(k)*0.12));
+      const py=Math.round(4+drop*38);
+      cCtx.fillStyle=pal[3];
+      cCtx.fillRect(px-1,py-14,3,14);
+      cCtx.fillStyle=pal[4];
+      cCtx.fillRect(px,py-3,2,3);
+      lCtx.fillStyle=pal[2];
+      lCtx.fillRect(px-2,py-10,5,12);
+    }
+  }
+
+  function render(targetCtx,px,py,dir){
+    if(!active)return;
+    const p=Math.min(1,active.t/active.dur);
+    const pal=PALETTES[active.elem]||PALETTES.fire;
+
+    cCtx.clearRect(0,0,bufW,bufH);
+    lCtx.clearRect(0,0,bufW,bufH);
+
+    if(active.kind==="orb")drawOrb(p,pal,active.seed);
+    else drawNova(p,pal,active.seed);
+
+    targetCtx.save();
+    targetCtx.imageSmoothingEnabled=false;
+    const drawW=active.kind==="nova"?340:220;
+    const drawH=active.kind==="nova"?192:124;
+    const anchorX=px+20;
+    const anchorY=py+28;
+
+    targetCtx.translate(anchorX,anchorY);
+    targetCtx.scale(dir,1);
+
+    targetCtx.drawImage(colorCanvas,-36,-drawH*0.58,drawW,drawH);
+
+    targetCtx.globalCompositeOperation="lighter";
+    targetCtx.globalAlpha=active.kind==="nova"?0.55:0.45;
+    targetCtx.drawImage(lightCanvas,-36,-drawH*0.58,drawW,drawH);
+
+    targetCtx.restore();
+  }
+
+  return{trigger,step,render};
+}
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const functions=getFunctions(app);
@@ -367,10 +514,11 @@ if(/Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent)){
   $("webviewHint").classList.remove("hidden");
 }
 
-let user=null,admin=false,godMode=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire";
+let user=null,admin=false,godMode=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0};
 const keys={left:false,right:false,jump:false};
 let mobs=[],drops=[],particles=[],texts=[],cam=0,attackCd=0,skillCd=0,ultiCd=0,healCd=0,toastTimer=null;
+const pixelFx=createPixelFXEngine();
 
 const canvas=$("game"),ctx=canvas.getContext("2d");
 const groundY=()=>innerHeight-100;
@@ -842,93 +990,39 @@ function drawCharacter(px,py){
     ctx.restore();
   }
 
-  if(state.skillAnim>0){
-    const prog=1-(state.skillAnim/0.28);
-    ctx.save();
-    if(cls.id==="mage"){
-      const ox=px+20+f*(55+prog*95);
-      const oy=py+28-Math.sin(prog*Math.PI)*14;
-      const g=ctx.createRadialGradient(ox,oy,2,ox,oy,36);
-      g.addColorStop(0,"#ffffff");
-      g.addColorStop(0.35,`rgba(${aura.core},0.95)`);
-      g.addColorStop(0.75,`rgba(${aura.mid},0.65)`);
-      g.addColorStop(1,"rgba(15,23,42,0)");
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(ox,oy,36,0,7);ctx.fill();
-      for(let i=0;i<4;i++){
-        const a=now/120+i*Math.PI/2;
-        ctx.fillStyle="#fef08a";
-        ctx.beginPath();ctx.arc(ox+Math.cos(a)*18,oy+Math.sin(a)*18,3.2,0,7);ctx.fill();
-      }
-    }else{
+  if(cls.id==="mage"){
+    pixelFx.render(ctx,px,py,f);
+  }else{
+    if(state.skillAnim>0){
+      ctx.save();
       ctx.strokeStyle=`rgba(${aura.ring1},0.95)`;ctx.lineWidth=4;ctx.shadowColor=`rgba(${aura.mid},1)`;ctx.shadowBlur=16;
       const bx=px+20+f*75;
       ctx.beginPath();ctx.moveTo(bx-15,py-90);ctx.lineTo(bx+8,py-30);ctx.lineTo(bx-10,py-25);ctx.lineTo(bx+16,py+58);ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  if(state.ultiAnim>0){
-    const prog=1-(state.ultiAnim/0.65);
-    ctx.save();
-    if(cls.id==="mage"){
-      const cx=px+20+f*110;
-      const cy=py+32;
-      const auraGrad=ctx.createRadialGradient(cx,cy,10,cx,cy,220);
-      auraGrad.addColorStop(0,`rgba(${aura.core},${0.35*(1-prog*.6)})`);
-      auraGrad.addColorStop(0.55,`rgba(${aura.mid},${0.25*(1-prog*.6)})`);
-      auraGrad.addColorStop(1,"rgba(15,23,42,0)");
-      ctx.fillStyle=auraGrad;ctx.beginPath();ctx.arc(cx,cy,220,0,7);ctx.fill();
-
-      ctx.save();
-      ctx.translate(cx,cy);
-      ctx.rotate(now/180);
-      ctx.strokeStyle=`rgba(${aura.core},0.95)`;
-      ctx.shadowColor=`rgba(${aura.mid},1)`;ctx.shadowBlur=26;
-      ctx.lineWidth=3.5;
-      ctx.beginPath();ctx.arc(0,0,92+prog*45,0,7);ctx.stroke();
-      ctx.setLineDash([12,10]);
-      ctx.strokeStyle=`rgba(${aura.ring1},0.9)`;
-      ctx.beginPath();ctx.arc(0,0,64+prog*25,0,7);ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.beginPath();
-      for(let i=0;i<6;i++){
-        const a=(i*Math.PI)/3;
-        const x1=Math.cos(a)*86,y1=Math.sin(a)*86;
-        const a2=((i+2)*Math.PI)/3;
-        ctx.moveTo(x1,y1);ctx.lineTo(Math.cos(a2)*86,Math.sin(a2)*86);
-      }
-      ctx.stroke();
       ctx.restore();
-
-      for(let i=-3;i<=3;i++){
-        const mx=cx+i*56;
-        const my=-220+prog*290+Math.abs(i)*16;
-        const mg=ctx.createRadialGradient(mx,my,2,mx,my,24);
-        mg.addColorStop(0,"#ffffff");
-        mg.addColorStop(0.45,`rgba(${aura.core},0.95)`);
-        mg.addColorStop(1,`rgba(${aura.mid},0)`);
-        ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mx,my,24,0,7);ctx.fill();
-        ctx.strokeStyle=`rgba(${aura.ring1},0.75)`;ctx.lineWidth=4;
-        ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(mx-i*14,my-68);ctx.stroke();
-      }
-    }else if(cls.id==="archer"){
-      for(let i=-3;i<=3;i++){
-        const ax=px+20+f*(110+i*48);
-        const ay=py-140+prog*210+Math.abs(i)*12;
-        ctx.strokeStyle="#fef08a";ctx.lineWidth=3;
-        ctx.beginPath();ctx.moveTo(ax-f*8,ay-28);ctx.lineTo(ax,ay);ctx.stroke();
-      }
-    }else{
-      ctx.strokeStyle=`rgba(${aura.core},0.95)`;
-      ctx.shadowColor=`rgba(${aura.mid},1)`;
-      ctx.shadowBlur=24;
-      ctx.lineWidth=14*(1-prog*.5);
-      ctx.beginPath();
-      if(f===1)ctx.arc(px+30,py+28,70+prog*95,-1.1,1.1);
-      else ctx.arc(px+10,py+28,70+prog*95,Math.PI-1.1,Math.PI+1.1);
-      ctx.stroke();
     }
-    ctx.restore();
+
+    if(state.ultiAnim>0){
+      const prog=1-(state.ultiAnim/0.55);
+      ctx.save();
+      if(cls.id==="archer"){
+        for(let i=-3;i<=3;i++){
+          const ax=px+20+f*(110+i*48);
+          const ay=py-140+prog*210+Math.abs(i)*12;
+          ctx.strokeStyle="#fef08a";ctx.lineWidth=3;
+          ctx.beginPath();ctx.moveTo(ax-f*8,ay-28);ctx.lineTo(ax,ay);ctx.stroke();
+        }
+      }else{
+        ctx.strokeStyle=`rgba(${aura.core},0.95)`;
+        ctx.shadowColor=`rgba(${aura.mid},1)`;
+        ctx.shadowBlur=24;
+        ctx.lineWidth=14*(1-prog*.5);
+        ctx.beginPath();
+        if(f===1)ctx.arc(px+30,py+28,70+prog*95,-1.1,1.1);
+        else ctx.arc(px+10,py+28,70+prog*95,Math.PI-1.1,Math.PI+1.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   const tags=[];
@@ -1019,6 +1113,7 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
   if(leveledUp)syncMapByLevel(true);
   if(!hitAny)addText(state.x+state.face*45,state.y-45,prefix||"/",defaultColor);
   mobs=mobs.filter(m=>m.hp>0);ui();
+  return hitAny;
 }
 
 function attack(skill=false){
@@ -1028,8 +1123,11 @@ function attack(skill=false){
     if(!canGod()&&(skillCd>0||state.mp<12))return;
     if(!canGod())state.mp-=12;
     skillCd=canGod()?.16:.55;
-    state.skillAnim=cls.id==="mage"?0.28:0.25;
-    if(cls.id==="mage")spawnBurst(state.x+state.face*95,state.y+26,`rgb(${aura.ring1})`,12);
+    state.skillAnim=cls.id==="mage"?0.34:0.25;
+    if(cls.id==="mage"){
+      pixelFx.trigger("orb",state.face,playerElem);
+      spawnBurst(state.x+state.face*95,state.y+26,`rgb(${aura.ring1})`,12);
+    }
   }else{
     if(!canGod()&&attackCd>0)return;
     attackCd=canGod()?.09:.22;
@@ -1039,7 +1137,8 @@ function attack(skill=false){
   const godMult=canGod()?10:1;
   const rangeX=(skill?220:115)*cls.rangeMult*(canGod()?1.3:1);
   const mult=(skill?2.15:1)*godMult;
-  applyDamageToMobs(rangeX,mult,skill?"✦":"",skill?"#38bdf8":"#fde047",false);
+  const hitAny=applyDamageToMobs(rangeX,mult,skill?"✦":"",skill?"#38bdf8":"#fde047",false);
+  if(cls.id==="mage"&&skill&&hitAny)hitstop=Math.max(hitstop,0.04);
 }
 
 function castUlti(){
@@ -1051,17 +1150,27 @@ function castUlti(){
     state.mp-=cls.mpCost;
   }
   ultiCd=canGod()?.6:cls.cd;
-  state.ultiAnim=cls.id==="mage"?0.65:0.55;
+  state.ultiAnim=cls.id==="mage"?0.72:0.55;
   state.shake=cls.id==="mage"?10:6;
   state.atkAnim=0.24;
+  if(cls.id==="mage")pixelFx.trigger("nova",state.face,playerElem);
   toast(`${cls.icon} ${cls.ultiName}!`);
   spawnBurst(state.x+state.face*110,state.y+28,cls.id==="mage"?`rgb(${aura.core})`:"#fef08a",cls.id==="mage"?28:16);
   const godMult=canGod()?10:1;
   const rangeX=(cls.id==="archer"?430:cls.id==="mage"?370:270)*(canGod()?1.25:1);
-  applyDamageToMobs(rangeX,cls.ultiMult*godMult,"★ULT ",cls.id==="mage"?`rgb(${aura.core})`:"#fef08a",true);
+  const hitAny=applyDamageToMobs(rangeX,cls.ultiMult*godMult,"★ULT ",cls.id==="mage"?`rgb(${aura.core})`:"#fef08a",true);
+  if(cls.id==="mage"&&hitAny)hitstop=Math.max(hitstop,0.11);
 }
 
 function update(dt){
+  if(hitstop>0){
+    hitstop=Math.max(0,hitstop-dt);
+    pixelFx.step(dt*0.35);
+    state.shake=Math.max(0,state.shake-dt*14);
+    ui();
+    return;
+  }
+  pixelFx.step(dt);
   attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);ultiCd=Math.max(0,ultiCd-dt);healCd=Math.max(0,healCd-dt);
   state.atkAnim=Math.max(0,state.atkAnim-dt);state.skillAnim=Math.max(0,state.skillAnim-dt);state.ultiAnim=Math.max(0,state.ultiAnim-dt);
   state.shake=Math.max(0,state.shake-dt*28);
