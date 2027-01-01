@@ -147,7 +147,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <h2 class="font-extrabold text-amber-300 text-base">🔮 ธาตุประจำตัว</h2>
       <button type="button" id="closeElemModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
     </div>
-    <p id="elemLockNote" class="text-[11px] text-slate-300">ชนะธาตุ ดาเมจ +15% • แพ้ธาตุ ดาเมจ -25% • ออร่า LV.120 เปลี่ยนสีตามธาตุ</p>
+    <p id="elemLockNote" class="text-[11px] text-slate-300">ชนะธาตุ ดาเมจ +15% • แพ้ธาตุ ดาเมจ -25% • ออร่า LV.120+ เปลี่ยนสีตามธาตุ</p>
     <div id="elemList" class="grid grid-cols-2 gap-2 text-xs"></div>
   </div>
 </div>
@@ -177,7 +177,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <div id="titleModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
   <div class="glass rounded-2xl p-4 max-w-sm w-full space-y-2.5">
     <div class="flex items-center justify-between">
-      <h2 class="font-extrabold text-amber-300 text-base">🏅 ฉายาจาก EXP สะสม (LV.120)</h2>
+      <h2 class="font-extrabold text-amber-300 text-base">🏅 ฉายาจาก EXP สะสม (MAX LV.500)</h2>
       <button type="button" id="closeTitleModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
     </div>
     <div id="titleSummary" class="text-xs text-cyan-300 font-bold"></div>
@@ -408,7 +408,7 @@ const ADMIN_EMAIL="noom.eze@gmail.com";
 const LIFETIME_TS=9999999999999;
 const TRIAL_VIP_MS=24*60*60*1000;
 const EXP100_GIFT_MS=24*60*60*1000;
-const MAX_LEVEL=120;
+const MAX_LEVEL=500;
 
 const MINI_RESPAWN_SEC=75;
 const BOSS_RESPAWN_SEC=180;
@@ -447,10 +447,10 @@ const CLASSES={
 };
 
 const ELEMENTS={
-  fire:{id:"fire",name:"ไฟ",icon:"🔥",beats:"nature",weak:"water",core:"253,186,116",mid:"239,68,68",ring1:"251,146,60",ring2:"248,113,113",cape:"#dc2626",label:"MAX 120 · FLAME"},
-  water:{id:"water",name:"น้ำ",icon:"💧",beats:"fire",weak:"lightning",core:"224,242,254",mid:"56,189,248",ring1:"125,211,252",ring2:"14,165,233",cape:"#0284c7",label:"MAX 120 · FROST"},
-  nature:{id:"nature",name:"พืช",icon:"🌿",beats:"lightning",weak:"fire",core:"254,240,138",mid:"74,222,128",ring1:"52,211,153",ring2:"163,230,53",cape:"#16a34a",label:"MAX 120 · NATURE"},
-  lightning:{id:"lightning",name:"สายฟ้า",icon:"⚡",beats:"water",weak:"nature",core:"254,249,195",mid:"196,181,253",ring1:"250,204,21",ring2:"167,139,250",cape:"#7c3aed",label:"MAX 120 · STORM"}
+  fire:{id:"fire",name:"ไฟ",icon:"🔥",beats:"nature",weak:"water",core:"253,186,116",mid:"239,68,68",ring1:"251,146,60",ring2:"248,113,113",cape:"#dc2626",label:"MAX 500 · FLAME"},
+  water:{id:"water",name:"น้ำ",icon:"💧",beats:"fire",weak:"lightning",core:"224,242,254",mid:"56,189,248",ring1:"125,211,252",ring2:"14,165,233",cape:"#0284c7",label:"MAX 500 · FROST"},
+  nature:{id:"nature",name:"พืช",icon:"🌿",beats:"lightning",weak:"fire",core:"254,240,138",mid:"74,222,128",ring1:"52,211,153",ring2:"163,230,53",cape:"#16a34a",label:"MAX 500 · NATURE"},
+  lightning:{id:"lightning",name:"สายฟ้า",icon:"⚡",beats:"water",weak:"nature",core:"254,249,195",mid:"196,181,253",ring1:"250,204,21",ring2:"167,139,250",cape:"#7c3aed",label:"MAX 500 · STORM"}
 };
 
 const POTION_TIERS={
@@ -469,7 +469,7 @@ const MAPS=[
   {id:"arcane",name:"ป้อมวิญญาณอาร์เคน",tier:"xl",minLv:120,reqLv:120,maxLv:190,hpBase:28000,hpStep:520,mobAtk:28,exp:2400,meso:320,elems:["lightning","water"],sky1:"#0f0524",sky2:"#6d28d9",hillFar:"#3b0764",hillNear:"#581c87",ground:"#2e1065",soil:"#1e1b4b",grass:"#c4b5fd",leaf:"#7c3aed",prop:"forest",mobs:["ghost","knight","dragon"]},
   {id:"stormspire",name:"หุบเขาอัสนีคราม",tier:"xl",minLv:191,reqLv:120,maxLv:260,hpBase:68000,hpStep:980,mobAtk:40,exp:4200,meso:520,elems:["lightning","fire"],sky1:"#020617",sky2:"#0284c7",hillFar:"#1e3a8a",hillNear:"#0369a1",ground:"#0f172a",soil:"#020617",grass:"#38bdf8",leaf:"#0ea5e9",prop:"canyon",mobs:["knight","bat","dragon"]},
   {id:"stargrave",name:"สุสานดาราต้องสาป",tier:"xl",minLv:261,reqLv:120,maxLv:330,hpBase:145000,hpStep:1850,mobAtk:55,exp:7200,meso:850,elems:["fire","water"],sky1:"#09040f",sky2:"#be123c",hillFar:"#4c0519",hillNear:"#312e81",ground:"#1f0b2e",soil:"#09040f",grass:"#fb7185",leaf:"#9f1239",prop:"snow",mobs:["yeti","ghost","dragon"]},
-  {id:"eternity",name:"บัลลังก์อนันตกาล",tier:"xl",minLv:331,reqLv:120,maxLv:400,hpBase:320000,hpStep:3600,mobAtk:75,exp:12500,meso:1500,elems:["fire","lightning"],sky1:"#0a0305",sky2:"#f59e0b",hillFar:"#451a03",hillNear:"#78350f",ground:"#27090d",soil:"#0a0305",grass:"#fde047",leaf:"#d97706",prop:"dragon",mobs:["dragon","knight","scorpion"]}
+  {id:"eternity",name:"บัลลังก์อนันตกาล",tier:"xl",minLv:331,reqLv:120,maxLv:500,hpBase:320000,hpStep:3600,mobAtk:75,exp:12500,meso:1500,elems:["fire","lightning"],sky1:"#0a0305",sky2:"#f59e0b",hillFar:"#451a03",hillNear:"#78350f",ground:"#27090d",soil:"#0a0305",grass:"#fde047",leaf:"#d97706",prop:"dragon",mobs:["dragon","knight","scorpion"]}
 ];
 
 const BOSS_CONFIG={
@@ -1010,7 +1010,7 @@ $("shopBtn").onclick=()=>{$("shopStatus").textContent="";renderShopModal();$("sh
 $("closeShopModal").onclick=()=>$("shopModal").classList.add("hidden");
 
 function renderTitleModal(){
-  syncUnlockedTitle();const over=state.overExp||0;$("titleSummary").textContent=`EXP สะสมหลังตัน LV.120: ${over.toLocaleString()} EXP`;
+  syncUnlockedTitle();const over=state.overExp||0;$("titleSummary").textContent=`EXP สะสมหลังตัน LV.${MAX_LEVEL}: ${over.toLocaleString()} EXP`;
   const box=$("titleList");box.replaceChildren();
   for(const t of TITLES){
     const unlocked=over>=t.reqOverExp,active=state.titleId===t.id;
@@ -1126,7 +1126,7 @@ function drawTitleTag(px,py,now){
 }
 
 function drawCharacter(px,py){
-  const f=state.face,now=performance.now(),isMax=state.level>=MAX_LEVEL,aura=ELEMENTS[playerElem]||ELEMENTS.fire;
+  const f=state.face,now=performance.now(),isMax=state.level>=MAX_LEVEL,isAwakened=state.level>=120,aura=ELEMENTS[playerElem]||ELEMENTS.fire;
   const eqWeapon=GEAR_ITEMS[equippedGear.weapon]||null,eqBack=GEAR_ITEMS[equippedGear.back]||null,eqAura=GEAR_ITEMS[equippedGear.aura]||null;
   const moving=keys.left||keys.right||(auto&&hasVip()),bob=state.grounded?(moving?Math.sin(state.runPhase)*2.5:Math.sin(now/300)*1.2):-3;
   const legSwing=state.grounded?(moving?Math.sin(state.runPhase)*6:0):5,atkSwing=state.atkAnim>0?Math.sin((1-state.atkAnim/0.24)*Math.PI):0;
@@ -1146,11 +1146,11 @@ function drawCharacter(px,py){
     if(eqAura.rgb){ctx.strokeStyle=pal.glow;ctx.lineWidth=1.8;ctx.setLineDash([8,6]);ctx.beginPath();ctx.ellipse(px+20,py+62,38,12,0,0,Math.PI*2);ctx.stroke()}
     ctx.restore();
   }
-  if(isMax){
-    const pulse=0.72+0.28*Math.sin(now/140),glow=ctx.createRadialGradient(px+20,py+32,6,px+20,py+32,66);
+  if(isAwakened){
+    const pulse=0.72+0.28*Math.sin(now/140),rMul=isMax?1.22:1,glow=ctx.createRadialGradient(px+20,py+32,6,px+20,py+32,66*rMul);
     glow.addColorStop(0,`rgba(${aura.core},${0.52*pulse})`);glow.addColorStop(1,"rgba(15,23,42,0)");
-    ctx.save();ctx.fillStyle=glow;ctx.beginPath();ctx.arc(px+20,py+32,66,0,7);ctx.fill();ctx.translate(px+20,py+34);if(!liteGodAura)ctx.rotate(now/900);
-    ctx.strokeStyle=`rgba(${aura.ring1},${0.9*pulse})`;ctx.lineWidth=2.5;if(!liteGodAura)ctx.setLineDash([14,8]);ctx.beginPath();ctx.ellipse(0,0,40,46,0,0,7);ctx.stroke();ctx.restore();
+    ctx.save();ctx.fillStyle=glow;ctx.beginPath();ctx.arc(px+20,py+32,66*rMul,0,7);ctx.fill();ctx.translate(px+20,py+34);if(!liteGodAura)ctx.rotate(now/900);
+    ctx.strokeStyle=`rgba(${aura.ring1},${0.9*pulse})`;ctx.lineWidth=isMax?3.5:2.5;if(!liteGodAura)ctx.setLineDash([14,8]);ctx.beginPath();ctx.ellipse(0,0,40*rMul,46*rMul,0,0,7);ctx.stroke();ctx.restore();
   }else if(canGod()||hasVip()){
     const pulse=0.55+0.35*Math.sin(now/160);
     ctx.save();ctx.strokeStyle=canGod()?`rgba(251,191,36,${pulse})`:`rgba(${aura.mid},${pulse*0.7})`;ctx.lineWidth=canGod()?3:2;
@@ -1232,7 +1232,14 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
         else if(m.rank==="mini"){hideBossAlert();miniSpawnTimer=MINI_RESPAWN_SEC;toast(`⚔️ ปราบ ${m.name} สำเร็จ!`)}
         spawnMobDrops(canGod()?{...m,meso:m.meso*5}:m);
         spawnBurst(m.x+m.w/2,m.y+m.h/2,m.rank==="boss"?"#fbbf24":"#fde047",m.rank==="boss"?24:m.rank==="mini"?14:7);
-        while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){state.exp-=state.maxExp;state.level++;state.maxExp=Math.round(state.maxExp*1.11+state.level*24);state.maxHp+=55;state.hp=state.maxHp;state.maxMp+=12;state.mp=state.maxMp;state.atk+=18;leveledUp=true;toast("LEVEL UP! Lv."+state.level)}
+        while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){
+          state.exp-=state.maxExp;state.level++;
+          const growth=state.level>120?1.045:1.11;
+          const step=state.level>120?18:24;
+          state.maxExp=Math.round(state.maxExp*growth+state.level*step);
+          state.maxHp+=55;state.hp=state.maxHp;state.maxMp+=12;state.mp=state.maxMp;state.atk+=18;
+          leveledUp=true;toast("LEVEL UP! Lv."+state.level);
+        }
         if(state.level>=MAX_LEVEL){state.level=MAX_LEVEL;state.exp=state.maxExp}
       }
     }
