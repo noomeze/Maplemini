@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MapleStory Mini — Cloud VIP Edition</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 14px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, input, select {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    input, select { background: var(--panel-2); color: var(--text); }
+    button {
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.gold { background: var(--accent); color: #111827; }
+    button.ghost { background: transparent; color: var(--text); }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .vip-on { color: #fde047; border-color: #eab308; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
+    canvas {
+      width: 100%; height: 240px; display: block;
+      background: linear-gradient(180deg, #0ea5e9 0%, #1d4ed8 65%, #14532d 65%, #166534 100%);
+      border-radius: 12px; border: 1px solid var(--border);
+    }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .log {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; max-height: 150px; overflow: auto; font-size: 12px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row">
+        <div>
+          <h2 style="margin:0 0 4px;">MapleStory Mini</h2>
+          <div class="muted">ซิงก์ข้อมูลผ่าน Firestore • VIP 49 บาท/เดือน (EXP x2 + Auto-farm)</div>
+        </div>
+        <span id="vipBadge" class="badge">FREE</span>
+      </div>
+
+      <div id="authBox" style="margin-top:14px;" class="grid2">
+        <div class="btns">
+          <button id="btnGoogle" class="gold">เข้าสู่ระบบด้วย Google</button>
+          <button id="btnLogout" class="ghost hidden">ออกจากระบบ</button>
+        </div>
+        <div class="btns">
+          <input id="emailInput" type="email" placeholder="อีเมล" />
+          <input id="passInput" type="password" placeholder="รหัสผ่าน (6+ ตัว)" />
+          <button id="btnEmailLogin">เข้าสู่ระบบ</button>
+          <button id="btnEmailReg" class="ghost">สมัคร</button>
+        </div>
+      </div>
+
+      <div id="profileBar" class="muted hidden" style="margin-top:10px;">
+        ผู้เล่น: <strong id="userEmail">-</strong> |
+        UID: <span id="userUid" class="mono">-</span> |
+        VIP ถึง: <span id="vipExpiry">-</span> |
+        สถานะเซฟ: <span id="saveStatus">รอเข้าสู่ระบบ</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <canvas id="gameCanvas" width="880" height="240"></canvas>
+      <div class="row" style="margin-top:12px;">
+        <div class="btns">
+          <button id="btnAttack" disabled>โจมตีมอนสเตอร์</button>
+          <button id="btnAuto" class="gold" disabled>Auto-farm: ปิด</button>
+          <button id="btnSaveNow" class="ghost" disabled>เซฟขึ้นคลาวด์</button>
+        </div>
+        <div class="mono">
+          LV.<span id="stLv">1</span> | EXP <span id="stExp">0</span>/<span id="stNeed">100</span> | Mesos <span id="stMesos">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">สมัคร VIP 49 บาท / 30 วัน</h3>
+        <p class="muted" style="margin:0 0 10px;">
+          โอน 49 บาทเข้าบัญชีพร้อมเพย์/QR ของคุณ แล้วส่ง <strong>UID</strong> พร้อมสลิปให้แอดมินตรวจสอบ (วางไฟล์รูป QR ชื่อ <code>35041.jpg</code> ไว้ข้าง <code>index.html</code> ได้เลย)
+        </p>
+        <img src="35041.jpg" alt="QR รับโอน VIP 49 บาท" style="max-width:180px;border-radius:10px;border:1px solid var(--border);display:block;margin-bottom:8px;" onerror="this.style.display='none'" />
+        <div class="muted">สิทธิ์ VIP: EXP x2 และเปิดใช้งาน Auto-farm อัตโนมัติ (ตรวจสอบวันหมดอายุจาก Firestore เท่านั้น)</div>
+      </div>
+
+      <div id="adminPanel" class="card hidden">
+        <h3 style="margin:0 0 8px;">แผงแอดมิน (noom.eze@gmail.com)</h3>
+        <div class="grid2" style="margin-bottom:8px;">
+          <input id="targetUid" placeholder="UID ผู้เล่นที่โอนแล้ว" />
+          <input id="slipRef" placeholder="เลขที่อ้างอิงสลิป (กันใช้ซ้ำ)" />
+        </div>
+        <div class="btns">
+          <select id="vipDays">
+            <option value="30">VIP 30 วัน (49 บาท)</option>
+            <option value="7">VIP 7 วัน</option>
+            <option value="1">VIP 1 วัน</option>
+          </select>
+          <button id="btnGrantVip" class="gold">อนุมัติ VIP</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="muted" style="margin-bottom:6px;">บันทึกการทำงาน</div>
+      <div id="logBox" class="log"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBiEL1LAsiBAIdoycTOMSICliIFK3co3vs",
+      authDomain: "maplemini-96328.firebaseapp.com",
+      projectId: "maplemini-96328",
+      storageBucket: "maplemini-96328.firebasestorage.app",
+      messagingSenderId: "925447945299",
+      appId: "1:925447945299:web:49d2012720ab2e9b761aa6",
+      measurementId: "G-XS8JQEEPN0"
+    };
+
+    const ADMIN_EMAIL = "noom.eze@gmail.com";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    const state = {
+      uid: null,
+      email: "",
+      isAdmin: false,
+      vipUntil: 0,
+      level: 1,
+      exp: 0,
+      mesos: 0,
+      mapIndex: 0,
+      autoFarm: false,
+      mobX: 620,
+      hitFlash: 0
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const log = (msg) => {
+      const el = $("logBox");
+      const t = new Date().toLocaleTimeString("th-TH");
+      el.innerHTML = `<div>[${t}] ${msg}</div>` + el.innerHTML;
+    };
+
+    const isVipActive = () => Number(state.vipUntil || 0) > Date.now();
+    const expNeeded = () => state.level * 100;
+
+    function renderUI() {
+      const loggedIn = Boolean(state.uid);
+      const vip = isVipActive();
+
+      $("btnLogout").classList.toggle("hidden", !loggedIn);
+      $("profileBar").classList.toggle("hidden", !loggedIn);
+      $("adminPanel").classList.toggle("hidden", !state.isAdmin);
+
+      $("btnAttack").disabled = !loggedIn;
+      $("btnSaveNow").disabled = !loggedIn;
+      $("btnAuto").disabled = !loggedIn || !vip;
+
+      if (!vip && state.autoFarm) state.autoFarm = false;
+      $("btnAuto").textContent = state.autoFarm ? "Auto-farm: เปิด" : "Auto-farm: ปิด";
+
+      const badge = $("vipBadge");
+      badge.textContent = vip ? "VIP ACTIVE (x2 EXP)" : "FREE";
+      badge.className = vip ? "badge vip-on" : "badge";
+
+      $("userEmail").textContent = state.email || "-";
+      $("userUid").textContent = state.uid || "-";
+      $("vipExpiry").textContent = vip
+        ? new Date(state.vipUntil).toLocaleString("th-TH")
+        : "หมดอายุ / ยังไม่เปิด";
+
+      $("stLv").textContent = state.level;
+      $("stExp").textContent = state.exp;
+      $("stNeed").textContent = expNeeded();
+      $("stMesos").textContent = state.mesos;
+    }
+
+    async function saveCloud(reason = "auto") {
+      if (!state.uid) return;
+      $("saveStatus").textContent = "กำลังเซฟ...";
+      try {
+        await setDoc(
+          doc(db, "users", state.uid),
+          {
+            email: state.email,
+            level: state.level,
+            exp: state.exp,
+            mesos: state.mesos,
+            mapIndex: state.mapIndex,
+            updatedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+        $("saveStatus").textContent = `เซฟแล้ว (${reason})`;
+      } catch (err) {
+        $("saveStatus").textContent = "เซฟไม่สำเร็จ";
+        log(`เซฟพลาด: ${err.message}`);
+      }
+    }
+
+    function attackMob() {
+      if (!state.uid) return;
+      const mult = isVipActive() ? 2 : 1;
+      state.exp += 25 * mult;
+      state.mesos += 15 * mult;
+      state.hitFlash = 8;
+
+      while (state.exp >= expNeeded()) {
+        state.exp -= expNeeded();
+        state.level += 1;
+        log(`เลเวลอัปเป็น LV.${state.level}!`);
+      }
+      renderUI();
+    }
+
+    $("btnGoogle").onclick = async () => {
+      try { await signInWithPopup(auth, googleProvider); }
+      catch (e) { log(`ล็อคอิน Google ไม่สำเร็จ: ${e.message}`); }
+    };
+    $("btnEmailLogin").onclick = async () => {
+      try { await signInWithEmailAndPassword(auth, $("emailInput").value.trim(), $("passInput").value); }
+      catch (e) { log(`ล็อคอินไม่สำเร็จ: ${e.message}`); }
+    };
+    $("btnEmailReg").onclick = async () => {
+      try { await createUserWithEmailAndPassword(auth, $("emailInput").value.trim(), $("passInput").value); }
+      catch (e) { log(`สมัครไม่สำเร็จ: ${e.message}`); }
+    };
+    $("btnLogout").onclick = () => signOut(auth);
+
+    $("btnAttack").onclick = attackMob;
+    $("btnSaveNow").onclick = () => saveCloud("manual");
+    $("btnAuto").onclick = () => {
+      if (!isVipActive()) {
+        log("Auto-farm ใช้ได้เฉพาะผู้เล่น VIP 49 บาท/เดือน");
+        return;
+      }
+      state.autoFarm = !state.autoFarm;
+      renderUI();
+    };
+
+    $("btnGrantVip").onclick = async () => {
+      if (!state.isAdmin) return;
+      const targetUid = $("targetUid").value.trim();
+      const refCode = $("slipRef").value.trim();
+      const days = Number($("vipDays").value || 30);
+      if (!targetUid) return log("กรุณากรอก UID ผู้เล่น");
+
+      try {
+        if (refCode) {
+          const slipDoc = doc(db, "used_slips", refCode);
+          const exists = (await getDoc(slipDoc)).exists();
+          if (exists) return log(`สลิปเลขที่ ${refCode} ถูกใช้ไปแล้ว!`);
+          await setDoc(slipDoc, {
+            uid: targetUid,
+            amount: 49,
+            by: ADMIN_EMAIL,
+            createdAt: serverTimestamp()
+          });
+        }
+        const vipUntil = Date.now() + days * 24 * 60 * 60 * 1000;
+        await setDoc(doc(db, "users", targetUid), { vipUntil }, { merge: true });
+        log(`อนุมัติ VIP ${days} วันให้ ${targetUid} สำเร็จ`);
+      } catch (e) {
+        log(`อนุมัติ VIP พลาด: ${e.message}`);
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        state.uid = null;
+        state.email = "";
+        state.isAdmin = false;
+        state.vipUntil = 0;
+        state.autoFarm = false;
+        renderUI();
+        return;
+      }
+
+      state.uid = user.uid;
+      state.email = user.email || "";
+      state.isAdmin = state.email.toLowerCase() === ADMIN_EMAIL && user.emailVerified === true;
+
+      const ref = doc(db, "users", user.uid);
+      let snap = await getDoc(ref);
+      if (!snap.exists()) {
+        await setDoc(ref, {
+          email: state.email,
+          level: 1,
+          exp: 0,
+          mesos: 0,
+          mapIndex: 0,
+          vipUntil: 0,
+          createdAt: serverTimestamp()
+        });
+        snap = await getDoc(ref);
+      }
+
+      const data = snap.data() || {};
+      state.level = Number(data.level || 1);
+      state.exp = Number(data.exp || 0);
+      state.mesos = Number(data.mesos || 0);
+      state.mapIndex = Number(data.mapIndex || 0);
+      state.vipUntil = Number(data.vipUntil || 0);
+
+      log(`เข้าสู่ระบบ: ${state.email}${state.isAdmin ? " (ADMIN)" : ""}`);
+      renderUI();
+    });
+
+    setInterval(() => {
+      if (state.uid && state.autoFarm && isVipActive()) attackMob();
+    }, 1500);
+
+    setInterval(() => {
+      if (state.uid) saveCloud("30s");
+    }, 30000);
+
+    const ctx = $("gameCanvas").getContext("2d");
+    function loop() {
+      ctx.clearRect(0, 0, 880, 240);
+      ctx.fillStyle = "#0ea5e9";
+      ctx.fillRect(0, 0, 880, 160);
+      ctx.fillStyle = "#166534";
+      ctx.fillRect(0, 160, 880, 80);
+
+      // Player
+      ctx.fillStyle = "#fde047";
+      ctx.fillRect(150, 120, 36, 40);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText("HERO", 152, 112);
+
+      // Slime Mob
+      const mobOffset = state.hitFlash > 0 ? 14 : 0;
+      ctx.fillStyle = state.hitFlash > 0 ? "#fca5a5" : "#22c55e";
+      ctx.beginPath();
+      ctx.arc(state.mobX + mobOffset, 142, 22, 0, Math.PI * 2);
+      ctx.fill();
+      if (state.hitFlash > 0) state.hitFlash--;
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+    renderUI();
+  </script>
+</body>
+</html>
