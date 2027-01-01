@@ -35,7 +35,7 @@ button{touch-action:manipulation}
   </div>
 
   <div id="hudActions" class="glass rounded-xl p-2 flex gap-1 pointer-events-auto flex-wrap justify-end">
-    <button type="button" class="bg-slate-800 border border-amber-400/50 text-amber-200 rounded-lg px-2 py-1 text-xs font-bold" id="elemBtn">🔥 ธาตุ</button>
+    <button type="button" class="bg-slate-800 border border-amber-400/50 text-amber-200 rounded-lg px-2 py-1 text-xs font-bold" id="elemBtn">🔥 ไฟ</button>
     <button type="button" class="bg-slate-800 border border-cyan-400/40 text-cyan-200 rounded-lg px-2 py-1 text-xs font-bold" id="mapBtn">🗺️ แมพ</button>
     <button type="button" class="bg-emerald-700 rounded-lg px-2 py-1 text-xs" id="autoBtn">🤖 Auto: OFF</button>
     <button type="button" class="bg-cyan-500 text-slate-950 rounded-lg px-2 py-1 text-xs font-bold" id="shareBtn">🔗 แชร์</button>
@@ -113,6 +113,39 @@ button{touch-action:manipulation}
       </div>
     </div>
     <p id="loginError" class="text-rose-300 text-xs min-h-[1rem]"></p>
+  </div>
+</div>
+
+<div id="registerModal" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-4">
+  <div class="glass rounded-3xl p-5 w-full max-w-sm space-y-3 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <div>
+        <div class="text-xl font-extrabold text-amber-300">สมัครสมาชิกใหม่</div>
+        <p class="text-[11px] text-slate-300">สร้างบัญชีและเลือกธาตุเริ่มต้น</p>
+      </div>
+      <button type="button" id="closeRegisterModal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-200 text-sm font-bold">✕</button>
+    </div>
+
+    <div class="space-y-2">
+      <input id="regName" type="text" maxlength="20" placeholder="ชื่อตัวละคร (ไม่บังคับ)" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+      <input id="regEmail" type="email" placeholder="อีเมล" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+      <input id="regPassword" type="password" placeholder="รหัสผ่านอย่างน้อย 6 ตัว" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+      <input id="regPasswordConfirm" type="password" placeholder="ยืนยันรหัสผ่านอีกครั้ง" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+    </div>
+
+    <div class="space-y-1">
+      <div class="text-xs font-bold text-cyan-300">เลือกธาตุเริ่มต้น</div>
+      <div class="grid grid-cols-2 gap-1.5 text-xs">
+        <button type="button" data-reg-elem="fire" class="reg-elem rounded-xl p-2 border border-amber-400 bg-amber-500/20 font-bold text-amber-200">🔥 ไฟ</button>
+        <button type="button" data-reg-elem="water" class="reg-elem rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold text-white">💧 น้ำ</button>
+        <button type="button" data-reg-elem="nature" class="reg-elem rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold text-white">🌿 พืช</button>
+        <button type="button" data-reg-elem="lightning" class="reg-elem rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold text-white">⚡ สายฟ้า</button>
+      </div>
+    </div>
+
+    <p id="regError" class="text-rose-300 text-xs min-h-[1rem]"></p>
+    <button type="button" id="submitRegister" class="w-full bg-emerald-400 text-slate-950 font-extrabold rounded-xl py-2.5 text-sm">ยืนยันสมัครสมาชิก</button>
+    <button type="button" id="backToLogin" class="w-full bg-slate-800 text-slate-200 rounded-xl py-2 text-xs">กลับไปหน้าเข้าสู่ระบบ</button>
   </div>
 </div>
 
@@ -294,7 +327,7 @@ const db=getFirestore(app);
 const call=(name)=>httpsCallable(functions,name);
 const $=id=>document.getElementById(id);
 
-let user=null,admin=false,godMode=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,currentMap=MAPS[0],manualWarpMapId="",playerElem="fire";
+let user=null,admin=false,godMode=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,currentMap=MAPS[0],manualWarpMapId="",playerElem="fire",playerNickname="",regElem="fire";
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,runPhase:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0};
 const keys={left:false,right:false,jump:false};
 let mobs=[],drops=[],texts=[],cam=0,attackCd=0,skillCd=0,toastTimer=null;
@@ -946,7 +979,7 @@ function syncAdminButton(){
 
 async function save(){
   if(!user)return;
-  const payload={level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,godMode:admin&&godMode,mapId:currentMap.id,element:playerElem};
+  const payload={level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,godMode:admin&&godMode,mapId:currentMap.id,element:playerElem,nickname:playerNickname};
   if(!useDirectDb){try{await call("saveGame")(payload);return}catch(_){useDirectDb=true}}
   try{await setDoc(doc(db,"users",user.uid),{...payload,email:user.email||"",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("save:",e.message)}
 }
@@ -962,7 +995,7 @@ async function load(){
     useDirectDb=true;
     const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);
     if(!snap.exists()){
-      await setDoc(ref,{email:user.email||"",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,mapId:MAPS[0].id,element:"fire",createdAt:serverTimestamp()},{merge:true});
+      await setDoc(ref,{email:user.email||"",nickname:playerNickname,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,mapId:MAPS[0].id,element:playerElem||"fire",createdAt:serverTimestamp()},{merge:true});
       snap=await getDoc(ref);
     }
     d=snap.data()||{};
@@ -970,6 +1003,7 @@ async function load(){
     vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode);
   }
   if(d.element && ELEMENTS[d.element])playerElem=d.element;
+  if(typeof d.nickname==="string")playerNickname=d.nickname;
   state.level=Math.max(1,Math.min(MAX_LEVEL,state.level));
   if(state.level>=MAX_LEVEL)state.exp=state.maxExp;
   syncAdminButton();
@@ -979,7 +1013,7 @@ async function load(){
   manualWarpMapId=canGod()&&requestedMapId!==recMap.id?requestedMapId:"";
   applyMap(requestedMapId,true,canGod());
 
-  const label=user.isAnonymous?"Guest":(user.email||user.uid);
+  const label=playerNickname||(user.isAnonymous?"Guest":(user.email||user.uid));
   $("account").textContent=(admin?"👑 ":"")+label;
   ui();
 }
@@ -990,9 +1024,12 @@ function formatAuthError(e){
 
 onAuthStateChanged(auth,async u=>{
   user=u;
-  if(!u){$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;manualWarpMapId="";syncAdminButton();return}
+  if(!u){$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;manualWarpMapId="";playerNickname="";syncAdminButton();return}
   $("loginError").textContent="";
-  $("login").classList.add("hidden");await load();toast("เข้าสู่ระบบสำเร็จ");
+  $("login").classList.add("hidden");
+  $("registerModal").classList.add("hidden");
+  await load();
+  toast("เข้าสู่ระบบสำเร็จ");
 });
 
 $("google").onclick=async()=>{
@@ -1037,12 +1074,53 @@ $("signIn").onclick=async()=>{
   if(!email||!pass){$("loginError").textContent="กรอกอีเมลและรหัสผ่านก่อน";return}
   try{await signInWithEmailAndPassword(auth,email,pass)}catch(e){$("loginError").textContent=formatAuthError(e)}
 };
-$("register").onclick=async()=>{
-  $("loginError").textContent="";
-  const email=$("email").value.trim(),pass=$("password").value;
-  if(!email||pass.length<6){$("loginError").textContent="กรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัวอักษร";return}
-  try{await createUserWithEmailAndPassword(auth,email,pass)}catch(e){$("loginError").textContent=formatAuthError(e)}
+
+function syncRegElemButtons(){
+  document.querySelectorAll(".reg-elem").forEach(btn=>{
+    const active=btn.dataset.regElem===regElem;
+    btn.className="reg-elem rounded-xl p-2 border font-bold "+(active?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900 text-white");
+  });
+}
+document.querySelectorAll(".reg-elem").forEach(btn=>{
+  btn.onclick=()=>{regElem=btn.dataset.regElem;syncRegElemButtons()};
+});
+$("register").onclick=()=>{
+  $("regError").textContent="";
+  $("regEmail").value=$("email").value.trim();
+  $("regPassword").value=$("password").value;
+  $("regPasswordConfirm").value="";
+  regElem=playerElem||"fire";
+  syncRegElemButtons();
+  $("registerModal").classList.remove("hidden");
 };
+const closeRegisterModal=()=>$("registerModal").classList.add("hidden");
+$("closeRegisterModal").onclick=closeRegisterModal;
+$("backToLogin").onclick=closeRegisterModal;
+
+$("submitRegister").onclick=async()=>{
+  $("regError").textContent="";
+  const nick=$("regName").value.trim();
+  const email=$("regEmail").value.trim();
+  const pass=$("regPassword").value;
+  const confirm=$("regPasswordConfirm").value;
+
+  if(!email||pass.length<6){$("regError").textContent="กรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัวอักษร";return}
+  if(pass!==confirm){$("regError").textContent="รหัสผ่านทั้งสองช่องไม่ตรงกัน";return}
+
+  try{
+    const cred=await createUserWithEmailAndPassword(auth,email,pass);
+    playerElem=regElem;
+    playerNickname=nick;
+    await setDoc(doc(db,"users",cred.user.uid),{
+      email,nickname:nick,element:regElem,
+      level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,mapId:MAPS[0].id,
+      createdAt:serverTimestamp()
+    },{merge:true});
+    closeRegisterModal();
+    toast("สมัครสมาชิกสำเร็จ");
+  }catch(e){$("regError").textContent=formatAuthError(e)}
+};
+
 $("logoutBtn").onclick=async()=>{await save();await signOut(auth)};
 $("autoBtn").onclick=()=>{if(!hasVip()){toast("ต้องมี VIP เพื่อใช้ Auto Farm");return}auto=!auto;ui()};
 
