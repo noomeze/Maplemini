@@ -44,7 +44,7 @@
     </div>
   </div>
 
-  <!-- Top HUD (รองรับพับปุ่ม/แถบสถิติบนมือถือ) -->
+  <!-- Top HUD -->
   <div id="game-hud" class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
     <div class="ui-glass rounded-xl px-3 py-1.5 pointer-events-auto shadow-lg flex items-center gap-2">
       <div>
@@ -137,14 +137,14 @@
     </div>
   </div>
 
-  <!-- Admin Panel (เฉพาะ noom.eze@gmail.com ที่ยืนยันอีเมลแล้ว) -->
+  <!-- Admin Panel -->
   <div id="admin-panel" class="hidden fixed top-24 right-3 z-40 ui-glass rounded-2xl p-3 w-72 border border-purple-400/50 shadow-2xl space-y-2">
     <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
       <span class="text-xs font-extrabold text-purple-300">🛠️ แผงแอดมิน (noom.eze@gmail.com)</span>
       <button onclick="toggleAdminPanel()" class="text-slate-400 hover:text-white text-xs font-bold">✕</button>
     </div>
     <div id="admin-debug-info" class="text-[10px] font-mono bg-slate-950/80 rounded-lg p-1.5 text-emerald-300">
-      X:0 Y:0 | Climb:N | Mobs:0
+      X:0 Y:0 | Climb:N | Target:-
     </div>
     <div class="space-y-1.5 bg-slate-950/70 rounded-xl p-2 border border-slate-700/70">
       <input id="admin-target-uid" type="text" placeholder="UID ผู้เล่น (ว่าง = UID ตัวเอง)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
@@ -173,7 +173,7 @@
     </div>
   </div>
 
-  <!-- LOGIN SCREEN (Firebase Auth เท่านั้น) -->
+  <!-- LOGIN SCREEN -->
   <div id="login-screen" class="fixed inset-0 z-[100] bg-gradient-to-b from-sky-900/95 via-slate-900/95 to-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-slate-900/95 border border-sky-400/40 rounded-3xl p-5 sm:p-6 shadow-[0_0_50px_rgba(56,189,248,0.25)] space-y-4">
       <div class="text-center space-y-1">
@@ -267,14 +267,14 @@
     const container = document.getElementById("canvas-container");
 
     const maps = [
-      { name: "ทุ่งหญ้าเฮเนซิส 1", minLevel: 1, isNight: false, sky: ["#4facfe", "#8ee3f5", "#d8f8e8"], groundTop: "#4ade80", dirtMain: "#b45309", hpMult: 1, atkMult: 1, expMult: 1, mesosMult: 1, mobs: ["slime", "mushroom"] },
-      { name: "ป่าเห็ดเอลลิเนีย", minLevel: 10, isNight: false, sky: ["#134e4a", "#2dd4bf", "#a7f3d0"], groundTop: "#34d399", dirtMain: "#78350f", hpMult: 2.2, atkMult: 1.7, expMult: 2.5, mesosMult: 2.0, mobs: ["emerald_slime", "poison_shroom"] },
-      { name: "ทะเลทรายอาริแอนต์", minLevel: 25, isNight: false, sky: ["#92400e", "#fbbf24", "#fef3c7"], groundTop: "#fcd34d", dirtMain: "#78350f", hpMult: 4.5, atkMult: 2.8, expMult: 5.2, mesosMult: 4.0, mobs: ["sand_slime", "desert_scorpion"] },
-      { name: "หุบเขาตะวันตกดิน", minLevel: 40, isNight: false, sky: ["#7c2d12", "#f97316", "#fde047"], groundTop: "#fb923c", dirtMain: "#451a03", hpMult: 8.0, atkMult: 4.2, expMult: 9.5, mesosMult: 6.5, mobs: ["fire_slime", "flame_shroom"] },
-      { name: "ดินแดนหิมะเอลนาท", minLevel: 60, isNight: false, sky: ["#1e3a8a", "#60a5fa", "#e0f2fe"], groundTop: "#f8fafc", dirtMain: "#334155", hpMult: 14.0, atkMult: 6.2, expMult: 17.0, mesosMult: 11.0, mobs: ["ice_slime", "yeti"] },
-      { name: "ถ้ำมืดสลีปปี้วูด", minLevel: 75, isNight: true, sky: ["#0f172a", "#1e293b", "#334155"], groundTop: "#64748b", dirtMain: "#0f172a", hpMult: 24.0, atkMult: 8.8, expMult: 28.0, mesosMult: 18.0, mobs: ["shadow_bat", "dark_shroom"] },
-      { name: "ปราสาทราตรีกาล", minLevel: 90, isNight: true, sky: ["#1e1b4b", "#4c1d95", "#8b5cf6"], groundTop: "#a78bfa", dirtMain: "#1e293b", hpMult: 40.0, atkMult: 12.0, expMult: 48.0, mesosMult: 32.0, mobs: ["ghost", "dark_knight"] },
-      { name: "ยอดเขามังกรโบราณ", minLevel: 105, isNight: true, sky: ["#450a0a", "#991b1b", "#f87171"], groundTop: "#fca5a5", dirtMain: "#27272a", hpMult: 68.0, atkMult: 17.0, expMult: 85.0, mesosMult: 55.0, mobs: ["magma_slime", "baby_dragon"] }
+      { name: "ทุ่งหญ้าเฮเนซิส 1", minLevel: 1, isNight: false, sky: ["#4facfe", "#8ee3f5", "#d8f8e8"], hillFar: "#7dd3fc", hillNear: "#86efac", groundTop: "#4ade80", groundBorder: "#22c55e", dirtMain: "#b45309", hpMult: 1, atkMult: 1, expMult: 1, mesosMult: 1, mobs: ["slime", "mushroom"] },
+      { name: "ป่าเห็ดเอลลิเนีย", minLevel: 10, isNight: false, sky: ["#134e4a", "#2dd4bf", "#a7f3d0"], hillFar: "#0f766e", hillNear: "#10b981", groundTop: "#34d399", groundBorder: "#059669", dirtMain: "#78350f", hpMult: 2.2, atkMult: 1.7, expMult: 2.5, mesosMult: 2.0, mobs: ["emerald_slime", "poison_shroom"] },
+      { name: "ทะเลทรายอาริแอนต์", minLevel: 25, isNight: false, sky: ["#92400e", "#fbbf24", "#fef3c7"], hillFar: "#d97706", hillNear: "#f59e0b", groundTop: "#fcd34d", groundBorder: "#d97706", dirtMain: "#78350f", hpMult: 4.5, atkMult: 2.8, expMult: 5.2, mesosMult: 4.0, mobs: ["sand_slime", "desert_scorpion"] },
+      { name: "หุบเขาตะวันตกดิน", minLevel: 40, isNight: false, sky: ["#7c2d12", "#f97316", "#fde047"], hillFar: "#c2410c", hillNear: "#ea580c", groundTop: "#fb923c", groundBorder: "#c2410c", dirtMain: "#451a03", hpMult: 8.0, atkMult: 4.2, expMult: 9.5, mesosMult: 6.5, mobs: ["fire_slime", "flame_shroom"] },
+      { name: "ดินแดนหิมะเอลนาท", minLevel: 60, isNight: false, sky: ["#1e3a8a", "#60a5fa", "#e0f2fe"], hillFar: "#3b82f6", hillNear: "#93c5fd", groundTop: "#f8fafc", groundBorder: "#bae6fd", dirtMain: "#334155", hpMult: 14.0, atkMult: 6.2, expMult: 17.0, mesosMult: 11.0, mobs: ["ice_slime", "yeti"] },
+      { name: "ถ้ำมืดสลีปปี้วูด", minLevel: 75, isNight: true, sky: ["#0f172a", "#1e293b", "#334155"], hillFar: "#1e1b4b", hillNear: "#312e81", groundTop: "#64748b", groundBorder: "#334155", dirtMain: "#0f172a", hpMult: 24.0, atkMult: 8.8, expMult: 28.0, mesosMult: 18.0, mobs: ["shadow_bat", "dark_shroom"] },
+      { name: "ปราสาทราตรีกาล", minLevel: 90, isNight: true, sky: ["#1e1b4b", "#4c1d95", "#8b5cf6"], hillFar: "#2e1065", hillNear: "#5b21b6", groundTop: "#a78bfa", groundBorder: "#6d28d9", dirtMain: "#1e293b", hpMult: 40.0, atkMult: 12.0, expMult: 48.0, mesosMult: 32.0, mobs: ["ghost", "dark_knight"] },
+      { name: "ยอดเขามังกรโบราณ", minLevel: 105, isNight: true, sky: ["#450a0a", "#991b1b", "#f87171"], hillFar: "#7f1d1d", hillNear: "#b91c1c", groundTop: "#fca5a5", groundBorder: "#dc2626", dirtMain: "#27272a", hpMult: 68.0, atkMult: 17.0, expMult: 85.0, mesosMult: 55.0, mobs: ["magma_slime", "baby_dragon"] }
     ];
 
     const platforms = [
@@ -295,6 +295,7 @@
     let currentMapIndex = 0, pendingNextMap = false;
     let player = null, monsters = [], drops = [], particles = [], floatingTexts = [], slashWaves = [];
     let cameraX = 0, cameraY = 0, lastTime = performance.now(), autoSaveTimer = 0, toastTimer = null;
+    let autoTargetId = null, autoStuckTimer = 0, autoLastX = 0, autoLastY = 0, autoRopeLock = null;
 
     const clouds = [
       { x: 120, y: 95, s: 1.0, spd: 14 }, { x: 520, y: 145, s: 0.85, spd: 10 },
@@ -366,7 +367,7 @@
 
     function createPlayer() {
       return {
-        x: 150, y: 580, w: 38, h: 52, vx: 0, vy: 0, speed: 290, jumpPower: 640,
+        x: 150, y: 580, w: 38, h: 52, vx: 0, vy: 0, speed: 300, jumpPower: 650,
         facing: 1, grounded: false, climbing: false, walkTime: 0,
         level: 1, exp: 0, maxExp: 180, hp: 150, maxHp: 150, mp: 80, maxMp: 80,
         atk: 26, mesos: 0, hpPotions: 10, mpPotions: 10,
@@ -506,24 +507,26 @@
     window.openVipPopup = () => { updateUI(); document.getElementById("topup-modal").classList.remove("hidden"); };
     window.closeTopUpModal = () => document.getElementById("topup-modal").classList.add("hidden");
 
+    let mobUidSeq = 1;
     function spawnMonster(isSecond = false) {
       const mCfg = maps[currentMapIndex] || maps[0], mobType = isSecond ? mCfg.mobs[1] : mCfg.mobs[0];
       const plat = Math.random() < 0.35 ? platforms[1 + Math.floor(Math.random() * 3)] : platforms[0];
       const w = isSecond ? 44 : 40, h = isSecond ? 44 : 36, baseHp = isSecond ? 75 : 48;
       const x = plat === platforms[0] ? 220 + Math.random() * (WORLD_WIDTH - 420) : plat.x + Math.random() * Math.max(20, plat.w - w - 10);
       return {
-        type: mobType, x, y: plat.y - h, w, h, vx: (Math.random() < 0.5 ? -1 : 1) * (50 + Math.random() * 35),
+        id: mobUidSeq++, type: mobType, x, y: plat.y - h, w, h, vx: (Math.random() < 0.5 ? -1 : 1) * (50 + Math.random() * 35),
         hp: Math.round(baseHp * mCfg.hpMult), maxHp: Math.round(baseHp * mCfg.hpMult),
         atk: Math.round((isSecond ? 12 : 8) * mCfg.atkMult), exp: Math.round((isSecond ? 26 : 16) * mCfg.expMult),
         mesos: Math.round((isSecond ? 18 : 10) * mCfg.mesosMult), flash: 0, dirTimer: 1 + Math.random() * 2,
         platMin: plat.x, platMax: plat.x + plat.w
       };
     }
-    function initMonsters() { monsters = Array.from({ length: 8 }, (_, i) => spawnMonster(i % 2 === 1)); }
+    function initMonsters() { monsters = Array.from({ length: 10 }, (_, i) => spawnMonster(i % 2 === 1)); autoTargetId = null; autoRopeLock = null; }
 
     window.toggleAutoFarm = () => {
       if (!autoFarm && !hasVipActive()) { showToast("🔒 ต้องมี VIP เพื่อใช้ Auto-farm"); openVipPopup(); return; }
-      autoFarm = !autoFarm; showToast(autoFarm ? "🤖 เปิด Auto-farm แล้ว!" : "ปิด Auto-farm แล้ว"); updateUI();
+      autoFarm = !autoFarm; autoTargetId = null; autoRopeLock = null; autoStuckTimer = 0;
+      showToast(autoFarm ? "🤖 เปิด Auto-farm (สแกนทั้งแมพ) แล้ว!" : "ปิด Auto-farm แล้ว"); updateUI();
     };
     window.handleExp2xClick = () => showToast(hasVipActive() ? "⚡ บัฟ EXP x2 กำลังทำงาน!" : "🔒 ต้องมี VIP เพื่อรับ EXP x2");
     window.useHpPotion = () => {
@@ -536,11 +539,11 @@
       player.mpPotions--; player.mp = Math.min(player.maxMp, player.mp + Math.round(player.maxMp * 0.5));
       addFloatingText(player.x + player.w / 2, player.y - 10, "+MP", "#38bdf8"); playTone(640, "sine", 0.12, 0.05); updateUI();
     };
-    window.pickupNearbyItems = () => {
+    window.pickupNearbyItems = (radius = 105) => {
       if (!player) return;
       for (let i = drops.length - 1; i >= 0; i--) {
         const d = drops[i];
-        if (Math.hypot(d.x - (player.x + player.w / 2), d.y - (player.y + player.h / 2)) < 95) {
+        if (Math.hypot(d.x - (player.x + player.w / 2), d.y - (player.y + player.h / 2)) < radius) {
           if (d.type === "mesos") { player.mesos += d.val; addFloatingText(d.x, d.y - 8, `+${d.val}🪙`, "#fde047"); }
           else if (d.type === "hp") { player.hpPotions++; addFloatingText(d.x, d.y - 8, "+1 🧪", "#fb7185"); }
           else { player.mpPotions++; addFloatingText(d.x, d.y - 8, "+1 💧", "#38bdf8"); }
@@ -550,14 +553,15 @@
     };
 
     function damageMonster(m, dmg, dir, isCrit = false) {
-      m.hp -= dmg; m.flash = 0.12; m.x += dir * 16;
+      m.hp -= dmg; m.flash = 0.12; m.x = Math.max(m.platMin + 4, Math.min(m.platMax - m.w - 4, m.x + dir * 16));
       addFloatingText(m.x + m.w / 2, m.y - 8, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? "#fde047" : "#fb923c", isCrit);
       spawnParticles(m.x + m.w / 2, m.y + m.h / 2, isCrit ? "#fde047" : "#ffffff", 6, 120);
       if (m.hp <= 0) {
         gainExp(m.exp);
         drops.push({ type: "mesos", x: m.x + m.w / 2, y: m.y + 10, vy: -180, val: m.mesos });
-        if (Math.random() < 0.22) drops.push({ type: Math.random() < 0.55 ? "hp" : "mp", x: m.x + m.w / 2 + 10, y: m.y + 10, vy: -210, val: 1 });
+        if (Math.random() < 0.25) drops.push({ type: Math.random() < 0.55 ? "hp" : "mp", x: m.x + m.w / 2 + 10, y: m.y + 10, vy: -210, val: 1 });
         spawnParticles(m.x + m.w / 2, m.y + m.h / 2, "#4ade80", 12, 160);
+        if (autoTargetId === m.id) autoTargetId = null;
       }
     }
 
@@ -578,14 +582,14 @@
 
     window.performBasicAttack = () => {
       if (!player || player.atkCooldown > 0) return;
-      player.atkCooldown = 0.28; player.atkAnim = 0.18; playTone(220, "square", 0.08, 0.04);
-      const hitBox = { x: player.facing > 0 ? player.x + player.w - 6 : player.x - 74, y: player.y - 8, w: 80, h: player.h + 16 };
+      player.atkCooldown = 0.26; player.atkAnim = 0.18; playTone(220, "square", 0.08, 0.04);
+      const hitBox = { x: player.facing > 0 ? player.x + player.w - 6 : player.x - 80, y: player.y - 12, w: 86, h: player.h + 24 };
       monsters.forEach((m) => { if (m.hp > 0 && rectsOverlap(hitBox, m)) damageMonster(m, Math.round(player.atk * (0.9 + Math.random() * 0.25)), player.facing, Math.random() < 0.25); });
     };
     window.performSkillAttack = () => {
       if (!player || player.skillCooldown > 0 || player.mp < 12) return;
-      player.mp -= 12; player.skillCooldown = 0.75; player.atkAnim = 0.22; playTone(440, "sawtooth", 0.18, 0.05);
-      slashWaves.push({ x: player.facing > 0 ? player.x + player.w : player.x - 42, y: player.y + 4, w: 42, h: 42, vx: player.facing * 520, life: 0.55, dmg: Math.round(player.atk * 1.9), hitSet: new Set() });
+      player.mp -= 12; player.skillCooldown = 0.72; player.atkAnim = 0.22; playTone(440, "sawtooth", 0.18, 0.05);
+      slashWaves.push({ x: player.facing > 0 ? player.x + player.w : player.x - 46, y: player.y + 2, w: 46, h: 46, vx: player.facing * 540, life: 0.58, dmg: Math.round(player.atk * 1.9), hitSet: new Set() });
       updateUI();
     };
 
@@ -601,7 +605,7 @@
       if (!gameStarted) return;
       if (k === "z" || k === "j") window.performBasicAttack();
       if (k === "x" || k === "k") window.performSkillAttack();
-      if (k === "c") window.pickupNearbyItems();
+      if (k === "c") window.pickupNearbyItems(130);
       if (k === "1") window.useHpPotion();
       if (k === "2") window.useMpPotion();
       if (k === "f") window.toggleAutoFarm();
@@ -616,6 +620,27 @@
     };
     bindTouch("touch-left", "left"); bindTouch("touch-right", "right"); bindTouch("touch-jump", "jump");
 
+    function pickNearestMapMob() {
+      const alive = monsters.filter((m) => m.hp > 0);
+      if (!alive.length) return null;
+      const px = player.x + player.w / 2, py = player.y + player.h;
+      let current = alive.find((m) => m.id === autoTargetId);
+      let best = null, bestScore = Infinity;
+      for (const m of alive) {
+        const mx = m.x + m.w / 2, my = m.y + m.h;
+        const dist = Math.hypot(mx - px, my - py) + Math.abs(my - py) * 0.45;
+        if (dist < bestScore) { bestScore = dist; best = m; }
+      }
+      // สลับไปมอนที่ใกล้กว่าอย่างน้อย 120px เพื่อลดอาการสลับเป้าไปมา
+      if (current) {
+        const cDist = Math.hypot((current.x + current.w / 2) - px, (current.y + current.h) - py) + Math.abs((current.y + current.h) - py) * 0.45;
+        if (best && best.id !== current.id && bestScore + 120 < cDist) autoTargetId = best.id;
+      } else if (best) {
+        autoTargetId = best.id;
+      }
+      return alive.find((m) => m.id === autoTargetId) || best;
+    }
+
     function update(dt) {
       if (!player) return;
       player.atkCooldown = Math.max(0, player.atkCooldown - dt); player.skillCooldown = Math.max(0, player.skillCooldown - dt);
@@ -625,25 +650,60 @@
       let moveLeft = keys.arrowleft || keys.a || touchState.left, moveRight = keys.arrowright || keys.d || touchState.right;
       let moveUp = keys.arrowup || keys.w, moveDown = keys.arrowdown || keys.s, jumpPressed = keys[" "] || touchState.jump;
 
+      let targetMob = null;
       if (autoFarm && hasVipActive()) {
         if (player.hp < player.maxHp * 0.45 && player.hpPotions > 0) window.useHpPotion();
         if (player.mp < player.maxMp * 0.3 && player.mpPotions > 0) window.useMpPotion();
-        window.pickupNearbyItems();
+        window.pickupNearbyItems(135);
+
+        // ดูดเหรียญ/ยาที่อยู่ใกล้ในระยะ 260px เข้าหาตัวอัตโนมัติ
+        for (const d of drops) {
+          const dist = Math.hypot(d.x - (player.x + player.w / 2), d.y - (player.y + player.h / 2));
+          if (dist < 260) {
+            d.x += ((player.x + player.w / 2) - d.x) * Math.min(1, dt * 6);
+            d.y += ((player.y + player.h / 2) - d.y) * Math.min(1, dt * 6);
+          }
+        }
+
         if (!moveLeft && !moveRight && !moveUp && !moveDown) {
-          const target = monsters.filter((m) => m.hp > 0).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
-          if (target) {
-            const dx = (target.x + target.w / 2) - (player.x + player.w / 2), dy = (target.y + target.h) - (player.y + player.h);
-            if (dy < -65) {
-              const rope = ropes.slice().sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
-              if (Math.abs(rope.x - player.x) > 16) { if (rope.x > player.x) moveRight = true; else moveLeft = true; }
-              else if (player.climbing && player.y + player.h <= rope.topY + 18) { jumpPressed = true; if (dx >= 0) moveRight = true; else moveLeft = true; }
-              else moveUp = true;
+          targetMob = pickNearestMapMob();
+          if (targetMob) {
+            const px = player.x + player.w / 2, py = player.y + player.h;
+            const mx = targetMob.x + targetMob.w / 2, my = targetMob.y + targetMob.h;
+            const dx = mx - px, dy = my - py;
+
+            // Anti-stuck: ถ้าไม่ขยับนานเกิน 1.4s ให้กระโดดหรือเปลี่ยนเป้า
+            if (Math.hypot(player.x - autoLastX, player.y - autoLastY) < 6) {
+              autoStuckTimer += dt;
+              if (autoStuckTimer > 1.4) {
+                jumpPressed = true;
+                autoTargetId = null;
+                autoRopeLock = null;
+                autoStuckTimer = 0;
+              }
             } else {
-              if (player.climbing) jumpPressed = true;
-              if (Math.abs(dx) > 48) { if (dx > 0) moveRight = true; else moveLeft = true; }
+              autoStuckTimer = 0; autoLastX = player.x; autoLastY = player.y;
+            }
+
+            if (dy < -72) {
+              const rope = autoRopeLock || ropes.slice().sort((a, b) => Math.abs(a.x - mx) - Math.abs(b.x - mx))[0];
+              autoRopeLock = rope;
+              if (Math.abs(rope.x - px) > 18) { if (rope.x > px) moveRight = true; else moveLeft = true; }
+              else if (player.climbing && py <= rope.topY + 18) {
+                jumpPressed = true; autoRopeLock = null;
+                if (dx >= 0) moveRight = true; else moveLeft = true;
+              } else moveUp = true;
+            } else if (dy > 95 && player.grounded && player.y < 600) {
+              // อยู่บนแท่นสูงแต่มอนอยู่ข้างล่าง ให้เดินไปขอบแท่นเพื่อลง
+              const plat = platforms.find((p) => p.y < 640 && px >= p.x && px <= p.x + p.w);
+              if (plat) { if (Math.abs(px - plat.x) < Math.abs((plat.x + plat.w) - px)) moveLeft = true; else moveRight = true; }
+            } else {
+              autoRopeLock = null;
+              if (player.climbing && Math.abs(dy) < 55) jumpPressed = true;
+              if (Math.abs(dx) > 54) { if (dx > 0) moveRight = true; else moveLeft = true; }
               else player.facing = dx >= 0 ? 1 : -1;
-              if (Math.abs(dx) < 300 && Math.abs(dy) < 75 && player.mp >= 12) window.performSkillAttack();
-              if (Math.abs(dx) < 88 && Math.abs(dy) < 65) window.performBasicAttack();
+              if (Math.abs(dx) < 330 && Math.abs(dy) < 80 && player.mp >= 12) window.performSkillAttack();
+              if (Math.abs(dx) < 92 && Math.abs(dy) < 72) window.performBasicAttack();
             }
           }
         }
@@ -654,8 +714,8 @@
       if (nearRope && (moveUp || (moveDown && pFootY < nearRope.bottomY - 4))) { player.climbing = true; player.x = nearRope.x - player.w / 2; player.vx = 0; player.vy = 0; }
       if (player.climbing) {
         if (!nearRope || jumpPressed) { player.climbing = false; if (jumpPressed) player.vy = -player.jumpPower * 0.85; }
-        else if (moveUp) { player.y -= 215 * dt; player.walkTime += dt * 10; if (player.y + player.h <= nearRope.topY) { player.y = nearRope.topY - player.h; player.climbing = false; player.grounded = true; } }
-        else if (moveDown) { player.y += 215 * dt; player.walkTime += dt * 10; if (player.y + player.h >= nearRope.bottomY) { player.y = nearRope.bottomY - player.h; player.climbing = false; player.grounded = true; } }
+        else if (moveUp) { player.y -= 225 * dt; player.walkTime += dt * 10; if (player.y + player.h <= nearRope.topY) { player.y = nearRope.topY - player.h; player.climbing = false; player.grounded = true; } }
+        else if (moveDown) { player.y += 225 * dt; player.walkTime += dt * 10; if (player.y + player.h >= nearRope.bottomY) { player.y = nearRope.bottomY - player.h; player.climbing = false; player.grounded = true; } }
       } else {
         if (moveLeft) { player.vx = -player.speed; player.facing = -1; player.walkTime += dt * 12; }
         else if (moveRight) { player.vx = player.speed; player.facing = 1; player.walkTime += dt * 12; }
@@ -696,13 +756,12 @@
           updateUI();
         }
       }
-      if (monsters.length < 7) monsters.push(spawnMonster(Math.random() < 0.45));
+      if (monsters.length < 9) monsters.push(spawnMonster(Math.random() < 0.45));
 
       drops.forEach((d) => { d.vy += GRAVITY * 0.65 * dt; d.y += d.vy * dt; platforms.forEach((p) => { if (d.x > p.x && d.x < p.x + p.w && d.vy >= 0 && d.y + 8 >= p.y && d.y - 8 <= p.y + 18) { d.y = p.y - 8; d.vy = 0; } }); });
       particles = particles.filter((pt) => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 400 * dt; pt.life -= dt; return pt.life > 0; });
       floatingTexts = floatingTexts.filter((ft) => { ft.y += ft.vy * dt; ft.life -= dt; return ft.life > 0; });
 
-      // กล้อง X & Y คำนวณระยะปลอดภัยจาก HUD บนและแถบปุ่มล่าง
       const hudH = document.getElementById("game-hud")?.offsetHeight || 68;
       const padBottom = window.innerWidth < 640 ? 74 : 18;
       const viewH = Math.max(240, canvas.height - hudH - padBottom);
@@ -719,7 +778,7 @@
 
       if (isAdmin) {
         const dbg = document.getElementById("admin-debug-info");
-        if (dbg) dbg.textContent = `X:${Math.round(player.x)} Y:${Math.round(player.y)} | Climb:${player.climbing ? "Y" : "N"} | Mobs:${monsters.length}`;
+        if (dbg) dbg.textContent = `X:${Math.round(player.x)} Y:${Math.round(player.y)} | Climb:${player.climbing ? "Y" : "N"} | Target:${targetMob ? targetMob.id : "-"}`;
       }
     }
 
@@ -730,48 +789,166 @@
       ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       ctx.save(); ctx.translate(-cameraX, -cameraY);
-      clouds.forEach((c) => {
-        ctx.fillStyle = mCfg.isNight ? "rgba(148,163,184,0.35)" : "rgba(255,255,255,0.82)";
-        ctx.beginPath(); ctx.arc(c.x, c.y, 26 * c.s, 0, Math.PI * 2); ctx.arc(c.x + 28 * c.s, c.y - 10 * c.s, 32 * c.s, 0, Math.PI * 2); ctx.fill();
-      });
-      trees.forEach((t) => {
-        ctx.fillStyle = "#78350f"; ctx.fillRect(t.x - 10 * t.s, t.y - 85 * t.s, 20 * t.s, 85 * t.s);
-        ctx.fillStyle = mCfg.isNight ? "#1e293b" : "#15803d"; ctx.beginPath(); ctx.arc(t.x, t.y - 105 * t.s, 42 * t.s, 0, Math.PI * 2); ctx.fill();
-      });
-      flowers.forEach((fl) => { ctx.fillStyle = fl.c; ctx.beginPath(); ctx.arc(fl.x, fl.y - 11, 4, 0, Math.PI * 2); ctx.fill(); });
-      ropes.forEach((r) => { ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(r.x, r.topY); ctx.lineTo(r.x, r.bottomY); ctx.stroke(); });
-      platforms.forEach((p) => {
-        ctx.fillStyle = mCfg.dirtMain; ctx.fillRect(p.x, p.y + 8, p.w, p.h - 8);
-        ctx.fillStyle = mCfg.groundTop; ctx.fillRect(p.x, p.y, p.w, 12);
-      });
-      if (pendingNextMap && currentMapIndex + 1 < maps.length) {
-        ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.ellipse(portal.x + portal.w / 2, portal.y + portal.h / 2, 34, 48, 0, 0, Math.PI * 2); ctx.fill();
+
+      // ดวงอาทิตย์ / พระจันทร์เสี้ยว
+      if (mCfg.isNight) {
+        ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(240, 120, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = mCfg.sky[0]; ctx.beginPath(); ctx.arc(254, 112, 30, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const sunGrad = ctx.createRadialGradient(240, 120, 18, 240, 120, 110);
+        sunGrad.addColorStop(0, "rgba(255,251,204,0.95)"); sunGrad.addColorStop(0.4, "rgba(253,224,71,0.35)"); sunGrad.addColorStop(1, "rgba(253,224,71,0)");
+        ctx.fillStyle = sunGrad; ctx.beginPath(); ctx.arc(240, 120, 110, 0, Math.PI * 2); ctx.fill();
       }
-      drops.forEach((d) => { ctx.fillStyle = d.type === "mesos" ? "#fde047" : d.type === "hp" ? "#f43f5e" : "#38bdf8"; ctx.beginPath(); ctx.arc(d.x, d.y, 7, 0, Math.PI * 2); ctx.fill(); });
 
-      monsters.forEach((m) => {
-        const bounce = Math.abs(Math.sin(Date.now() * 0.005 + m.x * 0.05)) * 4;
-        ctx.fillStyle = m.flash > 0 ? "#fff" : m.type.includes("shroom") || m.type === "mushroom" ? "#f97316" : "#4ade80";
-        ctx.beginPath(); ctx.ellipse(m.x + m.w / 2, m.y - bounce + m.h * 0.56, m.w * 0.5, m.h * 0.45, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#0f172a"; ctx.fillRect(m.x, m.y - bounce - 10, m.w, 5);
-        ctx.fillStyle = "#ef4444"; ctx.fillRect(m.x, m.y - bounce - 10, m.w * Math.max(0, m.hp / m.maxHp), 5);
+      // เมฆ + ภูเขา
+      clouds.forEach((c) => {
+        ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
+        ctx.fillStyle = mCfg.isNight ? "rgba(148,163,184,0.35)" : "rgba(255,255,255,0.84)";
+        ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.arc(28, -10, 32, 0, Math.PI * 2); ctx.arc(60, -2, 25, 0, Math.PI * 2); ctx.arc(32, 8, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      ctx.fillStyle = mCfg.hillFar; ctx.beginPath(); ctx.moveTo(0, 680);
+      for (let x = 0; x <= WORLD_WIDTH; x += 260) ctx.quadraticCurveTo(x + 130, 420, x + 260, 680);
+      ctx.fill();
+      ctx.fillStyle = mCfg.hillNear; ctx.beginPath(); ctx.moveTo(0, 680);
+      for (let x = -80; x <= WORLD_WIDTH; x += 220) ctx.quadraticCurveTo(x + 110, 520, x + 220, 680);
+      ctx.fill();
+
+      // ต้นไม้ & ดอกไม้
+      trees.forEach((t) => {
+        ctx.save(); ctx.translate(t.x, t.y); ctx.scale(t.s, t.s);
+        ctx.fillStyle = "#78350f"; ctx.fillRect(-10, -85, 20, 85);
+        ctx.fillStyle = mCfg.isNight ? "#1e293b" : "#15803d";
+        ctx.beginPath(); ctx.arc(0, -105, 42, 0, Math.PI * 2); ctx.arc(-28, -82, 28, 0, Math.PI * 2); ctx.arc(28, -82, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = mCfg.isNight ? "#334155" : "#22c55e"; ctx.beginPath(); ctx.arc(-6, -112, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      flowers.forEach((fl) => {
+        ctx.fillStyle = "#16a34a"; ctx.fillRect(fl.x - 1, fl.y - 10, 2, 10);
+        ctx.fillStyle = fl.c; ctx.beginPath(); ctx.arc(fl.x, fl.y - 11, 4, 0, Math.PI * 2); ctx.fill();
       });
 
+      // เชือก & แท่นยืน
+      ropes.forEach((r) => {
+        ctx.strokeStyle = "#92400e"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(r.x, r.topY); ctx.lineTo(r.x, r.bottomY); ctx.stroke();
+        ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 3; ctx.setLineDash([7, 7]); ctx.beginPath(); ctx.moveTo(r.x, r.topY); ctx.lineTo(r.x, r.bottomY); ctx.stroke(); ctx.setLineDash([]);
+      });
+      platforms.forEach((p) => {
+        ctx.fillStyle = mCfg.dirtMain; ctx.beginPath(); ctx.roundRect(p.x, p.y + 8, p.w, p.h - 8, [0, 0, 8, 8]); ctx.fill();
+        ctx.fillStyle = mCfg.groundTop; ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, 12, [6, 6, 4, 4]); ctx.fill();
+        ctx.fillStyle = mCfg.groundBorder; ctx.fillRect(p.x, p.y + 9, p.w, 4);
+      });
+
+      // ประตูวาร์ป
+      if (pendingNextMap && currentMapIndex + 1 < maps.length) {
+        const pulse = Math.sin(Date.now() * 0.008) * 6, px = portal.x + portal.w / 2, py = portal.y + portal.h / 2;
+        const g = ctx.createRadialGradient(px, py, 8, px, py, 50 + pulse);
+        g.addColorStop(0, "rgba(255,255,255,0.95)"); g.addColorStop(0.5, "rgba(56,189,248,0.85)"); g.addColorStop(1, "rgba(56,189,248,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py, 34 + pulse * 0.4, 48 + pulse * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "bold 13px Kanit, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fde047";
+        ctx.fillText(`วาร์ป: ${maps[currentMapIndex + 1].name}`, px, portal.y - 10);
+      }
+
+      // ของดรอป
+      drops.forEach((d) => {
+        if (d.type === "mesos") {
+          ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(d.x, d.y, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#b45309"; ctx.lineWidth = 1.5; ctx.stroke();
+        } else {
+          ctx.fillStyle = d.type === "hp" ? "#f43f5e" : "#38bdf8";
+          ctx.beginPath(); ctx.roundRect(d.x - 6, d.y - 8, 12, 16, 4); ctx.fill();
+        }
+      });
+
+      // มอนสเตอร์เต็มรายละเอียด + ตัวชี้เป้า Auto-farm
+      monsters.forEach((m) => {
+        const bounce = Math.abs(Math.sin(Date.now() * 0.005 + m.x * 0.05)) * (m.type === "shadow_bat" || m.type === "ghost" || m.type === "baby_dragon" ? 7 : 4);
+        const mcx = m.x + m.w / 2, my = m.y - bounce;
+        ctx.fillStyle = "rgba(15,23,42,0.25)"; ctx.beginPath(); ctx.ellipse(mcx, m.y + m.h + 1, m.w * 0.45, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (autoFarm && m.id === autoTargetId) {
+          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(mcx, my - 22); ctx.lineTo(mcx - 6, my - 30); ctx.lineTo(mcx + 6, my - 30); ctx.closePath(); ctx.stroke();
+        }
+
+        if (m.flash > 0) {
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(m.x, my, m.w, m.h, 16); ctx.fill();
+        } else if (m.type.includes("slime")) {
+          const colors = { slime: "#4ade80", emerald_slime: "#10b981", sand_slime: "#fbbf24", fire_slime: "#f97316", ice_slime: "#38bdf8", magma_slime: "#ef4444" };
+          ctx.fillStyle = colors[m.type] || "#4ade80";
+          ctx.beginPath(); ctx.ellipse(mcx, my + m.h * 0.56, m.w * 0.52, m.h * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.ellipse(mcx - 8, my + m.h * 0.36, 7, 4, -0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(mcx - 7, my + m.h * 0.54, 3, 0, Math.PI * 2); ctx.arc(mcx + 7, my + m.h * 0.54, 3, 0, Math.PI * 2); ctx.fill();
+        } else if (m.type.includes("shroom") || m.type === "mushroom") {
+          const caps = { mushroom: "#f97316", poison_shroom: "#10b981", flame_shroom: "#ef4444", dark_shroom: "#7e22ce" };
+          ctx.fillStyle = "#fef3c7"; ctx.beginPath(); ctx.roundRect(mcx - 13, my + 22, 26, 22, 6); ctx.fill();
+          ctx.fillStyle = caps[m.type] || "#f97316"; ctx.beginPath(); ctx.arc(mcx, my + 23, m.w * 0.54, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(mcx - 7, my + 12, 4, 0, Math.PI * 2); ctx.arc(mcx + 8, my + 15, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(mcx - 6, my + 31, 3, 0, Math.PI * 2); ctx.arc(mcx + 6, my + 31, 3, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const body = { desert_scorpion: "#d97706", yeti: "#f8fafc", shadow_bat: "#312e81", ghost: "#e2e8f0", dark_knight: "#334155", baby_dragon: "#dc2626" };
+          ctx.fillStyle = body[m.type] || "#94a3b8"; ctx.beginPath(); ctx.roundRect(m.x + 2, my + 4, m.w - 4, m.h - 4, 12); ctx.fill();
+          ctx.fillStyle = m.type === "dark_knight" ? "#f43f5e" : "#0f172a";
+          ctx.beginPath(); ctx.arc(mcx - 6, my + m.h * 0.45, 3, 0, Math.PI * 2); ctx.arc(mcx + 6, my + m.h * 0.45, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "rgba(15,23,42,0.75)"; ctx.beginPath(); ctx.roundRect(m.x, my - 10, m.w, 6, 3); ctx.fill();
+        ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.roundRect(m.x + 1, my - 9, (m.w - 2) * Math.max(0, m.hp / m.maxHp), 4, 2); ctx.fill();
+      });
+
+      // ตัวละครเต็มรายละเอียด + ผ้าคลุม + ดาบ + ปีก Level Up
       if (player) {
         const pcx = player.x + player.w / 2, f = player.facing;
+        const legSwing = Math.abs(player.vx) > 20 || player.climbing ? Math.sin(player.walkTime) * 5.5 : 0;
         ctx.save();
         if (player.hurtTimer > 0 && Math.floor(Date.now() / 70) % 2 === 0) ctx.globalAlpha = 0.5;
-        ctx.fillStyle = "#dc2626"; ctx.fillRect(pcx - f * 18, player.y + 24, 14, 18);
-        ctx.fillStyle = "#0284c7"; ctx.fillRect(player.x + 6, player.y + 23, player.w - 12, 20);
+        ctx.fillStyle = "rgba(15,23,42,0.28)"; ctx.beginPath(); ctx.ellipse(pcx, player.y + player.h + 1, 17, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+        const capeWave = Math.sin(Date.now() * 0.012) * 3 + (Math.abs(player.vx) > 20 ? 6 : 0);
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath(); ctx.moveTo(pcx - f * 4, player.y + 24); ctx.lineTo(pcx - f * (20 + capeWave), player.y + 44); ctx.lineTo(pcx + f * 2, player.y + 30); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = "#334155";
+        ctx.beginPath(); ctx.roundRect(pcx - 10, player.y + 40 + legSwing * 0.45, 7, 12, 3); ctx.roundRect(pcx + 3, player.y + 40 - legSwing * 0.45, 7, 12, 3); ctx.fill();
+        ctx.fillStyle = "#0284c7"; ctx.beginPath(); ctx.roundRect(player.x + 6, player.y + 23, player.w - 12, 20, 6); ctx.fill();
+
+        ctx.save();
+        ctx.translate(pcx + f * 12, player.y + 32);
+        ctx.rotate(player.atkAnim > 0 ? f * (0.9 + (0.18 - player.atkAnim) * 5) : f * -0.45);
+        ctx.fillStyle = "#facc15"; ctx.fillRect(-6, -3, 12, 3);
+        ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.moveTo(-3, -3); ctx.lineTo(0, -26); ctx.lineTo(3, -3); ctx.closePath(); ctx.fill();
+        ctx.restore();
+
         ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(pcx, player.y + 14, 15, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#451a03"; ctx.beginPath(); ctx.arc(pcx, player.y + 10, 15.5, Math.PI, 0); ctx.fill();
-        if (player.atkAnim > 0) { ctx.strokeStyle = "#fde047"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(pcx + f * 12, player.y + 28, 36, -0.9, 0.9); ctx.stroke(); }
-        if (player.levelUpTimer > 0) { ctx.fillStyle = "rgba(254,240,138,0.85)"; ctx.beginPath(); ctx.ellipse(pcx, player.y + 12, 58, 22, 0, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = "#ef4444"; ctx.fillRect(pcx - 14, player.y + 7, 28, 4);
+        ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(pcx + f * 5, player.y + 14, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(pcx + f * 6, player.y + 13, 1, 0, Math.PI * 2); ctx.fill();
+
+        if (autoFarm) {
+          ctx.font = "bold 12px Kanit, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#4ade80";
+          ctx.fillText(player.climbing ? "AUTO ▲" : "AUTO", pcx, player.y - 12);
+        }
+
+        if (player.levelUpTimer > 0) {
+          const progress = 1 - (player.levelUpTimer / 1.4), alpha = Math.max(0, 1 - Math.pow(progress, 1.8)), spread = Math.min(1, progress * 3.5);
+          ctx.save(); ctx.globalAlpha = alpha; ctx.translate(pcx, player.y + 24);
+          const beam = ctx.createLinearGradient(0, 35, 0, -200);
+          beam.addColorStop(0, "rgba(254,240,138,0.85)"); beam.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = beam; ctx.fillRect(-28, -200, 56, 235);
+          for (const dir of [-1, 1]) {
+            ctx.save(); ctx.scale(dir * spread, spread); ctx.rotate(-0.2);
+            ctx.fillStyle = "#fef08a"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(6, 4); ctx.quadraticCurveTo(38, -55, 86, -42); ctx.quadraticCurveTo(56, -8, 48, 28); ctx.quadraticCurveTo(22, 24, 6, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
         ctx.restore();
       }
 
-      slashWaves.forEach((w) => { ctx.fillStyle = "rgba(56,189,248,0.85)"; ctx.fillRect(w.x, w.y, w.w, w.h); });
-      particles.forEach((pt) => { ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, pt.size, pt.size); });
+      slashWaves.forEach((w) => { ctx.fillStyle = "rgba(56,189,248,0.85)"; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 12); ctx.fill(); });
+      particles.forEach((pt) => { ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, pt.size, pt.size); });
+      ctx.globalAlpha = 1;
       floatingTexts.forEach((ft) => { ctx.font = ft.big ? "bold 20px Kanit, sans-serif" : "bold 14px Kanit, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); });
       ctx.restore();
     }
