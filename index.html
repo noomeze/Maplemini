@@ -6,7 +6,7 @@
 <title>MapleStory Mini</title>
 <meta property="og:title" content="MapleStory Mini">
 <meta property="og:description" content="เล่นฟรีบนเบราว์เซอร์ ชวนเพื่อนเข้าตี้ตีมอน">
-<meta property="og:image" content="https://<ชื่อบัญชี>.github.io/<ชื่อrepo>/share-banner.jpg">
+<meta property="og:image" content="https://noomeze.github.io/maplemini/share-banner.jpg">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -225,15 +225,16 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,limit,ge
 const firebaseConfig={apiKey:"AIzaSyBiEL1LAsiBAIdoycTOMSICliIFK3co3vs",authDomain:"maplemini-96328.firebaseapp.com",projectId:"maplemini-96328",storageBucket:"maplemini-96328.firebasestorage.app",messagingSenderId:"925447945299",appId:"1:925447945299:web:49d2012720ab2e9b761aa6"};
 const ADMIN_EMAIL="noom.eze@gmail.com";
 const LIFETIME_TS=9999999999999;
+const MAX_LEVEL=120;
 const LINE_AUTH_URL="";
 const TIKTOK_AUTH_URL="";
 
 const MAPS=[
-  {id:"henesys",name:"ทุ่งหญ้าเฮเนซิส 1",sky1:"#60a5fa",sky2:"#d1fae5",hill:"#86efac",ground:"#16a34a",grass:"#4ade80",leaf:"#15803d",mobs:["slime","mushroom","emerald"]},
-  {id:"ellinia",name:"ป่าเอลลิเนีย",sky1:"#312e81",sky2:"#6ee7b7",hill:"#34d399",ground:"#065f46",grass:"#10b981",leaf:"#047857",mobs:["bat","ghost","slime"]},
-  {id:"perion",name:"ที่ราบสูงเพเรียน",sky1:"#b45309",sky2:"#fde68a",hill:"#d97706",ground:"#78350f",grass:"#f59e0b",leaf:"#92400e",mobs:["scorpion","knight","mushroom"]},
-  {id:"elnath",name:"ภูเขาหิมะเอลนาธ",sky1:"#0f172a",sky2:"#bae6fd",hill:"#e2e8f0",ground:"#cbd5e1",grass:"#f8fafc",leaf:"#94a3b8",mobs:["yeti","ghost","knight"]},
-  {id:"leafre",name:"รังมังกรลีฟรี",sky1:"#450a0a",sky2:"#fca5a5",hill:"#7f1d1d",ground:"#451a03",grass:"#dc2626",leaf:"#991b1b",mobs:["dragon","knight","scorpion"]}
+  {id:"henesys",name:"ทุ่งหญ้าเฮเนซิส 1",minLv:1,maxLv:20,hpBase:55,hpStep:9,mobAtk:1,exp:4,meso:10,sky1:"#60a5fa",sky2:"#d1fae5",hill:"#86efac",ground:"#16a34a",grass:"#4ade80",leaf:"#15803d",mobs:["slime","mushroom","emerald"]},
+  {id:"ellinia",name:"ป่าเอลลิเนีย",minLv:21,maxLv:45,hpBase:380,hpStep:22,mobAtk:3,exp:12,meso:25,sky1:"#312e81",sky2:"#6ee7b7",hill:"#34d399",ground:"#065f46",grass:"#10b981",leaf:"#047857",mobs:["bat","ghost","slime"]},
+  {id:"perion",name:"ที่ราบสูงเพเรียน",minLv:46,maxLv:70,hpBase:1400,hpStep:58,mobAtk:6,exp:30,meso:50,sky1:"#b45309",sky2:"#fde68a",hill:"#d97706",ground:"#78350f",grass:"#f59e0b",leaf:"#92400e",mobs:["scorpion","knight","mushroom"]},
+  {id:"elnath",name:"ภูเขาหิมะเอลนาธ",minLv:71,maxLv:95,hpBase:4200,hpStep:135,mobAtk:10,exp:75,meso:90,sky1:"#0f172a",sky2:"#bae6fd",hill:"#e2e8f0",ground:"#cbd5e1",grass:"#f8fafc",leaf:"#94a3b8",mobs:["yeti","ghost","knight"]},
+  {id:"leafre",name:"รังมังกรลีฟรี",minLv:96,maxLv:120,hpBase:10000,hpStep:270,mobAtk:15,exp:180,meso:160,sky1:"#450a0a",sky2:"#fca5a5",hill:"#7f1d1d",ground:"#451a03",grass:"#dc2626",leaf:"#991b1b",mobs:["dragon","knight","scorpion"]}
 ];
 
 const SHARE_CAPTIONS=[
@@ -312,7 +313,7 @@ function ui(){
   $("expbar").style.width=Math.max(0,Math.min(100,100*state.exp/state.maxExp))+"%";
   $("hpText").textContent=canGod()?"∞ HP":`${Math.ceil(state.hp)}/${state.maxHp} HP`;
   $("mpText").textContent=canGod()?"∞ MP":`${Math.ceil(state.mp)}/${state.maxMp} MP`;
-  $("expText").textContent=`${state.exp}/${state.maxExp} EXP`;
+  $("expText").textContent=state.level>=MAX_LEVEL?`MAX LV.${MAX_LEVEL}`:`${state.exp}/${state.maxExp} EXP`;
   $("autoBtn").textContent="🤖 Auto: "+(auto?"ON":"OFF");
   $("vipUid").textContent="UID: "+(user?user.uid:"-");
   syncGodButton();
@@ -321,9 +322,11 @@ function ui(){
 function spawn(){
   const pool=currentMap?.mobs||["slime","mushroom","emerald"];
   const t=pool[Math.floor(Math.random()*pool.length)];
-  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp:45+state.level*12,max:45+state.level*12,type:t,dir:Math.random()<.5?-1:1};
+  const span=Math.max(0,(currentMap?.maxLv||20)-(currentMap?.minLv||1));
+  const hp=Math.round((currentMap?.hpBase||55)+Math.random()*span*(currentMap?.hpStep||9));
+  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp,max:hp,atk:currentMap?.mobAtk||1,exp:currentMap?.exp||4,meso:currentMap?.meso||10,type:t,dir:Math.random()<.5?-1:1};
 }
-function init(){mobs=Array.from({length:12},spawn)}
+function init(){mobs=Array.from({length:24},spawn)}
 init();
 
 function applyMap(mapId,silent=false){
@@ -530,13 +533,19 @@ function attack(skill=false){
       m.hp-=dmg;hitAny=true;
       addText(m.x+m.w/2,m.y-14,(canGod()?"⚡":"")+(skill?"✦":"")+dmg,canGod()?"#fef08a":skill?"#38bdf8":"#fde047");
       if(m.hp<=0){
-        state.exp+=hasVip()?24:12;state.mesos+=canGod()?50:10;drops.push({x:m.x,y:m.y,val:10});
-        if(state.exp>=state.maxExp){
+        const gainExp=hasVip()?m.exp*2:m.exp;
+        if(state.level<MAX_LEVEL)state.exp+=gainExp;
+        state.mesos+=canGod()?m.meso*5:m.meso;
+        drops.push({x:m.x,y:m.y,val:m.meso});
+        while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){
           state.exp-=state.maxExp;state.level++;
-          state.maxExp=Math.round(state.maxExp*1.3+state.level*35);
-          state.maxHp+=35;state.hp=state.maxHp;state.atk+=6;
+          state.maxExp=Math.round(state.maxExp*1.18+state.level*45);
+          state.maxHp+=45;state.hp=state.maxHp;
+          state.maxMp+=10;state.mp=state.maxMp;
+          state.atk+=12;
           toast("LEVEL UP! Lv."+state.level);
         }
+        if(state.level>=MAX_LEVEL){state.level=MAX_LEVEL;state.exp=state.maxExp;}
       }
     }
   }
@@ -561,7 +570,7 @@ function update(dt){
   for(const m of mobs){
     m.y=groundY()-m.h;m.x+=m.dir*35*dt;
     if(m.x<20||m.x>1550)m.dir*=-1;
-    if(!canGod()&&Math.abs(m.x-state.x)<34&&Math.random()<dt*.35)state.hp=Math.max(1,state.hp-1);
+    if(!canGod()&&Math.abs(m.x-state.x)<34&&Math.random()<dt*.5)state.hp=Math.max(1,state.hp-m.atk);
   }
 
   if(canGod()){state.hp=state.maxHp;state.mp=state.maxMp}
@@ -582,7 +591,7 @@ function update(dt){
   texts=texts.filter(t=>t.life>0);
 
   cam=Math.max(0,Math.min(Math.max(0,1600-innerWidth),state.x-innerWidth/2));
-  if(mobs.length<10)mobs.push(spawn());
+  if(mobs.length<20)mobs.push(spawn());
   ui();
 }
 
@@ -763,7 +772,7 @@ function syncAdminButton(){
 
 async function save(){
   if(!user)return;
-  const payload={level:state.level,exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,godMode:admin&&godMode,mapId:currentMap.id};
+  const payload={level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,godMode:admin&&godMode,mapId:currentMap.id};
   if(!useDirectDb){try{await call("saveGame")(payload);return}catch(_){useDirectDb=true}}
   try{await setDoc(doc(db,"users",user.uid),{...payload,email:user.email||"",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("save:",e.message)}
 }
@@ -786,6 +795,8 @@ async function load(){
     for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
     vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode);
   }
+  state.level=Math.max(1,Math.min(MAX_LEVEL,state.level));
+  if(state.level>=MAX_LEVEL)state.exp=state.maxExp;
   if(!initMapParam && d.mapId)applyMap(d.mapId,true);
   syncAdminButton();
   const label=user.isAnonymous?"Guest":(user.email||user.uid);
