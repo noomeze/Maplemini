@@ -12,6 +12,8 @@ export const TOWN_MAP_ID = "henesys_plaza";
 export const TOWN_WIDTH = 2800;
 
 const ONLINE_WINDOW_MS = 105 * 1000;
+const CHAR_HEIGHT = 66;
+const CHAR_WIDTH = 40;
 
 const PLATFORMS = [
   // ชั้น 2
@@ -53,6 +55,7 @@ export function createTownModule(deps) {
     getUser,
     getCurrentMap,
     getState,
+    getKeys,
     getDisplayName,
     applyMap,
     save,
@@ -69,6 +72,7 @@ export function createTownModule(deps) {
   let skyCooldown = 0;
   let nearbyLandmark = null;
   let currentTier = 1;
+  let dropThroughTimer = 0;
   let splashParticles = [];
 
   function initSplashes() {
@@ -112,13 +116,15 @@ export function createTownModule(deps) {
           classId: data.classId || "warrior",
           element: data.element || "fire",
           x: Number.isFinite(Number(data.townX)) ? Number(data.townX) : 1450 + (list.length - 2) * 90,
-          y: gY - 66 + Math.min(0, Math.max(-420, offsetY)),
+          y: gY - CHAR_HEIGHT + Math.min(0, Math.max(-420, offsetY)),
           face: Number(data.townFace) === -1 ? -1 : 1
         });
       }
       peers = list;
       onPeersChange?.(peers.length + 1);
-    } catch (_) {}
+    } catch (_) {
+      // เงียบไว้หากกฎ Firestore ยังไม่เปิด index เฉพาะ
+    }
   }
 
   function start() {
@@ -153,10 +159,12 @@ export function createTownModule(deps) {
     const st = getState?.();
     if (st) {
       st.x = 1450;
-      st.y = groundY() - 66;
+      st.y = groundY() - CHAR_HEIGHT;
       st.vy = 0;
       st.grounded = true;
     }
+    currentTier = 1;
+    dropThroughTimer = 0;
     applyMap?.(TOWN_MAP_ID, silent, true);
     start();
   }
@@ -215,19 +223,27 @@ export function createTownModule(deps) {
     time += dt;
     fountainCooldown = Math.max(0, fountainCooldown - dt);
     skyCooldown = Math.max(0, skyCooldown - dt);
+    dropThroughTimer = Math.max(0, dropThroughTimer - dt);
 
     const gY = groundY();
     const st = getState?.();
+    const keys = getKeys?.();
     if (st) {
-      const charH = 66;
-      const footY = st.y + charH;
+      if (keys?.down && st.grounded && currentTier > 1) {
+        dropThroughTimer = 0.24;
+        st.grounded = false;
+        st.vy = Math.max(st.vy, 160);
+        st.y += 6;
+      }
+
+      const footY = st.y + CHAR_HEIGHT;
       const prevFootY = footY - st.vy * dt;
-      const centerX = st.x + 20;
+      const centerX = st.x + CHAR_WIDTH / 2;
 
       let landedY = gY;
       let landedTier = 1;
 
-      if (st.vy >= 0) {
+      if (st.vy >= 0 && dropThroughTimer <= 0) {
         for (const p of PLATFORMS) {
           const surfY = gY + p.offsetY;
           const withinX = centerX >= p.x && centerX <= p.x + p.w;
@@ -241,7 +257,7 @@ export function createTownModule(deps) {
       }
 
       if (footY >= landedY) {
-        st.y = landedY - charH;
+        st.y = landedY - CHAR_HEIGHT;
         st.vy = 0;
         st.grounded = true;
         currentTier = landedTier;
@@ -253,10 +269,11 @@ export function createTownModule(deps) {
       st.hp = Math.min(st.maxHp, st.hp + dt * (st.maxHp * 0.08));
       st.mp = Math.min(st.maxMp, st.mp + dt * (st.maxMp * 0.14));
 
-      const playerFloorOffset = Math.round((st.y + charH) - gY);
-      nearbyLandmark = LANDMARKS.find(
-        (lm) => Math.abs(st.x - lm.x) < 96 && Math.abs(playerFloorOffset - lm.offsetY) < 56
-      ) || null;
+      const playerFloorOffset = Math.round(st.y + CHAR_HEIGHT - gY);
+      nearbyLandmark =
+        LANDMARKS.find(
+          (lm) => Math.abs(st.x - lm.x) < 96 && Math.abs(playerFloorOffset - lm.offsetY) < 56
+        ) || null;
     }
 
     for (const sp of splashParticles) {
@@ -315,22 +332,18 @@ export function createTownModule(deps) {
       const y = gY + p.offsetY;
 
       ctx.save();
-      // เสาค้ำชั้น
       ctx.fillStyle = "rgba(15,23,42,.45)";
       ctx.fillRect(x + 28, y + 12, 10, -p.offsetY - 12);
       ctx.fillRect(x + p.w - 38, y + 12, 10, -p.offsetY - 12);
 
-      // ตัวแพลตฟอร์ม
       ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.roundRect(x, y, p.w, 16, 8);
       ctx.fill();
 
-      // ขอบเรืองแสงด้านบน
       ctx.fillStyle = p.rail;
       ctx.fillRect(x + 6, y + 1, p.w - 12, 4);
 
-      // ป้ายบอกชั้น
       ctx.fillStyle = "rgba(2,6,23,.85)";
       ctx.beginPath();
       ctx.roundRect(x + 12, y - 22, 62, 18, 6);
@@ -343,7 +356,6 @@ export function createTownModule(deps) {
       ctx.restore();
     }
 
-    // ระฆังดาดฟ้าชั้น 4
     const bx = 1410 - cam;
     const by = gY - 365 - 66;
     const swing = Math.sin(time * (skyCooldown > 0 ? 1.5 : 3.2)) * 0.14;
@@ -364,7 +376,6 @@ export function createTownModule(deps) {
     if (!getCurrentMap?.()?.isTown) return;
     ctx.save();
 
-    // ถนนหินปูชั้น 1
     ctx.fillStyle = "#475569";
     ctx.fillRect(-cam, gY - 2, TOWN_WIDTH, 18);
     ctx.fillStyle = "#94a3b8";
@@ -372,17 +383,14 @@ export function createTownModule(deps) {
       ctx.fillRect(sx - cam + 4, gY + 3, 30, 5);
     }
 
-    // อาคารชั้น 1
     drawBuilding(110 - cam, gY - 148, 190, 148, "#be123c", "#fef3c7", "🏰 ประตูเฮเนซิส");
     drawBuilding(560 - cam, gY - 136, 175, 136, "#d97706", "#fffbeb", "🛒 ร้านยา & ของ");
     drawBuilding(810 - cam, gY - 122, 165, 122, "#0284c7", "#f0f9ff", "🔨 โรงตีบวก");
     drawBuilding(1840 - cam, gY - 162, 220, 162, "#4f46e5", "#eef2ff", "🏛️ กิลด์นักผจญภัย");
     drawBuilding(2320 - cam, gY - 154, 190, 154, "#059669", "#ecfdf5", "🌀 ประตูมิติฟาร์ม");
 
-    // แพลตฟอร์มชั้น 2–4
     drawPlatforms(gY, cam);
 
-    // โคมไฟถนน
     for (let lx = 360; lx < TOWN_WIDTH - 140; lx += 280) {
       const x = lx - cam;
       ctx.fillStyle = "#1e293b";
@@ -397,7 +405,6 @@ export function createTownModule(deps) {
       ctx.fill();
     }
 
-    // น้ำพุกลางเมือง
     const fx = 1450 - cam;
     ctx.fillStyle = "#0f172a";
     ctx.beginPath();
@@ -414,17 +421,21 @@ export function createTownModule(deps) {
       ctx.fill();
     }
 
-    // ป้ายจุดโต้ตอบใกล้ตัวละคร
     if (nearbyLandmark) {
       const lx = nearbyLandmark.x - cam;
       const ly = gY + nearbyLandmark.offsetY - 118 + Math.sin(time * 5) * 4;
-      const text = nearbyLandmark.kind === "portal"
-        ? "กด E / แตะเพื่อไปฟาร์ม"
-        : nearbyLandmark.kind === "fountain"
-          ? (fountainCooldown > 0 ? `รอ ${Math.ceil(fountainCooldown)}s` : "กด E ฟื้น HP/MP + Meso")
-          : nearbyLandmark.kind === "sky"
-            ? (skyCooldown > 0 ? `ระฆังรอ ${Math.ceil(skyCooldown)}s` : "กด E ตีระฆังชั้น 4 (+Meso)")
-            : `📌 ${nearbyLandmark.label}`;
+      const text =
+        nearbyLandmark.kind === "portal"
+          ? "กด E / แตะเพื่อไปฟาร์ม"
+          : nearbyLandmark.kind === "fountain"
+            ? fountainCooldown > 0
+              ? `รอ ${Math.ceil(fountainCooldown)}s`
+              : "กด E ฟื้น HP/MP + Meso"
+            : nearbyLandmark.kind === "sky"
+              ? skyCooldown > 0
+                ? `ระฆังรอ ${Math.ceil(skyCooldown)}s`
+                : "กด E ตีระฆังชั้น 4 (+Meso)"
+              : `📌 ${nearbyLandmark.label}`;
       ctx.font = "700 12px Kanit";
       const w = ctx.measureText(text).width + 24;
       ctx.fillStyle = "rgba(2,6,23,.92)";
@@ -448,7 +459,7 @@ export function createTownModule(deps) {
     const gY = groundY();
     for (const p of peers) {
       const x = p.x - cam;
-      const y = Number.isFinite(p.y) ? p.y : gY - 66;
+      const y = Number.isFinite(p.y) ? p.y : gY - CHAR_HEIGHT;
       const cls = classes?.[p.classId] || { icon: "⚔️" };
       const el = elements?.[p.element] || { cape: "#0284c7" };
 
