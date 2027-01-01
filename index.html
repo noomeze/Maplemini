@@ -17,6 +17,36 @@ canvas{display:block;width:100%;height:100%}
 button{touch-action:manipulation}
 button:disabled{opacity:.55;cursor:not-allowed}
 .hidden{display:none!important}
+@keyframes titleRgbSpin{
+  0%{filter:hue-rotate(0deg)}
+  100%{filter:hue-rotate(360deg)}
+}
+@keyframes titlePulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.03)}
+}
+.title-card{position:relative;overflow:hidden;transition:transform .15s ease,box-shadow .2s ease}
+.title-tier-0{border:1px solid #64748b;box-shadow:none}
+.title-tier-1{border:1.5px solid #60a5fa;box-shadow:0 0 10px rgba(96,165,250,.28)}
+.title-tier-2{border:2px solid #c084fc;box-shadow:0 0 14px rgba(192,132,252,.38),inset 0 0 8px rgba(250,204,21,.15)}
+.title-tier-3{border:2px solid #fbbf24;box-shadow:0 0 18px rgba(251,191,36,.52),0 0 6px #fef08a inset}
+.title-rgb-card{
+  border:2px solid transparent;
+  background-image:linear-gradient(rgba(9,13,30,.95),rgba(9,13,30,.95)),conic-gradient(from 0deg,#ff2a85,#ffae00,#38bdf8,#a855f7,#22c55e,#ff2a85);
+  background-origin:border-box;
+  background-clip:padding-box,border-box;
+}
+.title-tier-4{box-shadow:0 0 18px rgba(244,114,182,.55);animation:titleRgbSpin 6s linear infinite}
+.title-tier-5{box-shadow:0 0 22px rgba(239,68,68,.7),0 0 10px rgba(251,146,60,.45);animation:titleRgbSpin 4.5s linear infinite}
+.title-tier-6{box-shadow:0 0 26px rgba(56,189,248,.78),0 0 12px rgba(168,85,247,.55);animation:titleRgbSpin 3.8s linear infinite}
+.title-tier-7{box-shadow:0 0 30px rgba(251,146,60,.85),0 0 14px rgba(239,68,68,.6);animation:titleRgbSpin 3.2s linear infinite,titlePulse 2.2s ease-in-out infinite}
+.title-tier-8{box-shadow:0 0 34px rgba(232,121,249,.9),0 0 16px rgba(56,189,248,.65),inset 0 0 12px rgba(255,255,255,.18);animation:titleRgbSpin 2.7s linear infinite,titlePulse 1.9s ease-in-out infinite}
+.title-tier-9{box-shadow:0 0 38px rgba(45,212,191,.95),0 0 20px rgba(251,191,36,.75),inset 0 0 14px rgba(255,255,255,.24);animation:titleRgbSpin 2.2s linear infinite,titlePulse 1.6s ease-in-out infinite}
+.title-tier-10{
+  border-width:2.5px;
+  box-shadow:0 0 44px rgba(253,224,71,1),0 0 24px rgba(244,114,182,.9),0 0 12px rgba(34,211,238,.95),inset 0 0 18px rgba(255,255,255,.32);
+  animation:titleRgbSpin 1.7s linear infinite,titlePulse 1.25s ease-in-out infinite
+}
 @media (max-width:639px){
   #hudActions{
     order:2;
@@ -181,7 +211,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <button type="button" id="closeTitleModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
     </div>
     <div id="titleSummary" class="text-xs text-cyan-300 font-bold"></div>
-    <div id="titleList" class="space-y-1.5 text-xs max-h-[65vh] overflow-y-auto"></div>
+    <div id="titleList" class="space-y-2 text-xs max-h-[65vh] overflow-y-auto pr-1"></div>
   </div>
 </div>
 
@@ -433,17 +463,17 @@ const GEAR_ITEMS={
 };
 
 const TITLES=[
-  {id:"starter",name:"ผู้พิทักษ์เฮเนซิส",short:"ผู้พิทักษ์",costExp:0,atkPct:0,bg:"rgba(15,23,42,.82)",border:"#94a3b8",text:"#e2e8f0",rgb:false},
-  {id:"arcane",name:"นักล่าอาร์เคน",short:"อาร์เคน",costExp:50000,atkPct:0.02,bg:"rgba(30,27,75,.88)",border:"#60a5fa",text:"#bae6fd",rgb:false},
-  {id:"storm",name:"ผู้ท้าทายอัสนี",short:"อัสนี",costExp:250000,atkPct:0.04,bg:"rgba(46,16,101,.9)",border:"#c084fc",text:"#fef08a",rgb:false},
-  {id:"star",name:"ผู้พิพากษาดารา",short:"ดารา",costExp:1000000,atkPct:0.07,bg:"rgba(69,26,3,.92)",border:"#fbbf24",text:"#fde047",rgb:false},
-  {id:"eternity",name:"ตำนานอนันตกาล",short:"อนันตกาล",costExp:3500000,atkPct:0.12,bg:"rgba(9,13,30,.94)",border:"#f472b6",text:"#ffffff",rgb:true},
-  {id:"blood_sovereign",name:"ราชันย์โลหิตทมิฬ",short:"ราชันย์โลหิต",costExp:8000000,atkPct:0.16,bg:"rgba(69,10,10,.94)",border:"#ef4444",text:"#fecaca",rgb:false},
-  {id:"rift_marshal",name:"จอมทัพผ่ามิติ",short:"จอมทัพมิติ",costExp:18000000,atkPct:0.20,bg:"rgba(13,27,62,.94)",border:"#38bdf8",text:"#e0f2fe",rgb:false},
-  {id:"hellfire_emperor",name:"จักรพรรดิเพลิงนรก",short:"เพลิงนรก",costExp:40000000,atkPct:0.25,bg:"rgba(67,20,7,.95)",border:"#fb923c",text:"#ffedd5",rgb:false},
-  {id:"undefeated_god",name:"เทพสงครามไร้พ่าย",short:"เทพสงคราม",costExp:85000000,atkPct:0.30,bg:"rgba(59,7,100,.95)",border:"#e879f9",text:"#fae8ff",rgb:false},
-  {id:"star_devourer",name:"ผู้กลืนกินดวงดาว",short:"กลืนดาว",costExp:180000000,atkPct:0.36,bg:"rgba(2,6,23,.96)",border:"#2dd4bf",text:"#ccfbf1",rgb:false},
-  {id:"cosmos_creator",name:"พระเจ้าผู้สร้างจักรวาล",short:"พระเจ้าจักรวาล",costExp:380000000,atkPct:0.45,bg:"rgba(9,13,30,.96)",border:"#fde047",text:"#ffffff",rgb:true}
+  {id:"starter",tier:0,name:"ผู้พิทักษ์เฮเนซิส",short:"ผู้พิทักษ์",costExp:0,atkPct:0,bg:"rgba(15,23,42,.84)",border:"#94a3b8",text:"#e2e8f0",rgb:false},
+  {id:"arcane",tier:1,name:"นักล่าอาร์เคน",short:"อาร์เคน",costExp:50000,atkPct:0.02,bg:"rgba(30,27,75,.9)",border:"#60a5fa",text:"#bae6fd",rgb:false},
+  {id:"storm",tier:2,name:"ผู้ท้าทายอัสนี",short:"อัสนี",costExp:250000,atkPct:0.04,bg:"rgba(46,16,101,.92)",border:"#c084fc",text:"#fef08a",rgb:false},
+  {id:"star",tier:3,name:"ผู้พิพากษาดารา",short:"ดารา",costExp:1000000,atkPct:0.07,bg:"rgba(69,26,3,.94)",border:"#fbbf24",text:"#fde047",rgb:false},
+  {id:"eternity",tier:4,name:"ตำนานอนันตกาล",short:"อนันตกาล",costExp:3500000,atkPct:0.12,bg:"rgba(9,13,30,.95)",border:"#f472b6",text:"#ffffff",rgb:true},
+  {id:"blood_sovereign",tier:5,name:"ราชันย์โลหิตทมิฬ",short:"ราชันย์โลหิต",costExp:8000000,atkPct:0.16,bg:"rgba(36,6,14,.95)",border:"#ef4444",text:"#fecaca",rgb:true},
+  {id:"rift_marshal",tier:6,name:"จอมทัพผ่ามิติ",short:"จอมทัพมิติ",costExp:18000000,atkPct:0.20,bg:"rgba(8,19,48,.96)",border:"#38bdf8",text:"#e0f2fe",rgb:true},
+  {id:"hellfire_emperor",tier:7,name:"จักรพรรดิเพลิงนรก",short:"เพลิงนรก",costExp:40000000,atkPct:0.25,bg:"rgba(38,10,4,.96)",border:"#fb923c",text:"#ffedd5",rgb:true},
+  {id:"undefeated_god",tier:8,name:"เทพสงครามไร้พ่าย",short:"เทพสงคราม",costExp:85000000,atkPct:0.30,bg:"rgba(32,5,62,.97)",border:"#e879f9",text:"#fae8ff",rgb:true},
+  {id:"star_devourer",tier:9,name:"ผู้กลืนกินดวงดาว",short:"กลืนดาว",costExp:180000000,atkPct:0.36,bg:"rgba(2,12,27,.97)",border:"#2dd4bf",text:"#ccfbf1",rgb:true},
+  {id:"cosmos_creator",tier:10,name:"พระเจ้าผู้สร้างจักรวาล",short:"พระเจ้าจักรวาล",costExp:380000000,atkPct:0.45,bg:"rgba(9,13,30,.98)",border:"#fde047",text:"#ffffff",rgb:true}
 ];
 
 const CLASSES={
@@ -1041,9 +1071,12 @@ function renderTitleModal(){
   for(const t of TITLES){
     const owned=isTitleOwned(t.id),active=state.titleId===t.id,canAfford=pool>=(t.costExp||0);
     const btn=document.createElement("button");btn.type="button";
-    btn.className="w-full rounded-xl p-2.5 border text-left flex items-center justify-between gap-2 "+(active?"bg-amber-500/20 border-amber-400 text-amber-200":owned?"bg-slate-900/90 border-slate-700 hover:border-emerald-400 text-white":canAfford?"bg-slate-900/90 border-cyan-500/60 hover:border-amber-300 text-white":"bg-slate-950/80 border-slate-800 text-slate-500");
+    const tierCls=`title-card title-tier-${t.tier||0} ${t.rgb?"title-rgb-card":""}`;
+    btn.className=`w-full rounded-xl p-2.5 text-left flex items-center justify-between gap-2 ${tierCls} ${active?"ring-2 ring-amber-300":owned?"text-white":canAfford?"text-white":"opacity-65 text-slate-300"}`;
+    if(!t.rgb)btn.style.background=t.bg;
     const costLabel=(t.costExp||0)===0?"ฟรี":`ใช้ ${t.costExp.toLocaleString()} EXP`;
-    btn.innerHTML=`<div><div class="font-bold">🏅 ${t.name}${t.rgb?' <span class="text-[10px] text-fuchsia-300">RGB</span>':""}</div><div class="text-[10px] opacity-80">ATK +${Math.round(t.atkPct*100)}% • ${costLabel}</div></div><span class="text-[11px] font-bold shrink-0 px-2 py-1 rounded-lg ${active?"bg-amber-400 text-slate-950":owned?"bg-emerald-500/20 text-emerald-300":canAfford?"bg-cyan-400 text-slate-950":"bg-slate-800 text-slate-400"}">${active?"สวมใส่อยู่":owned?"สวมใส่":canAfford?"ซื้อเลย":"EXP ไม่พอ"}</span>`;
+    const tierBadge=t.rgb?` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-amber-200 font-extrabold">RGB T${t.tier}</span>`:` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-200">T${t.tier}</span>`;
+    btn.innerHTML=`<div><div class="font-bold">🏅 ${t.name}${tierBadge}</div><div class="text-[10px] opacity-90">ATK +${Math.round(t.atkPct*100)}% • ${costLabel}</div></div><span class="text-[11px] font-bold shrink-0 px-2 py-1 rounded-lg ${active?"bg-amber-400 text-slate-950":owned?"bg-emerald-500/25 text-emerald-200":canAfford?"bg-cyan-400 text-slate-950":"bg-slate-800 text-slate-400"}">${active?"สวมใส่อยู่":owned?"สวมใส่":canAfford?"ซื้อเลย":"EXP ไม่พอ"}</span>`;
     btn.onclick=async()=>{
       if(owned){
         state.titleId=t.id;ui(true);renderTitleModal();await save();toast(`สวมใส่ฉายา "${t.name}" แล้ว`);return;
@@ -1131,30 +1164,75 @@ function drawMonster(m){
 
 function drawTitleTag(px,py,now){
   const t=getActiveTitle();if(!t)return;
-  const cx=px+20,y=py-24;
-  const hue=(now*0.18)%360;
-  const borderCol=t.rgb?`hsl(${hue.toFixed(0)}, 98%, 62%)`:t.border;
-  const textCol=t.rgb?`hsl(${((hue+60)%360).toFixed(0)}, 100%, 82%)`:t.text;
+  const tier=t.tier||0,cx=px+20,y=py-28;
+  const hue=(now*0.24)%360;
+  const rgbGrad=ctx.createLinearGradient(cx-75,y,cx+75,y);
+  rgbGrad.addColorStop(0,`hsl(${hue.toFixed(0)},100%,62%)`);
+  rgbGrad.addColorStop(0.25,`hsl(${((hue+90)%360).toFixed(0)},100%,62%)`);
+  rgbGrad.addColorStop(0.5,`hsl(${((hue+180)%360).toFixed(0)},100%,65%)`);
+  rgbGrad.addColorStop(0.75,`hsl(${((hue+270)%360).toFixed(0)},100%,62%)`);
+  rgbGrad.addColorStop(1,`hsl(${hue.toFixed(0)},100%,62%)`);
 
   ctx.save();
   ctx.font="800 11px Kanit";
   const label=`🏅 ${t.name}`;
-  const padX=10,w=Math.max(66,ctx.measureText(label).width+padX*2),h=20;
+  const padX=12+Math.min(10,tier),w=Math.max(72,ctx.measureText(label).width+padX*2),h=22+(tier>=6?2:0);
 
-  if(t.rgb){
-    ctx.shadowColor=`hsl(${hue.toFixed(0)}, 95%, 60%)`;
-    ctx.shadowBlur=12;
+  if(tier>=4){
+    const auraR=w*0.56+tier*2.2;
+    const rad=ctx.createRadialGradient(cx,y,4,cx,y,auraR);
+    rad.addColorStop(0,`hsla(${hue.toFixed(0)},100%,62%,${Math.min(0.45,0.14+tier*0.03)})`);
+    rad.addColorStop(1,"rgba(15,23,42,0)");
+    ctx.fillStyle=rad;ctx.beginPath();ctx.arc(cx,y,auraR,0,Math.PI*2);ctx.fill();
+  }
+
+  if(tier>=8){
+    ctx.save();ctx.translate(cx,y);ctx.rotate(now/(1100-tier*45));
+    ctx.strokeStyle=rgbGrad;ctx.lineWidth=1.5;ctx.setLineDash([7,9]);
+    ctx.beginPath();ctx.ellipse(0,0,w*0.64,h*0.95,0,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }
+
+  if(tier>=3){
+    ctx.shadowColor=t.rgb?`hsl(${hue.toFixed(0)},100%,60%)`:t.border;
+    ctx.shadowBlur=8+tier*2.6;
   }
   ctx.fillStyle=t.bg;
-  ctx.strokeStyle=borderCol;
-  ctx.lineWidth=t.rgb?2.2:1.5;
+  ctx.strokeStyle=t.rgb?rgbGrad:t.border;
+  ctx.lineWidth=1.5+tier*0.26;
   ctx.beginPath();
   ctx.roundRect(cx-w/2,y-h/2,w,h,999);
   ctx.fill();
   ctx.stroke();
 
+  if(tier>=2){
+    const outerPad=3+(tier>=5?2:0);
+    ctx.strokeStyle=t.rgb?`hsla(${((hue+140)%360).toFixed(0)},100%,72%,0.72)`:t.border;
+    ctx.lineWidth=tier>=7?1.8:1;
+    ctx.beginPath();
+    ctx.roundRect(cx-w/2-outerPad,y-h/2-outerPad,w+outerPad*2,h+outerPad*2,999);
+    ctx.stroke();
+  }
+
+  if(tier>=5){
+    const sparkCount=Math.min(10,tier-2);
+    for(let i=0;i<sparkCount;i++){
+      const ang=now/420+i*(Math.PI*2/sparkCount);
+      const sx=cx+Math.cos(ang)*(w*0.54);
+      const sy=y+Math.sin(ang)*(h*0.72);
+      ctx.fillStyle=`hsl(${((hue+i*48)%360).toFixed(0)},100%,75%)`;
+      ctx.beginPath();ctx.arc(sx,sy,tier>=8?2.6:1.9,0,Math.PI*2);ctx.fill();
+    }
+  }
+
+  if(tier>=7){
+    ctx.fillStyle=rgbGrad;
+    ctx.beginPath();ctx.moveTo(cx-w/2-11,y);ctx.lineTo(cx-w/2-3,y-5);ctx.lineTo(cx-w/2-3,y+5);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(cx+w/2+11,y);ctx.lineTo(cx+w/2+3,y-5);ctx.lineTo(cx+w/2+3,y+5);ctx.closePath();ctx.fill();
+  }
+
   ctx.shadowBlur=0;
-  ctx.fillStyle=textCol;
+  ctx.fillStyle=t.rgb?`hsl(${((hue+60)%360).toFixed(0)},100%,88%)`:t.text;
   ctx.textAlign="center";
   ctx.textBaseline="middle";
   ctx.fillText(label,cx,y+0.5);
