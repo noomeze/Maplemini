@@ -689,7 +689,7 @@ function spawn(){
   const hp=Math.round((currentMap?.hpBase||60)+Math.random()*span*(currentMap?.hpStep||8.4));
   const tier=MOB_TIER_MAP[t]||currentMap?.tier||"s";
   const expMult=MOB_EXP_MULT[t]||1;
-  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp,max:hp,atk:currentMap?.mobAtk||1,exp:Math.max(1,Math.round((currentMap?.exp||5)*expMult)),meso:currentMap?.meso||12,elem,type:t,tier,dir:Math.random()<.5?-1:1};
+  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp,max:hp,atk:currentMap?.mobAtk||1,atkCd:0.4+Math.random()*0.7,exp:Math.max(1,Math.round((currentMap?.exp||5)*expMult)),meso:currentMap?.meso||12,elem,type:t,tier,dir:Math.random()<.5?-1:1};
 }
 function init(){mobs=Array.from({length:24},spawn)}
 
@@ -1055,9 +1055,20 @@ function update(dt){
   state.x=Math.max(20,Math.min(1550,state.x));
 
   for(const m of mobs){
-    m.y=groundY()-m.h;m.x+=m.dir*35*dt;if(m.x<20||m.x>1550)m.dir*=-1;
-    if(!canGod()&&Math.abs(m.x-state.x)<34&&Math.random()<dt*.5){
-      const mobMult=getElemMultiplier(m.elem,playerElem);state.hp=Math.max(1,state.hp-Math.max(1,Math.round(m.atk*mobMult)));
+    m.y=groundY()-m.h;
+    m.atkCd=Math.max(0,(m.atkCd||0)-dt);
+    m.x+=m.dir*35*dt;if(m.x<20||m.x>1550)m.dir*=-1;
+    const inRangeX=Math.abs((m.x+m.w/2)-(state.x+20))<54;
+    const inRangeY=Math.abs(m.y-state.y)<52;
+    if(!canGod()&&inRangeX&&inRangeY&&m.atkCd<=0){
+      m.atkCd=1.25;
+      m.dir=state.x>=m.x?1:-1;
+      const mobMult=getElemMultiplier(m.elem,playerElem);
+      const rawDmg=Math.max(2,Math.round(m.atk*(1+(currentMap?.minLv||1)*0.08)*mobMult));
+      state.hp=Math.max(1,state.hp-rawDmg);
+      state.shake=Math.max(state.shake,3.5);
+      spawnBurst(state.x+20,state.y+30,"#fb7185",5);
+      addText(state.x+20,state.y-26,`-${rawDmg}`,"#fb7185");
     }
   }
   if(canGod()){state.hp=state.maxHp;state.mp=state.maxMp}
