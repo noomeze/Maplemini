@@ -423,10 +423,13 @@ const CLASS_TICKET_BASE=10000000;
 const GEAR_ITEMS={
   flame_blade:{id:"flame_blade",slot:"weapon",name:"ดาบเพลิงมังกร",icon:"🗡️",price:180000,atkBonus:35,hpBonus:0,mpBonus:0,atkPct:0,rangeBonus:0,color:"#fb923c",glow:"#ef4444",desc:"+35 ATK • ใบมีดเปลวเพลิง"},
   storm_bow:{id:"storm_bow",slot:"weapon",name:"คันธนูอัสนี",icon:"🏹",price:420000,atkBonus:65,hpBonus:0,mpBonus:0,atkPct:0,rangeBonus:35,color:"#c084fc",glow:"#38bdf8",desc:"+65 ATK • ระยะโจมตี +35"},
+  rgb_blade:{id:"rgb_blade",slot:"weapon",name:"ดาบเพลิง RGB",icon:"🌈",price:1450000,atkBonus:95,hpBonus:0,mpBonus:0,atkPct:0.05,rangeBonus:25,rgb:true,color:"#f43f5e",glow:"#38bdf8",desc:"+95 ATK • +5% ATK • ระยะ +25 • ใบมีด RGB"},
   arcane_wings:{id:"arcane_wings",slot:"back",name:"ปีกอาร์เคนเรืองแสง",icon:"🪽",price:350000,atkBonus:0,hpBonus:260,mpBonus:90,atkPct:0,rangeBonus:0,color:"#38bdf8",glow:"#818cf8",desc:"+260 HP / +90 MP • วาดปีกด้านหลัง"},
   royal_cape:{id:"royal_cape",slot:"back",name:"ผ้าคลุมราชันย์ทอง",icon:"🧥",price:780000,atkBonus:18,hpBonus:520,mpBonus:180,atkPct:0,rangeBonus:0,color:"#fbbf24",glow:"#dc2626",desc:"+18 ATK • +520 HP / +180 MP"},
+  rgb_wings:{id:"rgb_wings",slot:"back",name:"ปีกอาร์เคน RGB",icon:"🦄",price:1650000,atkBonus:30,hpBonus:750,mpBonus:260,atkPct:0,rangeBonus:0,rgb:true,color:"#22d3ee",glow:"#f472b6",desc:"+30 ATK • +750 HP / +260 MP • ปีก RGB"},
   star_ring:{id:"star_ring",slot:"aura",name:"วงแหวนดารา",icon:"💫",price:650000,atkBonus:0,hpBonus:0,mpBonus:0,atkPct:0.06,rangeBonus:0,color:"#fde047",glow:"#f59e0b",desc:"+6% ATK • วงแหวนทองใต้เท้า"},
-  eternity_halo:{id:"eternity_halo",slot:"aura",name:"รัศมีอนันตกาล",icon:"☀️",price:1850000,atkBonus:0,hpBonus:400,mpBonus:150,atkPct:0.12,rangeBonus:0,color:"#34d399",glow:"#22d3ee",desc:"+12% ATK • +400 HP / +150 MP"}
+  eternity_halo:{id:"eternity_halo",slot:"aura",name:"รัศมีอนันตกาล",icon:"☀️",price:1850000,atkBonus:0,hpBonus:400,mpBonus:150,atkPct:0.12,rangeBonus:0,color:"#34d399",glow:"#22d3ee",desc:"+12% ATK • +400 HP / +150 MP"},
+  rgb_halo:{id:"rgb_halo",slot:"aura",name:"วงแหวน RGB อนันตกาล",icon:"🪩",price:2950000,atkBonus:40,hpBonus:600,mpBonus:200,atkPct:0.18,rangeBonus:0,rgb:true,color:"#a855f7",glow:"#4ade80",desc:"+18% ATK • +40 ATK • +600 HP • ออร่า RGB"}
 };
 
 const TITLES=[
@@ -577,6 +580,7 @@ let user=null,admin=false,godMode=false,exp100Mode=false,exp100Until=0,vipUntil=
 let currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0;
 let classLocked=false,elemLocked=false,elemSwapTokens=0,classSwapTokens=0,elemSwapCount=0,classSwapCount=0,shopTab="swap";
 let ownedGear=[],equippedGear={weapon:null,back:null,aura:null};
+let equipFlashTimer=0,equipFlashHue=0;
 let wakeLock=null;
 let lastUiSig="",uiCdAccumulator=0,dirtyUi=false,miniSpawnTimer=MINI_RESPAWN_SEC,bossSpawnTimer=BOSS_RESPAWN_SEC,bossAlertTimer=null;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,overExp:0,titleId:"starter",hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0}};
@@ -599,6 +603,12 @@ const getGearBonus=()=>{
   return{atk,hp,mp,atkPct,range};
 };
 const getEffectiveAtk=()=>Math.round((state.atk+getGearBonus().atk)*(1+(getActiveTitle()?.atkPct||0)+getGearBonus().atkPct));
+function getGearPalette(item,now,offset=0){
+  if(!item)return{color:"#fbbf24",glow:"#e2e8f0"};
+  if(!item.rgb)return{color:item.color,glow:item.glow};
+  const hue=((now*0.14)+offset)%360;
+  return{color:`hsl(${hue.toFixed(0)}, 95%, 62%)`,glow:`hsl(${((hue+120)%360).toFixed(0)}, 100%, 68%)`};
+}
 
 const getElemTicketCost=()=>Math.round(ELEM_TICKET_BASE*Math.pow(2,elemSwapCount));
 const getClassTicketCost=()=>Math.round(CLASS_TICKET_BASE*Math.pow(2.5,classSwapCount));
@@ -749,6 +759,19 @@ $("toggleHud").onclick=()=>{hudCollapsed=!hudCollapsed;applyHudCollapse()};
 function toast(s){syncBossHudOffset();$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2500)}
 function addText(x,y,t,c="#fde047"){texts.push({x,y,t,c,life:0.95});trimFxBuffers()}
 function spawnBurst(x,y,color="#fde047",count=8){const capped=canGod()?Math.min(count,5):count;for(let i=0;i<capped;i++){const ang=(Math.PI*2*i)/capped+(Math.random()-.5)*.5,spd=70+Math.random()*130;particles.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-60,r:2.5+Math.random()*2.5,color,life:.45+Math.random()*.25})}trimFxBuffers()}
+function spawnRgbEquipBurst(item){
+  const cx=state.x+20,cy=state.y+34;
+  equipFlashTimer=0.75;
+  equipFlashHue=(performance.now()*0.2)%360;
+  const count=18;
+  for(let i=0;i<count;i++){
+    const ang=(Math.PI*2*i)/count,spd=110+(i%3)*55,hue=(equipFlashHue+i*(360/count))%360;
+    particles.push({x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-40,r:3.5+(i%2)*1.5,color:`hsl(${hue.toFixed(0)}, 98%, 62%)`,life:0.65});
+  }
+  trimFxBuffers();
+  addText(cx,state.y-28,`✨ สวมใส่ ${item.name}!`,`hsl(${equipFlashHue.toFixed(0)}, 98%, 65%)`);
+  state.shake=Math.max(state.shake,4.5);
+}
 function syncGodButton(){
   const b=$("godBtn");if(b){b.textContent=godMode?"ON":"OFF";b.className="px-3 py-1.5 rounded-lg text-xs font-extrabold "+(godMode?"bg-amber-400 text-slate-950 shadow-[0_0_12px_rgba(251,191,36,.8)]":"bg-slate-700 text-slate-200")}
   const e=$("exp100Btn");if(e){e.textContent=exp100Mode?"ON":"OFF";e.className="px-3 py-1.5 rounded-lg text-xs font-extrabold "+(exp100Mode?"bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,.8)]":"bg-slate-700 text-slate-200")}
@@ -914,6 +937,10 @@ async function toggleEquipGear(gearId){
   if(isEquipping){
     state.maxHp+=(item.hpBonus||0);state.hp=Math.min(state.maxHp,state.hp+(item.hpBonus||0));
     state.maxMp+=(item.mpBonus||0);state.mp=Math.min(state.maxMp,state.mp+(item.mpBonus||0));
+    if(item.rgb){
+      $("shopModal").classList.add("hidden");
+      spawnRgbEquipBurst(item);
+    }
     $("shopStatus").textContent=`สวมใส่ ${item.icon} ${item.name} แล้ว`;
   }else{
     state.hp=Math.min(state.maxHp,state.hp);state.mp=Math.min(state.maxMp,state.mp);
@@ -955,10 +982,11 @@ function renderShopModal(){
     for(const g of Object.values(GEAR_ITEMS)){
       const owned=ownedGear.includes(g.id),equipped=equippedGear[g.slot]===g.id;
       const slotLabel=g.slot==="weapon"?"อาวุธ":g.slot==="back"?"ปีก/หลัง":"ออร่า";
+      const rgbTag=g.rgb?` <span class="text-[10px] px-1.5 py-0.5 rounded bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40">RGB</span>`:"";
       if(owned){
-        addCard(`${g.icon} ${g.name} <span class="text-[10px] text-cyan-300">[${slotLabel}]</span>`,g.desc,null,equipped?"ถอดออก":"สวมใส่",false,()=>toggleEquipGear(g.id),equipped?"bg-amber-400 text-slate-950":"bg-sky-400 text-slate-950");
+        addCard(`${g.icon} ${g.name}${rgbTag} <span class="text-[10px] text-cyan-300">[${slotLabel}]</span>`,g.desc,null,equipped?"ถอดออก":"สวมใส่",false,()=>toggleEquipGear(g.id),equipped?"bg-amber-400 text-slate-950":"bg-sky-400 text-slate-950");
       }else{
-        addCard(`${g.icon} ${g.name} <span class="text-[10px] text-cyan-300">[${slotLabel}]</span>`,g.desc,g.price,"ซื้อ",state.mesos<g.price,async()=>{
+        addCard(`${g.icon} ${g.name}${rgbTag} <span class="text-[10px] text-cyan-300">[${slotLabel}]</span>`,g.desc,g.price,"ซื้อ",state.mesos<g.price,async()=>{
           state.mesos-=g.price;ownedGear.push(g.id);await toggleEquipGear(g.id);
           $("shopStatus").textContent=`ซื้อและสวมใส่ ${g.name} แล้ว`;
         });
@@ -1072,10 +1100,19 @@ function drawCharacter(px,py){
   const legSwing=state.grounded?(moving?Math.sin(state.runPhase)*6:0):5,atkSwing=state.atkAnim>0?Math.sin((1-state.atkAnim/0.24)*Math.PI):0;
   const liteGodAura=innerWidth<640&&canGod();
   ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(px+20,py+65,18,5,0,0,7);ctx.fill();
+  if(equipFlashTimer>0){
+    const p=1-(equipFlashTimer/0.75),radius=26+p*58,hue=(equipFlashHue+p*240)%360;
+    ctx.save();ctx.globalAlpha=(1-p)*0.9;ctx.strokeStyle=`hsl(${hue.toFixed(0)}, 98%, 62%)`;ctx.lineWidth=6*(1-p)+1.5;
+    ctx.beginPath();ctx.arc(px+20,py+34,radius,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=`hsl(${((hue+150)%360).toFixed(0)}, 100%, 70%)`;ctx.lineWidth=2.5;ctx.setLineDash([12,8]);
+    ctx.beginPath();ctx.arc(px+20,py+34,radius*0.72,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
   if(eqAura){
-    const pulse=0.75+0.25*Math.sin(now/160);
-    ctx.save();ctx.strokeStyle=eqAura.color;ctx.lineWidth=2.6;ctx.globalAlpha=0.85*pulse;
-    ctx.beginPath();ctx.ellipse(px+20,py+62,28,8,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+    const pulse=0.75+0.25*Math.sin(now/160),pal=getGearPalette(eqAura,now,0);
+    ctx.save();ctx.strokeStyle=pal.color;ctx.lineWidth=eqAura.rgb?3.5:2.6;ctx.globalAlpha=0.9*pulse;
+    ctx.beginPath();ctx.ellipse(px+20,py+62,eqAura.rgb?32:28,eqAura.rgb?10:8,0,0,Math.PI*2);ctx.stroke();
+    if(eqAura.rgb){ctx.strokeStyle=pal.glow;ctx.lineWidth=1.8;ctx.setLineDash([8,6]);ctx.beginPath();ctx.ellipse(px+20,py+62,38,12,0,0,Math.PI*2);ctx.stroke()}
+    ctx.restore();
   }
   if(isMax){
     const pulse=0.72+0.28*Math.sin(now/140),glow=ctx.createRadialGradient(px+20,py+32,6,px+20,py+32,66);
@@ -1088,11 +1125,12 @@ function drawCharacter(px,py){
     ctx.beginPath();ctx.ellipse(px+20,py+34,canGod()?34:28,38,0,0,7);ctx.stroke();ctx.restore();
   }
   if(eqBack){
-    const flap=Math.sin(now/140)*0.18;
-    ctx.save();ctx.translate(px+20-f*8,py+34+bob);ctx.fillStyle=eqBack.color;ctx.globalAlpha=0.82;
+    const flap=Math.sin(now/140)*0.18,pal=getGearPalette(eqBack,now,90);
+    ctx.save();ctx.translate(px+20-f*8,py+34+bob);ctx.fillStyle=pal.color;ctx.globalAlpha=0.86;
     for(const side of [-1,1]){
       ctx.save();ctx.rotate(side*(0.35+flap));
       ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(side*28,-22,side*38,-2);ctx.quadraticCurveTo(side*20,10,0,6);ctx.closePath();ctx.fill();
+      if(eqBack.rgb){ctx.strokeStyle=pal.glow;ctx.lineWidth=1.8;ctx.stroke()}
       ctx.restore();
     }
     ctx.restore();
@@ -1106,9 +1144,10 @@ function drawCharacter(px,py){
   const hy=py+15+bob;
   ctx.fillStyle="#fde68a";ctx.beginPath();ctx.moveTo(px+7,hy-8);ctx.quadraticCurveTo(px+20,hy-17,px+33,hy-8);ctx.quadraticCurveTo(px+33,hy+10,px+20,hy+15);ctx.quadraticCurveTo(px+7,hy+10,px+7,hy-8);ctx.fill();
   const eyeX=px+20+f*6;rounded(eyeX-6,hy-3,5,7,2.5,"#0f172a");rounded(eyeX+2,hy-3,5,7,2.5,"#0f172a");
+  const wPal=getGearPalette(eqWeapon,now,180);
   ctx.save();ctx.translate(px+20+f*11,py+34+bob);ctx.rotate(f*(0.25-atkSwing*1.35));rounded(-4,-3,13,7,3,"#fde68a");
-  rounded(12,-7,3,14,1.5,eqWeapon?eqWeapon.color:"#fbbf24");
-  ctx.fillStyle=eqWeapon?eqWeapon.glow:(isMax||canGod()?"#fef08a":"#e2e8f0");
+  rounded(12,-7,3,14,1.5,eqWeapon?wPal.color:"#fbbf24");
+  ctx.fillStyle=eqWeapon?wPal.glow:(isMax||canGod()?"#fef08a":"#e2e8f0");
   ctx.beginPath();ctx.moveTo(15,-5);ctx.lineTo(eqWeapon?52:44,-1);ctx.lineTo(15,5);ctx.closePath();ctx.fill();ctx.restore();
   pixelFx.render(ctx,px,py,f);
 }
@@ -1193,7 +1232,7 @@ function castUlti(){
 function update(dt){
   if(hitstop>0){hitstop=Math.max(0,hitstop-dt);pixelFx.step(dt*0.35);state.shake=Math.max(0,state.shake-dt*14);uiCdAccumulator+=dt;if(uiCdAccumulator>=0.12){uiCdAccumulator=0;ui()}return}
   pixelFx.step(dt);
-  attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);ultiCd=Math.max(0,ultiCd-dt);healCd=Math.max(0,healCd-dt);
+  attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);ultiCd=Math.max(0,ultiCd-dt);healCd=Math.max(0,healCd-dt);equipFlashTimer=Math.max(0,equipFlashTimer-dt);
   state.atkAnim=Math.max(0,state.atkAnim-dt);state.skillAnim=Math.max(0,state.skillAnim-dt);state.ultiAnim=Math.max(0,state.ultiAnim-dt);
   state.shake=Math.max(0,state.shake-dt*28);state.mp=Math.min(state.maxMp,state.mp+dt*(playerClass==="mage"?4.5:2.8));
   const floor=groundY()-66,speed=canGod()?390:260;let moved=false;
