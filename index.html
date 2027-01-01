@@ -120,18 +120,27 @@ button{touch-action:manipulation}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,limit,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBiEL1LAsiBAIdoycTOMSICliIFK3co3vs",authDomain:"maplemini-96328.firebaseapp.com",projectId:"maplemini-96328",storageBucket:"maplemini-96328.firebasestorage.app",messagingSenderId:"925447945299",appId:"1:925447945299:web:49d2012720ab2e9b761aa6"};
-const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app);
+const ADMIN_EMAIL="noom.eze@gmail.com";
+const LIFETIME_TS=9999999999999;
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const functions=getFunctions(app);
+const db=getFirestore(app);
 const call=(name)=>httpsCallable(functions,name);
 const $=id=>document.getElementById(id);
 
-let user=null,admin=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="";
-const state={x:150,y:560,vx:0,vy:0,face:1,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0};
+let user=null,admin=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false;
+const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0};
 const keys={left:false,right:false,jump:false};
-let mobs=[],drops=[],cam=0,attackCd=0,skillCd=0,toastTimer=null;
+let mobs=[],drops=[],texts=[],cam=0,attackCd=0,skillCd=0,toastTimer=null;
 
 const canvas=$("game"),ctx=canvas.getContext("2d");
+const groundY=()=>innerHeight-100;
+
 function applyHudCollapse(){
   const mobile=innerWidth<640;
   $("hudActions").classList.toggle("collapsed",mobile&&hudCollapsed);
@@ -139,16 +148,23 @@ function applyHudCollapse(){
   $("toggleHud").textContent=mobile&&hudCollapsed?"☰":"✕";
 }
 function resize(){
+  const prevGround=groundY();
   canvas.width=innerWidth*devicePixelRatio;
   canvas.height=innerHeight*devicePixelRatio;
   ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  if(state.grounded||state.y===0)state.y=groundY();
+  else state.y+=groundY()-prevGround;
   applyHudCollapse();
 }
-addEventListener("resize",resize);resize();
+addEventListener("resize",resize);
+state.y=groundY();
+resize();
 $("toggleHud").onclick=()=>{hudCollapsed=!hudCollapsed;applyHudCollapse()};
 
 function toast(s){$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2200)}
+function addText(x,y,t,c="#fde047"){texts.push({x,y,t,c,life:0.8})}
 const hasVip=()=>vipUntil>Date.now()||vipUntil>9e12;
+
 function ui(){
   $("level").textContent=state.level;
   $("mesos").textContent=state.mesos.toLocaleString();
@@ -161,14 +177,16 @@ function ui(){
   $("autoBtn").textContent="🤖 Auto: "+(auto?"ON":"OFF");
   $("vipUid").textContent="UID: "+(user?user.uid:"-");
 }
+
 function spawn(){
   const t=["slime","mushroom","emerald","scorpion","yeti","bat","ghost","knight","dragon"][Math.floor(Math.random()*9)];
-  return{x:100+Math.random()*1400,y:610,w:46,h:42,hp:45+state.level*12,max:45+state.level*12,type:t,dir:Math.random()<.5?-1:1};
+  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp:45+state.level*12,max:45+state.level*12,type:t,dir:Math.random()<.5?-1:1};
 }
 function init(){mobs=Array.from({length:12},spawn)}
 init();
 
 function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+
 function drawMonster(m){
   const x=m.x-cam,y=m.y,b=Math.sin(performance.now()/180+m.x)*3,cx=x+m.w/2;
   ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(cx,y+m.h+2,22,5,0,0,7);ctx.fill();
@@ -190,142 +208,3 @@ function drawMonster(m){
   }else if(m.type==="bat"){
     ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(cx,y+25);ctx.quadraticCurveTo(cx-23,y-7,cx-28,y+4);ctx.lineTo(cx-20,y+31);ctx.lineTo(cx,y+22);ctx.lineTo(cx+20,y+31);ctx.lineTo(cx+28,y+4);ctx.quadraticCurveTo(cx+23,y-7,cx,y+25);ctx.fill();
     rounded(cx-8,y+17,16,20,8,c);rounded(cx-6,y+23,4,5,2,"#fef08a");rounded(cx+3,y+23,4,5,2,"#fef08a");
-  }else if(m.type==="ghost"){
-    ctx.fillStyle="#e2e8f0";ctx.beginPath();ctx.arc(cx,y+19+b,21,Math.PI,0);ctx.lineTo(cx+21,y+39);ctx.lineTo(cx+10,y+34);ctx.lineTo(cx,y+41);ctx.lineTo(cx-10,y+34);ctx.lineTo(cx-21,y+39);ctx.closePath();ctx.fill();
-    rounded(cx-9,y+18,5,8,3,"#334155");rounded(cx+4,y+18,5,8,3,"#334155");
-  }else{
-    rounded(cx-20,y+8+b,40,34,10,c);
-    if(m.type==="yeti"){ctx.fillStyle="#fff";for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(cx-18+i*6,y+10+b,5,0,7);ctx.fill()}}
-    if(m.type==="knight"){rounded(cx-22,y+5+b,44,12,5,"#94a3b8");rounded(cx-7,y+15+b,14,5,2,"#ef4444")}
-    if(m.type==="dragon"){ctx.fillStyle="#991b1b";ctx.beginPath();ctx.moveTo(cx-12,y+12);ctx.lineTo(cx-25,y-4);ctx.lineTo(cx-3,y+5);ctx.moveTo(cx+12,y+12);ctx.lineTo(cx+25,y-4);ctx.lineTo(cx+3,y+5);ctx.fill()}
-    rounded(cx-9,y+22+b,5,6,2,"#fee2e2");rounded(cx+5,y+22+b,5,6,2,"#fee2e2");
-  }
-  ctx.fillStyle="#111827";ctx.fillRect(x,y-9,m.w,5);ctx.fillStyle="#ef4444";ctx.fillRect(x,y-9,m.w*Math.max(0,m.hp/m.max),5);
-}
-function attack(skill=false){
-  if(skill){if(skillCd>0||state.mp<12)return;state.mp-=12;skillCd=.6}
-  else{if(attackCd>0)return;attackCd=.25}
-  for(const m of mobs){
-    if(Math.abs(m.x-state.x)<(skill?180:85)&&Math.abs(m.y-state.y)<65){
-      m.hp-=skill?state.atk*2:state.atk;
-      if(m.hp<=0){
-        state.exp+=hasVip()?24:12;state.mesos+=10;drops.push({x:m.x,y:m.y,val:10});
-        if(state.exp>=state.maxExp){state.exp-=state.maxExp;state.level++;state.maxExp=Math.round(state.maxExp*1.3+state.level*35);state.maxHp+=35;state.hp=state.maxHp;state.atk+=6;toast("LEVEL UP! Lv."+state.level)}
-      }
-    }
-  }
-  mobs=mobs.filter(m=>m.hp>0);ui();
-}
-function update(dt){
-  attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);
-  if(keys.left){state.x-=250*dt;state.face=-1}
-  if(keys.right){state.x+=250*dt;state.face=1}
-  if(keys.jump&&state.y>=560)state.vy=-590;
-  state.vy+=1450*dt;state.y+=state.vy*dt;if(state.y>560){state.y=560;state.vy=0}
-  state.x=Math.max(20,Math.min(1550,state.x));
-  for(const m of mobs){m.x+=m.dir*35*dt;if(m.x<20||m.x>1550)m.dir*=-1;if(Math.abs(m.x-state.x)<34&&Math.random()<dt*.4)state.hp=Math.max(1,state.hp-1)}
-  if(auto&&hasVip()){
-    const m=mobs.slice().sort((a,b)=>Math.abs(a.x-state.x)-Math.abs(b.x-state.x))[0];
-    if(m){if(Math.abs(m.x-state.x)>60)state.x+=Math.sign(m.x-state.x)*180*dt;else attack(false);if(Math.abs(m.x-state.x)<160&&state.mp>=12)attack(true)}
-  }
-  cam=Math.max(0,Math.min(1600-innerWidth,state.x-innerWidth/2));
-  if(mobs.length<10)mobs.push(spawn());ui();
-}
-function draw(){
-  ctx.clearRect(0,0,innerWidth,innerHeight);
-  const g=ctx.createLinearGradient(0,0,0,innerHeight);g.addColorStop(0,"#60a5fa");g.addColorStop(1,"#d1fae5");ctx.fillStyle=g;ctx.fillRect(0,0,innerWidth,innerHeight);
-  ctx.fillStyle="#86efac";for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(i*240-cam*.25,innerHeight-90,130,Math.PI,0);ctx.fill()}
-  ctx.fillStyle="#16a34a";ctx.fillRect(-cam,innerHeight-95,1600,120);
-  ctx.fillStyle="#4ade80";ctx.fillRect(-cam,innerHeight-100,1600,9);
-  for(let i=0;i<12;i++){const x=i*145-cam;ctx.fillStyle="#854d0e";ctx.fillRect(x+20,innerHeight-175,14,75);ctx.fillStyle="#15803d";ctx.beginPath();ctx.arc(x+27,innerHeight-190,45,0,7);ctx.fill()}
-  for(const m of mobs){m.y=innerHeight-142;drawMonster(m)}
-  const px=state.x-cam,py=innerHeight-152;
-  ctx.fillStyle="#dc2626";ctx.beginPath();ctx.moveTo(px+10,py+25);ctx.lineTo(px-15,py+48);ctx.lineTo(px+10,py+42);ctx.fill();
-  rounded(px+7,py+25,25,25,7,"#0284c7");
-  ctx.fillStyle="#fde68a";ctx.beginPath();ctx.arc(px+19,py+15,15,0,7);ctx.fill();
-  ctx.fillStyle="#78350f";ctx.beginPath();ctx.arc(px+19,py+10,15,Math.PI,7);ctx.fill();
-  rounded(px+25,py+13,4,5,2,"#111827");
-  ctx.fillStyle="#64748b";ctx.fillRect(px+10,py+47,8,12);ctx.fillRect(px+23,py+47,8,12);
-  if(auto){ctx.fillStyle="#16a34a";ctx.font="bold 12px Kanit";ctx.textAlign="center";ctx.fillText("AUTO",px+19,py-8)}
-}
-let last=performance.now();
-function loop(t){const dt=Math.min(.04,(t-last)/1000);last=t;if(user)update(dt);draw();requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
-
-async function sha256File(file){
-  const buf=await file.arrayBuffer();
-  const digest=await crypto.subtle.digest("SHA-256",buf);
-  return[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
-}
-$("slipFile").onchange=async e=>{
-  const file=e.target.files?.[0];slipHash="";if(!file)return;
-  slipHash=await sha256File(file);
-  if("BarcodeDetector"in window){
-    try{
-      const img=new Image();img.src=URL.createObjectURL(file);await img.decode();
-      const codes=await new BarcodeDetector({formats:["qr_code"]}).detect(img);
-      if(codes?.[0]?.rawValue){$("slipRef").value=codes[0].rawValue.slice(0,120);$("slipStatus").textContent="สแกน QR สลิปสำเร็จ";}
-    }catch(_){}
-  }
-};
-
-async function save(){if(!user)return;try{await call("saveGame")({level:state.level,exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos})}catch(e){console.warn("saveGame:",e.message)}}
-async function load(){
-  try{
-    const r=await call("loadGame")();const d=r.data||{};
-    for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
-    vipUntil=Number(d.vipUntil||0);admin=!!d.isAdmin;$("adminBtn").classList.toggle("hidden",!admin);
-    $("account").textContent=user.email||user.uid;ui();
-  }catch(e){toast("โหลดเซฟไม่สำเร็จ: "+e.message)}
-}
-onAuthStateChanged(auth,async u=>{
-  user=u;
-  if(!u){$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;$("adminBtn").classList.add("hidden");return}
-  $("login").classList.add("hidden");await load();toast("เข้าสู่ระบบสำเร็จ");
-});
-$("google").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("loginError").textContent=e.message}};
-$("signIn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){$("loginError").textContent=e.message}};
-$("register").onclick=async()=>{try{await createUserWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){$("loginError").textContent=e.message}};
-$("logoutBtn").onclick=async()=>{await save();await signOut(auth)};
-$("autoBtn").onclick=()=>{if(!hasVip()){toast("ต้องมี VIP เพื่อใช้ Auto Farm");return}auto=!auto;ui()};
-$("vipBtn").onclick=()=>{ui();$("vipModal").classList.remove("hidden")};
-$("closeVip").onclick=()=>$("vipModal").classList.add("hidden");
-$("sendSlip").onclick=async()=>{
-  try{
-    const ref=$("slipRef").value.trim();
-    if(!ref&&!slipHash)throw Error("กรุณาแนบสลิปหรือกรอกเลขอ้างอิง");
-    await call("submitSlip")({refCode:ref,fileHash:slipHash,amount:49});
-    $("slipStatus").textContent="ส่งคำขอแล้ว รอแอดมินตรวจสอบ";
-  }catch(e){$("slipStatus").textContent="ส่งไม่สำเร็จ: "+e.message}
-};
-$("adminBtn").onclick=()=>{if(admin)$("adminModal").classList.remove("hidden")};
-$("closeAdmin").onclick=()=>$("adminModal").classList.add("hidden");
-$("grantVip").onclick=async()=>{
-  try{
-    await call("adminSetVip")({uid:$("targetUid").value.trim()||user.uid,plan:$("vipPlan").value});
-    $("adminStatus").textContent="ดำเนินการแล้ว";await load();
-  }catch(e){$("adminStatus").textContent=e.message}
-};
-$("refreshSlips").onclick=async()=>{
-  try{
-    const r=await call("adminListSlips")();const box=$("slipQueue");box.replaceChildren();
-    for(const s of (r.data.items||[])){
-      const row=document.createElement("div");row.className="rounded-lg bg-slate-900 p-2";
-      const label=document.createElement("div");label.textContent=`${s.uid} | ${s.refCode||"-"} | ${s.amount} บาท`;row.append(label);
-      for(const p of ["30","lifetime"]){
-        const b=document.createElement("button");b.className="bg-emerald-600 rounded px-2 py-1 mr-1 mt-1";
-        b.textContent=p==="30"?"30 วัน":"Lifetime";
-        b.onclick=async()=>{await call("adminApproveSlip")({submissionId:s.id,uid:s.uid,plan:p});row.remove()};
-        row.append(b);
-      }
-      box.append(row);
-    }
-  }catch(e){$("adminStatus").textContent=e.message}
-};
-$("hit").onclick=()=>attack(false);$("skill").onclick=()=>attack(true);$("pick").onclick=()=>{state.mesos+=drops.length*10;drops=[];ui()};
-for(const [id,k] of [["left","left"],["right","right"],["jump","jump"]]){const b=$(id);b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false}
-addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;if(e.key==="ArrowRight"||e.key==="d")keys.right=true;if(e.key===" "||e.key==="ArrowUp")keys.jump=true;if(e.key.toLowerCase()==="z")attack(false);if(e.key.toLowerCase()==="x")attack(true)});
-addEventListener("keyup",e=>{if(["ArrowLeft","a"].includes(e.key))keys.left=false;if(["ArrowRight","d"].includes(e.key))keys.right=false;if([" ","ArrowUp"].includes(e.key))keys.jump=false});
-setInterval(()=>{if(user)save()},30000);
-</script>
-</body></html>
