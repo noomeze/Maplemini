@@ -18,7 +18,19 @@ button{touch-action:manipulation}
 button:disabled{opacity:.55;cursor:not-allowed}
 .hidden{display:none!important}
 @media (max-width:639px){
-  #hudActions.collapsed,#hudStats.collapsed{display:none}
+  #hudActions{
+    order:2;
+    width:100%;
+    flex-wrap:nowrap!important;
+    overflow-x:auto;
+    justify-content:flex-start!important;
+    scrollbar-width:none;
+    padding:5px 6px!important;
+  }
+  #hudActions::-webkit-scrollbar{display:none}
+  #hudActions button{flex:0 0 auto;white-space:nowrap}
+  #hudStats{order:3;width:100%;padding:6px 8px!important}
+  #hudStats.collapsed .pot-detail{display:none}
 }
 @keyframes bossBannerIn{
   0%{opacity:0;transform:translate(-50%,-50%) scale(.72)}
@@ -36,17 +48,17 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <body>
 <div class="fixed inset-0"><canvas id="game"></canvas></div>
 
-<header id="hud" class="fixed z-20 top-0 left-0 right-0 p-2 flex flex-wrap justify-between gap-2 pointer-events-none">
-  <div class="glass rounded-xl p-2 pointer-events-auto flex items-center gap-2">
-    <div>
-      <div class="font-extrabold text-amber-300 text-sm" id="mapName">ทุ่งหญ้าเฮเนซิส 1</div>
-      <div class="text-[10px] text-emerald-300" id="mapReq">เกณฑ์ LV.1–20</div>
-      <div class="text-[10px] text-cyan-300 truncate max-w-[170px]" id="account">ยังไม่เข้าสู่ระบบ</div>
+<header id="hud" class="fixed z-20 top-0 left-0 right-0 p-1.5 sm:p-2 flex flex-wrap justify-between gap-1.5 sm:gap-2 pointer-events-none">
+  <div class="glass rounded-xl p-1.5 sm:p-2 pointer-events-auto flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
+    <div class="min-w-0">
+      <div class="font-extrabold text-amber-300 text-xs sm:text-sm truncate" id="mapName">ทุ่งหญ้าเฮเนซิส 1</div>
+      <div class="text-[10px] text-emerald-300 truncate" id="mapReq">เกณฑ์ LV.1–20</div>
+      <div class="text-[10px] text-cyan-300 truncate max-w-[190px]" id="account">ยังไม่เข้าสู่ระบบ</div>
     </div>
-    <button type="button" id="toggleHud" class="sm:hidden bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs font-bold text-amber-300">☰</button>
+    <button type="button" id="toggleHud" class="sm:hidden bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs font-bold text-amber-300 shrink-0" title="ย่อ/ขยายรายละเอียดยา">ยา</button>
   </div>
 
-  <div id="hudActions" class="glass rounded-xl p-2 flex gap-1 pointer-events-auto flex-wrap justify-end">
+  <div id="hudActions" class="glass rounded-xl p-1.5 sm:p-2 flex gap-1 pointer-events-auto flex-wrap justify-end">
     <button type="button" class="bg-slate-800 border border-purple-400/50 text-purple-200 rounded-lg px-2 py-1 text-xs font-bold" id="classBtn">⚔️ ดาบ</button>
     <button type="button" class="bg-slate-800 border border-amber-400/50 text-amber-200 rounded-lg px-2 py-1 text-xs font-bold" id="elemBtn">🔥 ไฟ</button>
     <button type="button" class="bg-slate-800 border border-cyan-400/40 text-cyan-200 rounded-lg px-2 py-1 text-xs font-bold" id="mapBtn">🗺️ แมพ</button>
@@ -57,17 +69,17 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <button type="button" class="bg-rose-800 rounded-lg px-2 py-1 text-xs" id="logoutBtn">ออก</button>
   </div>
 
-  <div id="hudStats" class="glass rounded-xl p-2 w-full sm:w-auto sm:min-w-80 pointer-events-auto">
+  <div id="hudStats" class="glass rounded-xl p-2 w-full sm:w-auto sm:min-w-80 pointer-events-auto collapsed">
     <div class="flex justify-between text-xs"><b>LV.<span id="level">1</span></b><b>🪙 <span id="mesos">0</span></b></div>
     <div class="grid grid-cols-2 gap-1 mt-1">
-      <div class="h-3 bg-slate-800 rounded overflow-hidden"><div id="hpbar" class="h-full bg-rose-500 w-full"></div></div>
-      <div class="h-3 bg-slate-800 rounded overflow-hidden"><div id="mpbar" class="h-full bg-sky-500 w-full"></div></div>
+      <div class="h-2.5 sm:h-3 bg-slate-800 rounded overflow-hidden"><div id="hpbar" class="h-full bg-rose-500 w-full"></div></div>
+      <div class="h-2.5 sm:h-3 bg-slate-800 rounded overflow-hidden"><div id="mpbar" class="h-full bg-sky-500 w-full"></div></div>
     </div>
-    <div class="h-2 bg-slate-800 rounded overflow-hidden mt-1"><div id="expbar" class="h-full bg-amber-400" style="width:0%"></div></div>
+    <div class="h-1.5 sm:h-2 bg-slate-800 rounded overflow-hidden mt-1"><div id="expbar" class="h-full bg-amber-400" style="width:0%"></div></div>
     <div class="flex justify-between text-[10px] mt-1 gap-1">
       <span id="hpText">150/150 HP</span><span id="mpText">80/80 MP</span><span id="expText">0/180 EXP</span>
     </div>
-    <div class="flex justify-between text-[10px] mt-1 text-emerald-200 border-t border-white/10 pt-1 gap-2">
+    <div class="pot-detail flex justify-between text-[10px] mt-1 text-emerald-200 border-t border-white/10 pt-1 gap-2 flex-wrap">
       <span id="hpPotText">❤️ ยา HP: 0</span>
       <span id="mpPotText">💙 ยา MP: 0</span>
       <span id="potTierText" class="text-amber-300">ไซส์ S</span>
@@ -75,24 +87,24 @@ button:disabled{opacity:.55;cursor:not-allowed}
   </div>
 </header>
 
-<div id="bossHud" class="hidden fixed z-20 top-24 left-1/2 -translate-x-1/2 w-[min(92vw,440px)] glass rounded-2xl px-3.5 py-2 border-amber-400/60 shadow-[0_0_24px_rgba(245,158,11,.35)] pointer-events-none">
+<div id="bossHud" class="hidden fixed z-20 top-24 left-1/2 -translate-x-1/2 w-[min(92vw,440px)] glass rounded-2xl px-3 py-1.5 border-amber-400/60 shadow-[0_0_24px_rgba(245,158,11,.35)] pointer-events-none">
   <div class="flex items-center justify-between text-xs font-extrabold">
-    <span id="bossHudName" class="text-amber-300">👑 เจ้าสไลม์ราชา</span>
-    <span id="bossHudHpText" class="text-rose-200 font-mono text-[11px]">0 / 0</span>
+    <span id="bossHudName" class="text-amber-300 truncate">👑 เจ้าสไลม์ราชา</span>
+    <span id="bossHudHpText" class="text-rose-200 font-mono text-[11px] shrink-0 ml-2">0 / 0</span>
   </div>
-  <div class="h-3 mt-1.5 rounded-full bg-slate-900 overflow-hidden border border-white/15">
+  <div class="h-2.5 mt-1 rounded-full bg-slate-900 overflow-hidden border border-white/15">
     <div id="bossHudBar" class="h-full bg-gradient-to-r from-rose-600 via-amber-500 to-yellow-300 transition-all duration-150" style="width:100%"></div>
   </div>
 </div>
 
-<div id="bossAlert" class="hidden fixed z-40 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(92vw,540px)] pointer-events-none flex-col items-center text-center px-6 py-5 rounded-3xl border-2 border-amber-300/90 bg-gradient-to-b from-rose-950/95 via-slate-950/95 to-amber-950/95 shadow-[0_0_65px_rgba(244,63,94,.55)]">
-  <div id="bossAlertTag" class="px-3.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold tracking-[0.22em] uppercase mb-1.5">
+<div id="bossAlert" class="hidden fixed z-30 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,520px)] pointer-events-none flex-col items-center text-center px-5 py-4 rounded-3xl border-2 border-amber-300/90 bg-gradient-to-b from-rose-950/90 via-slate-950/90 to-amber-950/90 shadow-[0_0_55px_rgba(244,63,94,.45)]">
+  <div id="bossAlertTag" class="px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold tracking-[0.22em] uppercase mb-1">
     BOSS ALERT
   </div>
-  <div id="bossAlertTitle" class="text-2xl sm:text-4xl font-extrabold text-amber-200 drop-shadow-[0_3px_12px_rgba(0,0,0,.9)]">
+  <div id="bossAlertTitle" class="text-xl sm:text-4xl font-extrabold text-amber-200 drop-shadow-[0_3px_12px_rgba(0,0,0,.9)]">
     👑 เจ้าสไลม์ราชา ปรากฏตัว!
   </div>
-  <div id="bossAlertSub" class="text-xs sm:text-sm text-rose-200 font-semibold mt-1">
+  <div id="bossAlertSub" class="text-[11px] sm:text-sm text-rose-200 font-semibold mt-0.5">
     ธาตุประจำตัว: 💧 น้ำ • ดรอปยาและ Meso มหาศาล
   </div>
 </div>
@@ -498,13 +510,21 @@ const canvas=$("game"),ctx=canvas.getContext("2d");
 const groundY=()=>Math.max(220,innerHeight-100);
 $("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name} (LV.${m.minLv}+)</option>`).join("");
 
+function syncBossHudOffset(){
+  const hud=$("hud"),bossHud=$("bossHud"),toastEl=$("toast");
+  if(!hud)return;
+  const bottom=Math.ceil(hud.getBoundingClientRect().bottom)+6;
+  if(bossHud)bossHud.style.top=bottom+"px";
+  if(toastEl)toastEl.style.top=(bottom+(bossHud&&!bossHud.classList.contains("hidden")?62:4))+"px";
+}
+
 function showBossAlert(mob){
   if(!mob||(mob.rank!=="boss"&&mob.rank!=="mini"))return;
   const isBoss=mob.rank==="boss",el=ELEMENTS[mob.elem]||ELEMENTS.fire,box=$("bossAlert");
   $("bossAlertTag").textContent=isBoss?"BOSS ALERT":"MINI BOSS";
-  $("bossAlertTag").className="px-3.5 py-0.5 rounded-full text-[11px] font-extrabold tracking-[0.22em] uppercase mb-1.5 "+(isBoss?"bg-amber-400 text-slate-950":"bg-pink-400 text-slate-950");
+  $("bossAlertTag").className="px-3 py-0.5 rounded-full text-[10px] font-extrabold tracking-[0.22em] uppercase mb-1 "+(isBoss?"bg-amber-400 text-slate-950":"bg-pink-400 text-slate-950");
   $("bossAlertTitle").textContent=(isBoss?"👑 ":"⚔️ ")+mob.name+" ปรากฏตัว!";
-  $("bossAlertTitle").className="text-2xl sm:text-4xl font-extrabold drop-shadow-[0_3px_12px_rgba(0,0,0,.9)] "+(isBoss?"text-amber-200":"text-pink-200");
+  $("bossAlertTitle").className="text-xl sm:text-4xl font-extrabold drop-shadow-[0_3px_12px_rgba(0,0,0,.9)] "+(isBoss?"text-amber-200":"text-pink-200");
   $("bossAlertSub").textContent=`ธาตุประจำตัว: ${el.icon} ${el.name} • ${isBoss?"ดรอปยาและ Meso มหาศาล":"โบนัส EXP และ Meso พิเศษ"}`;
   box.classList.remove("hidden","show");
   void box.offsetWidth;
@@ -560,12 +580,18 @@ function formatVipStatus(){
   return trialVipGranted?"สถานะ: หมดเวลา VIP ทดลอง 24 ชม. แล้ว":"สถานะ: ยังไม่เป็น VIP";
 }
 
-function applyHudCollapse(){const mobile=innerWidth<640;$("hudActions").classList.toggle("collapsed",mobile&&hudCollapsed);$("hudStats").classList.toggle("collapsed",mobile&&hudCollapsed);$("toggleHud").textContent=mobile&&hudCollapsed?"☰":"✕"}
+function applyHudCollapse(){
+  const mobile=innerWidth<640;
+  $("hudStats").classList.toggle("collapsed",mobile&&hudCollapsed);
+  $("toggleHud").classList.toggle("bg-amber-500/20",mobile&&!hudCollapsed);
+  $("toggleHud").classList.toggle("border-amber-400",mobile&&!hudCollapsed);
+  requestAnimationFrame(syncBossHudOffset);
+}
 function resize(){const prevGround=groundY();const dpr=Math.min(2,devicePixelRatio||1);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(state.grounded||state.y===0)state.y=groundY()-66;else state.y+=groundY()-prevGround;for(const d of drops){if(d.grounded)d.y=groundY()-14}applyHudCollapse()}
 addEventListener("resize",resize);state.y=groundY()-66;resize();
 $("toggleHud").onclick=()=>{hudCollapsed=!hudCollapsed;applyHudCollapse()};
 
-function toast(s){$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2500)}
+function toast(s){syncBossHudOffset();$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2500)}
 function addText(x,y,t,c="#fde047"){texts.push({x,y,t,c,life:0.95})}
 function spawnBurst(x,y,color="#fde047",count=8){for(let i=0;i<count;i++){const ang=(Math.PI*2*i)/count+(Math.random()-.5)*.5,spd=70+Math.random()*130;particles.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-60,r:2.5+Math.random()*2.5,color,life:.45+Math.random()*.25})}}
 function syncGodButton(){
@@ -610,6 +636,7 @@ function ui(force=false){
   }else{
     bossHud.classList.add("hidden");
   }
+  syncBossHudOffset();
   syncGodButton();
 }
 
@@ -968,7 +995,7 @@ function resetSlipForm(){slipHash="";$("slipFile").value="";$("slipRef").value="
 $("downloadQrBtn").onclick=async e=>{try{const res=await fetch("35041.jpeg",{cache:"no-store"});if(!res.ok)return;const blob=await res.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="promptpay-49-vip.jpeg";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);e.preventDefault()}catch(_){}};
 $("slipFile").onchange=async e=>{const file=e.target.files?.[0];slipHash="";const preview=$("slipPreview");if(!file){preview.classList.add("hidden");return}preview.src=URL.createObjectURL(file);preview.classList.remove("hidden");slipHash=await sha256File(file);$("slipStatus").textContent="แนบสลิปแล้ว พร้อมส่งตรวจสอบ"};
 
-function syncAdminButton(){const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL&&user?.emailVerified===true;const show=Boolean(admin||emailVerifiedAdmin);$("adminBtn").classList.toggle("hidden",!show);if(!show){godMode=false;exp100Mode=false;manualWarpMapId=""}}
+function syncAdminButton(){const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL&&user?.emailVerified===true;const show=Boolean(admin||emailVerifiedAdmin);$("adminBtn").classList.toggle("hidden",!show);if(!show){godMode=false;exp100Mode=false;manualWarpMapId=""}requestAnimationFrame(syncBossHudOffset)}
 
 async function save(){
   if(!user)return;
