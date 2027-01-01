@@ -371,6 +371,9 @@ const TRIAL_VIP_MS=24*60*60*1000;
 const EXP100_GIFT_MS=24*60*60*1000;
 const MAX_LEVEL=120;
 
+const MINI_RESPAWN_SEC=75;
+const BOSS_RESPAWN_SEC=180;
+
 const CLASSES={
   warrior:{id:"warrior",name:"นักดาบ",short:"ดาบ",icon:"⚔️",ultiName:"คลื่นดาบมังกร",ultiMult:3.8,rangeMult:1.25,mpCost:25,cd:4.8,hpBonus:35,mpBonus:0,atkBonus:4},
   archer:{id:"archer",name:"นักธนู",short:"ธนู",icon:"🏹",ultiName:"ฝนธนูพายุ",ultiMult:3.5,rangeMult:2.4,mpCost:25,cd:4.5,hpBonus:0,mpBonus:10,atkBonus:7},
@@ -501,7 +504,7 @@ if(/Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent))$("webviewHint").classL
 
 let user=null,admin=false,godMode=false,exp100Mode=false,exp100Until=0,vipUntil=0,trialVipGranted=false,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,authBusy=false;
 let currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0;
-let lastUiSig="",uiCdAccumulator=0,miniSpawnTimer=24,bossSpawnTimer=65,bossAlertTimer=null;
+let lastUiSig="",uiCdAccumulator=0,miniSpawnTimer=MINI_RESPAWN_SEC,bossSpawnTimer=BOSS_RESPAWN_SEC,bossAlertTimer=null;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0}};
 const keys={left:false,right:false,jump:false};
 let mobs=[],drops=[],particles=[],texts=[],cam=0,attackCd=0,skillCd=0,ultiCd=0,healCd=0,toastTimer=null;
@@ -525,11 +528,11 @@ function showBossAlert(mob){
   $("bossAlertTag").className="px-3 py-0.5 rounded-full text-[10px] font-extrabold tracking-[0.22em] uppercase mb-1 "+(isBoss?"bg-amber-400 text-slate-950":"bg-pink-400 text-slate-950");
   $("bossAlertTitle").textContent=(isBoss?"👑 ":"⚔️ ")+mob.name+" ปรากฏตัว!";
   $("bossAlertTitle").className="text-xl sm:text-4xl font-extrabold drop-shadow-[0_3px_12px_rgba(0,0,0,.9)] "+(isBoss?"text-amber-200":"text-pink-200");
-  $("bossAlertSub").textContent=`ธาตุประจำตัว: ${el.icon} ${el.name} • ${isBoss?"ดรอปยาและ Meso มหาศาล":"โบนัส EXP และ Meso พิเศษ"}`;
+  $("bossAlertSub").textContent=`ธาตุประจำตัว: ${el.icon} ${el.name} • ${isBoss?"บอสยักษ์! ดรอปยาและ Meso มหาศาล":"มินิบอส! โบนัส EXP และ Meso พิเศษ"}`;
   box.classList.remove("hidden","show");
   void box.offsetWidth;
   box.classList.add("show");
-  state.shake=Math.max(state.shake,isBoss?9:5);
+  state.shake=Math.max(state.shake,isBoss?11:6);
   clearTimeout(bossAlertTimer);
   bossAlertTimer=setTimeout(()=>box.classList.remove("show","hidden"),3100);
 }
@@ -648,13 +651,13 @@ function spawn(rank="normal"){
   const baseHp=Math.round((currentMap?.hpBase||60)+Math.random()*span*(currentMap?.hpStep||8.4));
 
   if(rank==="boss"){
-    const hp=Math.round(baseHp*7.5),w=96,h=84;
-    return{x:420+Math.random()*980,y:groundY()-h,w,h,hp,max:hp,atk:Math.max(3,Math.round((currentMap?.mobAtk||1)*2.4)),atkCd:0.8,exp:Math.round((currentMap?.exp||5)*6.5),meso:Math.round((currentMap?.meso||12)*6),elem:cfg.bossElem,type:cfg.bossType,tier:cfg.tier,rank:"boss",name:cfg.bossName,dir:Math.random()<.5?-1:1};
+    const hp=Math.round(baseHp*11),w=134,h=118;
+    return{x:460+Math.random()*920,y:groundY()-h,w,h,hp,max:hp,atk:Math.max(4,Math.round((currentMap?.mobAtk||1)*3.2)),atkCd:0.9,exp:Math.round((currentMap?.exp||5)*9.0),meso:Math.round((currentMap?.meso||12)*8.5),elem:cfg.bossElem,type:cfg.bossType,tier:cfg.tier,rank:"boss",name:cfg.bossName,dir:Math.random()<.5?-1:1};
   }
   if(rank==="mini"){
-    const hp=Math.round(baseHp*3.4),w=68,h=60;
+    const hp=Math.round(baseHp*4.8),w=90,h=80;
     const t=pool[Math.floor(Math.random()*pool.length)];
-    return{x:220+Math.random()*1220,y:groundY()-h,w,h,hp,max:hp,atk:Math.max(2,Math.round((currentMap?.mobAtk||1)*1.6)),atkCd:0.7,exp:Math.round((currentMap?.exp||5)*3.0),meso:Math.round((currentMap?.meso||12)*3),elem:cfg.miniElem,type:t,tier:cfg.tier,rank:"mini",name:cfg.miniName,dir:Math.random()<.5?-1:1};
+    return{x:260+Math.random()*1140,y:groundY()-h,w,h,hp,max:hp,atk:Math.max(2,Math.round((currentMap?.mobAtk||1)*1.9)),atkCd:0.8,exp:Math.round((currentMap?.exp||5)*4.0),meso:Math.round((currentMap?.meso||12)*3.8),elem:cfg.miniElem,type:t,tier:cfg.tier,rank:"mini",name:cfg.miniName,dir:Math.random()<.5?-1:1};
   }
   const t=pool[Math.floor(Math.random()*pool.length)],elem=elemPool[Math.floor(Math.random()*elemPool.length)];
   const tier=MOB_TIER_MAP[t]||currentMap?.tier||"s",expMult=MOB_EXP_MULT[t]||1;
@@ -663,7 +666,7 @@ function spawn(rank="normal"){
 function init(){
   const boss=spawn("boss"),mini=spawn("mini");
   mobs=[...Array.from({length:22},()=>spawn("normal")),mini,boss];
-  miniSpawnTimer=24;bossSpawnTimer=65;
+  miniSpawnTimer=MINI_RESPAWN_SEC;bossSpawnTimer=BOSS_RESPAWN_SEC;
   if(user)showBossAlert(boss);
 }
 
@@ -742,18 +745,28 @@ function drawDrops(){
 function drawParticles(){for(const p of particles){ctx.save();ctx.globalAlpha=Math.max(0,p.life/.7);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x-cam,p.y,p.r,0,7);ctx.fill();ctx.restore()}}
 
 function drawMonster(m){
-  const isBoss=m.rank==="boss",isMini=m.rank==="mini",scale=isBoss?2.05:isMini?1.45:1;
-  const x=m.x-cam,y=m.y,b=Math.sin(performance.now()/180+m.x)*3,cx=x+m.w/2;
+  const isBoss=m.rank==="boss",isMini=m.rank==="mini",scale=isBoss?2.85:isMini?1.95:1;
+  const now=performance.now(),x=m.x-cam,y=m.y,b=Math.sin(now/180+m.x)*(isBoss?6:isMini?4.5:3),cx=x+m.w/2;
   ctx.save();
   if(isBoss||isMini){
-    ctx.strokeStyle=isBoss?"rgba(251,191,36,0.85)":"rgba(244,114,182,0.75)";
-    ctx.lineWidth=isBoss?3:2;
-    ctx.beginPath();ctx.ellipse(cx,y+m.h/2,m.w*0.62,m.h*0.58,0,0,Math.PI*2);ctx.stroke();
+    const auraR=isBoss?118:76,glow=ctx.createRadialGradient(cx,y+m.h*0.55,10,cx,y+m.h*0.55,auraR);
+    glow.addColorStop(0,isBoss?"rgba(251,191,36,0.34)":"rgba(244,114,182,0.28)");
+    glow.addColorStop(1,"rgba(15,23,42,0)");
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,y+m.h*0.55,auraR,0,Math.PI*2);ctx.fill();
+
+    ctx.save();
+    ctx.translate(cx,y+m.h*0.55);
+    ctx.rotate(now/(isBoss?650:900)*(isBoss?1:-1));
+    ctx.strokeStyle=isBoss?"rgba(251,191,36,0.95)":"rgba(244,114,182,0.88)";
+    ctx.lineWidth=isBoss?4:2.5;
+    ctx.setLineDash(isBoss?[18,10]:[10,8]);
+    ctx.beginPath();ctx.ellipse(0,0,m.w*0.64,m.h*0.58,0,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
   }
   ctx.translate(cx,y+m.h);ctx.scale(scale,scale);ctx.translate(-23,-42);
-  ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(23,44,22,5,0,0,7);ctx.fill();
+  ctx.fillStyle="#0006";ctx.beginPath();ctx.ellipse(23,44,24,6,0,0,7);ctx.fill();
   const palette={slime:"#53dc85",emerald:"#10b981",mushroom:"#f97316",scorpion:"#c47a25",yeti:"#e2e8f0",bat:"#4c1d95",ghost:"#cbd5e1",knight:"#475569",dragon:"#dc2626"};
-  const c=palette[m.type]||"#60a5fa";
+  const c=isBoss?"#ef4444":isMini?"#a855f7":(palette[m.type]||"#60a5fa");
   if(m.type==="slime"||m.type==="emerald"){
     ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(23,24+b,23,17,0,Math.PI,Math.PI*2);ctx.lineTo(45,28+b);ctx.quadraticCurveTo(23,51+b,1,28+b);ctx.fill();
     rounded(11,22+b,5,7,3,"#102033");rounded(30,22+b,5,7,3,"#102033");
@@ -771,16 +784,22 @@ function drawMonster(m){
     if(m.type==="dragon"){ctx.fillStyle="#991b1b";ctx.beginPath();ctx.moveTo(11,12);ctx.lineTo(-2,-4);ctx.lineTo(20,5);ctx.moveTo(35,12);ctx.lineTo(48,-4);ctx.lineTo(26,5);ctx.fill()}
     rounded(14,22+b,5,6,2,"#fee2e2");rounded(28,22+b,5,6,2,"#fee2e2");
   }
+  if(isBoss||isMini){
+    ctx.fillStyle=isBoss?"#fbbf24":"#f472b6";
+    ctx.beginPath();
+    ctx.moveTo(13,4+b);ctx.lineTo(16,-5+b);ctx.lineTo(23,1+b);ctx.lineTo(30,-5+b);ctx.lineTo(33,4+b);
+    ctx.closePath();ctx.fill();
+  }
   ctx.restore();
 
-  const barW=isBoss?110:isMini?74:m.w;
-  ctx.fillStyle="#111827";ctx.fillRect(cx-barW/2,y-12,barW,isBoss?7:5);
+  const barW=isBoss?148:isMini?96:m.w;
+  ctx.fillStyle="#111827";ctx.fillRect(cx-barW/2,y-15,barW,isBoss?9:isMini?7:5);
   ctx.fillStyle=isBoss?"#fbbf24":isMini?"#f472b6":"#ef4444";
-  ctx.fillRect(cx-barW/2,y-12,barW*Math.max(0,m.hp/m.max),isBoss?7:5);
-  const label=isBoss?`👑 ${m.name}`:isMini?`⚔️ ${m.name}`:`${ELEMENTS[m.elem]?.icon||""} ${(POTION_TIERS[m.tier]||POTION_TIERS.s).label}`;
-  ctx.font=isBoss||isMini?"bold 11px Kanit":"10px Kanit";ctx.textAlign="center";
+  ctx.fillRect(cx-barW/2,y-15,barW*Math.max(0,m.hp/m.max),isBoss?9:isMini?7:5);
+  const label=isBoss?`👑 BOSS ${m.name}`:isMini?`⚔️ MINI ${m.name}`:`${ELEMENTS[m.elem]?.icon||""} ${(POTION_TIERS[m.tier]||POTION_TIERS.s).label}`;
+  ctx.font=isBoss?"800 13px Kanit":isMini?"700 12px Kanit":"10px Kanit";ctx.textAlign="center";
   ctx.fillStyle=isBoss?"#fde047":isMini?"#f9a8d4":"#fff";
-  ctx.fillText(label,cx,y-17);
+  ctx.fillText(label,cx,y-22);
 }
 
 function drawCharacter(px,py){
@@ -836,13 +855,13 @@ function collectDrops(range=160,forceMagnet=false){let pulled=0;for(const d of d
 
 function spawnMobDrops(m){
   const isBoss=m.rank==="boss",isMini=m.rank==="mini";
-  const count=isBoss?5:isMini?3:m.meso>=50?2:1;
-  for(let i=0;i<count;i++)drops.push({kind:"meso",x:m.x+m.w/2+(Math.random()-.5)*44,y:m.y+12,vx:(Math.random()-.5)*210,vy:-280-Math.random()*120,groundY:groundY()-14,grounded:false,magnet:false,val:Math.max(1,Math.round(m.meso/count)),phase:Math.random()*6.28,ttl:26});
+  const count=isBoss?6:isMini?3:m.meso>=50?2:1;
+  for(let i=0;i<count;i++)drops.push({kind:"meso",x:m.x+m.w/2+(Math.random()-.5)*52,y:m.y+12,vx:(Math.random()-.5)*220,vy:-290-Math.random()*120,groundY:groundY()-14,grounded:false,magnet:false,val:Math.max(1,Math.round(m.meso/count)),phase:Math.random()*6.28,ttl:28});
   const tier=getMobPotionTier(m,currentMap),tierInfo=POTION_TIERS[tier]||POTION_TIERS.s,roll=Math.random();
-  const potChance=isBoss?0.95:isMini?0.7:0.42;
+  const potChance=isBoss?1:isMini?0.75:0.42;
   if(roll<potChance){
     const kind=Math.random()<0.6?"hp_potion":"mp_potion";
-    drops.push({kind,tier,x:m.x+m.w/2+(Math.random()-.5)*38,y:m.y+8,vx:(Math.random()-.5)*180,vy:-300-Math.random()*90,groundY:groundY()-14,grounded:false,magnet:false,val:isBoss?2:1,phase:Math.random()*6.28,ttl:32});
+    drops.push({kind,tier,x:m.x+m.w/2+(Math.random()-.5)*44,y:m.y+8,vx:(Math.random()-.5)*180,vy:-300-Math.random()*90,groundY:groundY()-14,grounded:false,magnet:false,val:isBoss?3:isMini?2:1,phase:Math.random()*6.28,ttl:34});
     addText(m.x+m.w/2,m.y-30,`ดรอป ${kind==="hp_potion"?"❤️ HP":"💙 MP"} ${tierInfo.label}`,"#fde047");
   }
 }
@@ -863,10 +882,10 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
         const gainExp=Math.max(1,Math.round(m.exp*lvGapBonus*expMult));
         if(state.level<MAX_LEVEL)state.exp+=gainExp;
         addText(m.x+m.w/2,m.y-34,`+${gainExp} EXP${is100?" x100":hasVip()?" x2":""}`,is100?"#34d399":"#fde047");
-        if(m.rank==="boss")toast(`👑 ปราบ ${m.name} สำเร็จ! +${gainExp} EXP`);
-        else if(m.rank==="mini")toast(`⚔️ ปราบ ${m.name} สำเร็จ!`);
+        if(m.rank==="boss"){bossSpawnTimer=BOSS_RESPAWN_SEC;toast(`👑 ปราบ ${m.name} สำเร็จ! บอสจะเกิดใหม่ใน ${BOSS_RESPAWN_SEC}s`)}
+        else if(m.rank==="mini"){miniSpawnTimer=MINI_RESPAWN_SEC;toast(`⚔️ ปราบ ${m.name} สำเร็จ! มินิบอสจะเกิดใหม่ใน ${MINI_RESPAWN_SEC}s`)}
         spawnMobDrops(canGod()?{...m,meso:m.meso*5}:m);
-        spawnBurst(m.x+m.w/2,m.y+m.h/2,m.rank==="boss"?"#fbbf24":"#fde047",m.rank==="boss"?18:7);
+        spawnBurst(m.x+m.w/2,m.y+m.h/2,m.rank==="boss"?"#fbbf24":"#fde047",m.rank==="boss"?24:m.rank==="mini"?14:7);
         while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){state.exp-=state.maxExp;state.level++;state.maxExp=Math.round(state.maxExp*1.11+state.level*24);state.maxHp+=55;state.hp=state.maxHp;state.maxMp+=12;state.mp=state.maxMp;state.atk+=18;leveledUp=true;toast("LEVEL UP! Lv."+state.level)}
         if(state.level>=MAX_LEVEL){state.level=MAX_LEVEL;state.exp=state.maxExp}
       }
@@ -914,18 +933,18 @@ function update(dt){
 
   const miniCount=mobs.filter(m=>m.rank==="mini").length;
   const bossCount=mobs.filter(m=>m.rank==="boss").length;
-  if(miniCount<2){miniSpawnTimer-=dt;if(miniSpawnTimer<=0){const mb=spawn("mini");mobs.push(mb);miniSpawnTimer=24;showBossAlert(mb)}}
-  if(bossCount<1){bossSpawnTimer-=dt;if(bossSpawnTimer<=0){const b=spawn("boss");mobs.push(b);bossSpawnTimer=65;showBossAlert(b)}}
+  if(miniCount<1){miniSpawnTimer-=dt;if(miniSpawnTimer<=0){const mb=spawn("mini");mobs.push(mb);miniSpawnTimer=MINI_RESPAWN_SEC;showBossAlert(mb)}}
+  if(bossCount<1){bossSpawnTimer-=dt;if(bossSpawnTimer<=0){const b=spawn("boss");mobs.push(b);bossSpawnTimer=BOSS_RESPAWN_SEC;showBossAlert(b)}}
 
   for(const m of mobs){
     m.y=groundY()-m.h;m.atkCd=Math.max(0,(m.atkCd||0)-dt);
-    m.x+=m.dir*(m.rank==="boss"?24:35)*dt;if(m.x<20||m.x>1550)m.dir*=-1;
-    const reachX=m.rank==="boss"?84:m.rank==="mini"?68:54;
-    if(!canGod()&&Math.abs((m.x+m.w/2)-(state.x+20))<reachX&&Math.abs(m.y-state.y)<64&&m.atkCd<=0){
-      m.atkCd=m.rank==="boss"?1.4:1.25;m.dir=state.x>=m.x?1:-1;
+    m.x+=m.dir*(m.rank==="boss"?20:m.rank==="mini"?28:35)*dt;if(m.x<20||m.x>1550)m.dir*=-1;
+    const reachX=m.rank==="boss"?112:m.rank==="mini"?82:54;
+    if(!canGod()&&Math.abs((m.x+m.w/2)-(state.x+20))<reachX&&Math.abs(m.y-state.y)<76&&m.atkCd<=0){
+      m.atkCd=m.rank==="boss"?1.5:1.25;m.dir=state.x>=m.x?1:-1;
       const mobMult=getElemMultiplier(m.elem,playerElem);
       const rawDmg=Math.max(2,Math.round(m.atk*(1+(currentMap?.minLv||1)*0.08)*mobMult));
-      state.hp=Math.max(1,state.hp-rawDmg);state.shake=Math.max(state.shake,m.rank==="boss"?6:3.5);
+      state.hp=Math.max(1,state.hp-rawDmg);state.shake=Math.max(state.shake,m.rank==="boss"?7:m.rank==="mini"?4.5:3.5);
       spawnBurst(state.x+20,state.y+30,"#fb7185",5);addText(state.x+20,state.y-26,`-${rawDmg}`,"#fb7185");
     }
   }
