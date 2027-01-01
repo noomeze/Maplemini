@@ -32,6 +32,7 @@ button{touch-action:manipulation}
 
   <div id="hudActions" class="glass rounded-xl p-2 flex gap-1 pointer-events-auto flex-wrap justify-end">
     <button type="button" class="bg-emerald-700 rounded-lg px-2 py-1 text-xs" id="autoBtn">🤖 Auto: OFF</button>
+    <button type="button" class="bg-cyan-500 text-slate-950 rounded-lg px-2 py-1 text-xs font-bold" id="shareBtn">🔗 แชร์</button>
     <button type="button" class="bg-amber-500 text-slate-950 rounded-lg px-2 py-1 text-xs font-bold" id="vipBtn">💎 VIP</button>
     <button type="button" class="bg-purple-700 rounded-lg px-2 py-1 text-xs hidden" id="adminBtn">แอดมิน</button>
     <button type="button" class="bg-rose-800 rounded-lg px-2 py-1 text-xs" id="logoutBtn">ออก</button>
@@ -111,6 +112,66 @@ button{touch-action:manipulation}
   </div>
 </div>
 
+<div id="shareModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="glass rounded-3xl p-5 max-w-md w-full space-y-3.5 max-h-[92vh] overflow-y-auto shadow-[0_20px_60px_rgba(0,0,0,.65)] border-amber-300/30">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="text-[11px] uppercase tracking-wider text-amber-300/90 font-bold">Invite Squad</div>
+        <h2 class="text-xl font-extrabold bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300 bg-clip-text text-transparent">
+          ชวนเพื่อนลุย MapleStory Mini
+        </h2>
+      </div>
+      <button type="button" id="closeShareX" class="w-8 h-8 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-sm font-bold">✕</button>
+    </div>
+
+    <div class="relative rounded-2xl overflow-hidden border border-white/15 bg-slate-950">
+      <img id="shareSnapshot" alt="พรีวิวหน้าจอเกม" class="w-full h-40 object-cover opacity-90">
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent"></div>
+      <div class="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
+        <div>
+          <div id="shareMapLabel" class="text-xs font-bold text-cyan-300">ทุ่งหญ้าเฮเนซิส 1</div>
+          <div class="text-base font-extrabold text-white leading-tight">MapleStory Mini</div>
+          <div class="text-[11px] text-amber-200/90">Auto Farm • EXP x2 • เล่นฟรีบนเบราว์เซอร์</div>
+        </div>
+        <span id="shareBadge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950 shrink-0">LV.1</span>
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-300 font-semibold">ข้อความชวนเพื่อน</span>
+        <button type="button" id="regenCaptionBtn" class="text-cyan-300 hover:text-cyan-200 font-bold">↻ สุ่มคำชวน</button>
+      </div>
+      <textarea id="shareCaption" rows="2" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 p-2.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400"></textarea>
+    </div>
+
+    <div class="flex gap-1.5">
+      <input id="shareUrlInput" readonly class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-cyan-200 font-mono">
+      <button type="button" id="copyShareBtn" class="px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shrink-0">
+        คัดลอก
+      </button>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+      <button type="button" id="nativeShareBtn" class="py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950">
+        📤 แชร์เลย
+      </button>
+      <a id="lineShareLink" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-[#06C755] text-white text-center">
+        LINE
+      </a>
+      <a id="fbShareLink" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-[#1877F2] text-white text-center">
+        Facebook
+      </a>
+    </div>
+
+    <button type="button" id="downloadCardBtn" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-300/30 text-amber-200 font-bold text-xs">
+      🖼️ บันทึกรูปการ์ดชวนเพื่อน (.PNG)
+    </button>
+
+    <p id="shareStatus" class="text-xs text-cyan-300 text-center min-h-[1rem]"></p>
+  </div>
+</div>
+
 <div id="adminModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-3">
   <div class="glass rounded-2xl p-4 w-full max-w-md space-y-2 max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between"><b class="text-purple-300">แผงแอดมิน</b><button type="button" id="closeAdmin">✕</button></div>
@@ -160,6 +221,12 @@ const MAPS=[
   {id:"perion",name:"ที่ราบสูงเพเรียน",sky1:"#b45309",sky2:"#fde68a",hill:"#d97706",ground:"#78350f",grass:"#f59e0b",leaf:"#92400e",mobs:["scorpion","knight","mushroom"]},
   {id:"elnath",name:"ภูเขาหิมะเอลนาธ",sky1:"#0f172a",sky2:"#bae6fd",hill:"#e2e8f0",ground:"#cbd5e1",grass:"#f8fafc",leaf:"#94a3b8",mobs:["yeti","ghost","knight"]},
   {id:"leafre",name:"รังมังกรลีฟรี",sky1:"#450a0a",sky2:"#fca5a5",hill:"#7f1d1d",ground:"#451a03",grass:"#dc2626",leaf:"#991b1b",mobs:["dragon","knight","scorpion"]}
+];
+
+const SHARE_CAPTIONS=[
+  (m,lv)=>`ตอนนี้อยู่ ${m.name} (LV.${lv}) มาเข้าตี้ตีมอนด้วยกันดิ! เล่นบนเว็บได้เลยไม่ต้องโหลด`,
+  (m,lv)=>`ใครว่างมาลุย ${m.name} หน่อย LV.${lv} กำลังฟาร์มเพลิน ลิงก์เข้าเล่นด้านล่าง`,
+  (m,lv)=>`MapleStory Mini เวอร์ชันเว็บเปิดแล้วนะ ตอนนี้ LV.${lv} ที่ ${m.name} ลองเข้ามาเทสกัน`
 ];
 
 const app=initializeApp(firebaseConfig);
@@ -243,6 +310,9 @@ function applyMap(mapId,silent=false){
   init();
   if(!silent)toast("วาปไปยัง "+m.name);
 }
+
+const initMapParam=new URLSearchParams(location.search).get("map");
+if(initMapParam)applyMap(initMapParam,true);
 
 function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 
@@ -510,6 +580,75 @@ let last=performance.now();
 function loop(t){const dt=Math.min(.04,(t-last)/1000);last=t;if(user)update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
+function getShareUrl(){
+  const u=new URL(location.href);
+  u.searchParams.set("map",currentMap.id);
+  return u.toString();
+}
+function updateShareLinks(){
+  const url=getShareUrl();
+  const text=$("shareCaption").value.trim();
+  $("shareUrlInput").value=url;
+  $("lineShareLink").href=`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}`;
+  $("fbShareLink").href=`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`;
+}
+function buildShareCardCanvas(){
+  const c=document.createElement("canvas");
+  c.width=1080;c.height=600;
+  const g=c.getContext("2d");
+  const bg=g.createLinearGradient(0,0,c.width,c.height);
+  bg.addColorStop(0,currentMap.sky1);bg.addColorStop(0.55,"#0f172a");bg.addColorStop(1,"#020617");
+  g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
+  try{g.globalAlpha=0.42;g.drawImage(canvas,0,0,c.width,c.height);g.globalAlpha=1}catch(_){}
+  g.strokeStyle="rgba(251,191,36,0.7)";g.lineWidth=6;g.strokeRect(26,26,c.width-52,c.height-52);
+  g.fillStyle="#fde047";g.font="800 58px Kanit,sans-serif";g.fillText("MapleStory Mini",68,130);
+  g.fillStyle="#67e8f9";g.font="700 32px Kanit,sans-serif";g.fillText(`${currentMap.name}  •  LV.${state.level}  •  🪙 ${state.mesos.toLocaleString()}`,68,195);
+  g.fillStyle="#f8fafc";g.font="600 28px Kanit,sans-serif";
+  const msg=$("shareCaption").value.trim();
+  g.fillText(msg.slice(0,56),68,340);
+  if(msg.length>56)g.fillText(msg.slice(56,112),68,382);
+  g.fillStyle="#fbbf24";g.font="700 24px Kanit,sans-serif";g.fillText("เข้าเล่นฟรีบนเบราว์เซอร์ → "+location.host,68,515);
+  return c;
+}
+
+$("shareBtn").onclick=()=>{
+  $("shareStatus").textContent="";
+  $("shareMapLabel").textContent=currentMap.name;
+  $("shareBadge").textContent=(canGod()?"⚡ GOD ":hasVip()?"💎 VIP ":"")+`LV.${state.level}`;
+  $("shareCaption").value=SHARE_CAPTIONS[Math.floor(Math.random()*SHARE_CAPTIONS.length)](currentMap,state.level);
+  try{$("shareSnapshot").src=canvas.toDataURL("image/jpeg",0.72);$("shareSnapshot").classList.remove("hidden")}catch(_){$("shareSnapshot").classList.add("hidden")}
+  updateShareLinks();
+  $("shareModal").classList.remove("hidden");
+};
+const closeShareModal=()=>$("shareModal").classList.add("hidden");
+$("closeShareX").onclick=closeShareModal;
+$("shareCaption").oninput=updateShareLinks;
+$("regenCaptionBtn").onclick=()=>{
+  $("shareCaption").value=SHARE_CAPTIONS[Math.floor(Math.random()*SHARE_CAPTIONS.length)](currentMap,state.level);
+  updateShareLinks();
+};
+$("copyShareBtn").onclick=async()=>{
+  const payload=`${$("shareCaption").value.trim()}\n${getShareUrl()}`;
+  try{await navigator.clipboard.writeText(payload);$("shareStatus").textContent="คัดลอกข้อความและลิงก์แล้ว"}
+  catch(_){$("shareUrlInput").select();document.execCommand("copy");$("shareStatus").textContent="คัดลอกลิงก์แล้ว"}
+};
+$("nativeShareBtn").onclick=async()=>{
+  const url=getShareUrl(),text=$("shareCaption").value.trim();
+  if(navigator.share){
+    try{await navigator.share({title:"MapleStory Mini",text,url});$("shareStatus").textContent="เปิดเมนูแชร์เรียบร้อย";return}
+    catch(e){if(e?.name==="AbortError")return}
+  }
+  $("copyShareBtn").click();
+};
+$("downloadCardBtn").onclick=()=>{
+  const card=buildShareCardCanvas();
+  const a=document.createElement("a");
+  a.href=card.toDataURL("image/png");
+  a.download=`maplestory-mini-${currentMap.id}.png`;
+  document.body.appendChild(a);a.click();a.remove();
+  $("shareStatus").textContent="บันทึกรูปการ์ดชวนเพื่อนแล้ว";
+};
+
 async function sha256File(file){
   const buf=await file.arrayBuffer();
   const digest=await crypto.subtle.digest("SHA-256",buf);
@@ -580,7 +719,7 @@ async function load(){
     for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
     vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode);
   }
-  if(d.mapId)applyMap(d.mapId,true);
+  if(!initMapParam && d.mapId)applyMap(d.mapId,true);
   syncAdminButton();
   $("account").textContent=(admin?"👑 ":"")+((user.email||user.uid));
   ui();
