@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MapleStory Mini — Cloud VIP Edition</title>
   <style>
     :root {
@@ -16,26 +16,27 @@
       --danger: #ef4444;
       --border: #334155;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      padding: 12px;
+      overscroll-behavior: none;
     }
-    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 14px; }
+    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 12px; }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px;
     }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .btns { display: flex; flex-wrap: wrap; gap: 8px; }
     button, input, select {
       border-radius: 10px;
       border: 1px solid var(--border);
-      padding: 10px 12px;
+      padding: 9px 12px;
       font-size: 14px;
     }
     input, select { background: var(--panel-2); color: var(--text); }
@@ -45,7 +46,9 @@
       font-weight: 600;
       cursor: pointer;
     }
+    button:active { transform: scale(0.96); }
     button.gold { background: var(--accent); color: #111827; }
+    button.green { background: var(--ok); color: #052e16; }
     button.ghost { background: transparent; color: var(--text); }
     button.danger { background: var(--danger); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -57,38 +60,54 @@
     .vip-on { color: #fde047; border-color: #eab308; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
     canvas {
-      width: 100%; height: 240px; display: block;
-      background: linear-gradient(180deg, #0ea5e9 0%, #1d4ed8 65%, #14532d 65%, #166534 100%);
-      border-radius: 12px; border: 1px solid var(--border);
+      width: 100%; height: auto; aspect-ratio: 16 / 9; display: block;
+      border-radius: 12px; border: 2px solid var(--border);
+      touch-action: none;
     }
+    .controls {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; gap: 10px; user-select: none;
+    }
+    .dpad { display: flex; gap: 8px; }
+    .ctrl-btn {
+      width: 56px; height: 52px; border-radius: 12px;
+      font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      background: #334155; color: #fff; border: 1px solid #475569;
+    }
+    .ctrl-btn.atk { width: 76px; background: #ef4444; border-color: #fca5a5; font-size: 15px; }
+    .ctrl-btn.skill { width: 68px; background: #8b5cf6; border-color: #c4b5fd; font-size: 14px; }
+    .ctrl-btn.jmp { width: 60px; background: #0ea5e9; border-color: #7dd3fc; font-size: 14px; }
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
     .muted { color: var(--muted); font-size: 13px; }
+    .bar-wrap { background: #0b1220; border-radius: 999px; height: 10px; overflow: hidden; border: 1px solid var(--border); margin-top: 4px; }
+    .bar-fill { height: 100%; transition: width 0.15s; }
     .log {
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px; max-height: 150px; overflow: auto; font-size: 12px;
+      padding: 10px; max-height: 120px; overflow: auto; font-size: 12px;
     }
     .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <!-- Auth / Header -->
     <div class="card">
       <div class="row">
         <div>
-          <h2 style="margin:0 0 4px;">MapleStory Mini</h2>
-          <div class="muted">ซิงก์ข้อมูลผ่าน Firestore • VIP 49 บาท/เดือน (EXP x2 + Auto-farm)</div>
+          <h2 style="margin:0 0 2px;">🍁 MapleStory Mini</h2>
+          <div class="muted">ซิงก์ข้อมูล Firestore • บังคับเองได้ • VIP Auto-farm + EXP x2</div>
         </div>
         <span id="vipBadge" class="badge">FREE</span>
       </div>
 
-      <div id="authBox" style="margin-top:14px;" class="grid2">
+      <div id="authBox" style="margin-top:12px;" class="grid2">
         <div class="btns">
           <button id="btnGoogle" class="gold">เข้าสู่ระบบด้วย Google</button>
           <button id="btnLogout" class="ghost hidden">ออกจากระบบ</button>
         </div>
         <div class="btns">
-          <input id="emailInput" type="email" placeholder="อีเมล" />
-          <input id="passInput" type="password" placeholder="รหัสผ่าน (6+ ตัว)" />
+          <input id="emailInput" type="email" placeholder="อีเมล" style="flex:1;min-width:140px;" />
+          <input id="passInput" type="password" placeholder="รหัสผ่าน (6+ ตัว)" style="flex:1;min-width:120px;" />
           <button id="btnEmailLogin">เข้าสู่ระบบ</button>
           <button id="btnEmailReg" class="ghost">สมัคร</button>
         </div>
@@ -98,39 +117,74 @@
         ผู้เล่น: <strong id="userEmail">-</strong> |
         UID: <span id="userUid" class="mono">-</span> |
         VIP ถึง: <span id="vipExpiry">-</span> |
-        สถานะเซฟ: <span id="saveStatus">รอเข้าสู่ระบบ</span>
+        เซฟ: <span id="saveStatus">พร้อม</span>
       </div>
     </div>
 
+    <!-- Game Screen -->
     <div class="card">
-      <canvas id="gameCanvas" width="880" height="240"></canvas>
-      <div class="row" style="margin-top:12px;">
-        <div class="btns">
-          <button id="btnAttack" disabled>โจมตีมอนสเตอร์</button>
-          <button id="btnAuto" class="gold" disabled>Auto-farm: ปิด</button>
-          <button id="btnSaveNow" class="ghost" disabled>เซฟขึ้นคลาวด์</button>
+      <div class="row" style="margin-bottom:8px;">
+        <div class="btns" id="mapBtns">
+          <button data-map="0" class="green">1. Henesys</button>
+          <button data-map="1" class="ghost">2. ป่าเห็ด</button>
+          <button data-map="2" class="ghost">3. ถ้ำหมูป่า</button>
         </div>
-        <div class="mono">
-          LV.<span id="stLv">1</span> | EXP <span id="stExp">0</span>/<span id="stNeed">100</span> | Mesos <span id="stMesos">0</span>
+        <div class="btns">
+          <button id="btnAuto" class="gold" disabled>Auto-farm: ปิด</button>
+          <button id="btnSaveNow" class="ghost" disabled>เซฟ</button>
+        </div>
+      </div>
+
+      <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+      <!-- Mobile Controls -->
+      <div class="controls">
+        <div class="dpad">
+          <button class="ctrl-btn" id="cLeft">◀</button>
+          <button class="ctrl-btn" id="cRight">▶</button>
+        </div>
+        <div class="dpad">
+          <button class="ctrl-btn skill" id="cSkill">สกิล</button>
+          <button class="ctrl-btn atk" id="cAtk">ฟัน</button>
+          <button class="ctrl-btn jmp" id="cJump">โดด</button>
+        </div>
+      </div>
+
+      <!-- HUD & Shop -->
+      <div class="grid2" style="margin-top:12px;">
+        <div style="background:var(--panel-2);padding:10px;border-radius:10px;border:1px solid var(--border);">
+          <div class="row">
+            <strong>LV.<span id="stLv">1</span></strong>
+            <span class="mono">Mesos: <strong id="stMesos" style="color:#fde047;">0</strong></span>
+          </div>
+          <div class="muted" style="margin-top:4px;">HP <span id="stHp">100</span>/<span id="stMaxHp">100</span> | MP <span id="stMp">50</span>/<span id="stMaxMp">50</span></div>
+          <div class="bar-wrap"><div id="hpBar" class="bar-fill" style="background:#ef4444;width:100%;"></div></div>
+          <div class="muted" style="margin-top:6px;">EXP <span id="stExp">0</span>/<span id="stNeed">100</span> | ATK: <span id="stAtk">18</span></div>
+          <div class="bar-wrap"><div id="expBar" class="bar-fill" style="background:#f59e0b;width:0%;"></div></div>
+        </div>
+        <div style="background:var(--panel-2);padding:10px;border-radius:10px;border:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <button id="btnBuyHp" class="danger" style="font-size:12px;padding:7px 10px;">ยาแดง +HP (30)</button>
+          <button id="btnBuyMp" style="font-size:12px;padding:7px 10px;">ยาน้ำเงิน +MP (25)</button>
+          <button id="btnUpAtk" class="gold" style="font-size:12px;padding:7px 10px;">อัปดาบ +8 ATK (<span id="atkCost">100</span>)</button>
         </div>
       </div>
     </div>
 
+    <!-- VIP & Admin -->
     <div class="grid2">
       <div class="card">
-        <h3 style="margin:0 0 8px;">สมัคร VIP 49 บาท / 30 วัน</h3>
-        <p class="muted" style="margin:0 0 10px;">
-          โอน 49 บาทเข้าบัญชีพร้อมเพย์/QR ของคุณ แล้วส่ง <strong>UID</strong> พร้อมสลิปให้แอดมินตรวจสอบ (วางไฟล์รูป QR ชื่อ <code>35041.jpg</code> ไว้ข้าง <code>index.html</code> ได้เลย)
+        <h3 style="margin:0 0 6px;">สมัคร VIP 49 บาท / 30 วัน</h3>
+        <p class="muted" style="margin:0 0 8px;">
+          โอน 49 บาทแล้วส่ง <strong>UID</strong> พร้อมสลิปให้แอดมินเปิดสิทธิ์ <strong>EXP x2 + Auto-farm</strong>
         </p>
-        <img src="35041.jpg" alt="QR รับโอน VIP 49 บาท" style="max-width:180px;border-radius:10px;border:1px solid var(--border);display:block;margin-bottom:8px;" onerror="this.style.display='none'" />
-        <div class="muted">สิทธิ์ VIP: EXP x2 และเปิดใช้งาน Auto-farm อัตโนมัติ (ตรวจสอบวันหมดอายุจาก Firestore เท่านั้น)</div>
+        <img src="35041.jpg" alt="QR รับโอน VIP 49 บาท" style="max-width:160px;border-radius:10px;border:1px solid var(--border);display:block;" onerror="this.style.display='none'" />
       </div>
 
       <div id="adminPanel" class="card hidden">
         <h3 style="margin:0 0 8px;">แผงแอดมิน (noom.eze@gmail.com)</h3>
         <div class="grid2" style="margin-bottom:8px;">
-          <input id="targetUid" placeholder="UID ผู้เล่นที่โอนแล้ว" />
-          <input id="slipRef" placeholder="เลขที่อ้างอิงสลิป (กันใช้ซ้ำ)" />
+          <input id="targetUid" placeholder="UID ผู้เล่น" />
+          <input id="slipRef" placeholder="เลขที่สลิป (กันซ้ำ)" />
         </div>
         <div class="btns">
           <select id="vipDays">
@@ -152,20 +206,11 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+      signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc,
-      serverTimestamp
+      getFirestore, doc, getDoc, setDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -183,20 +228,24 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const googleProvider = new GoogleAuthProvider();
+    getRedirectResult(auth).catch(() => {});
+
+    const MAPS = [
+      { name: "Henesys", sky1: "#38bdf8", sky2: "#0284c7", ground: "#16a34a", dirt: "#78350f", mob: "slime", mobHp: 45, exp: 28, meso: 20, color: "#4ade80" },
+      { name: "ป่าเห็ด", sky1: "#4ade80", sky2: "#15803d", ground: "#14532d", dirt: "#451a03", mob: "shroom", mobHp: 110, exp: 65, meso: 48, color: "#fb923c" },
+      { name: "ถ้ำหมูป่า", sky1: "#475569", sky2: "#1e293b", ground: "#334155", dirt: "#0f172a", mob: "boar", mobHp: 220, exp: 130, meso: 95, color: "#f87171" }
+    ];
 
     const state = {
-      uid: null,
-      email: "",
-      isAdmin: false,
-      vipUntil: 0,
-      level: 1,
-      exp: 0,
-      mesos: 0,
-      mapIndex: 0,
-      autoFarm: false,
-      mobX: 620,
-      hitFlash: 0
+      uid: null, email: "", isAdmin: false, vipUntil: 0,
+      level: 1, exp: 0, mesos: 0, mapIndex: 0, atkLevel: 0,
+      hp: 100, maxHp: 100, mp: 50, maxMp: 50,
+      autoFarm: false
     };
+
+    const player = { x: 180, y: 310, vx: 0, vy: 0, w: 34, h: 52, dir: 1, onGround: true, atkTimer: 0, skillTimer: 0, invuln: 0 };
+    const keys = { left: false, right: false };
+    let mobs = [], coins = [], floats = [];
 
     const $ = (id) => document.getElementById(id);
     const log = (msg) => {
@@ -204,24 +253,36 @@
       const t = new Date().toLocaleTimeString("th-TH");
       el.innerHTML = `<div>[${t}] ${msg}</div>` + el.innerHTML;
     };
+    const isVip = () => Number(state.vipUntil || 0) > Date.now();
+    const expNeed = () => state.level * 100;
+    const getAtk = () => 18 + (state.level - 1) * 4 + state.atkLevel * 8;
+    const getAtkCost = () => 100 + state.atkLevel * 80;
 
-    const isVipActive = () => Number(state.vipUntil || 0) > Date.now();
-    const expNeeded = () => state.level * 100;
+    function spawnMobs() {
+      const m = MAPS[state.mapIndex] || MAPS[0];
+      mobs = [];
+      for (let i = 0; i < 4; i++) {
+        mobs.push({
+          x: 340 + i * 115, y: 310, vx: (Math.random() < 0.5 ? -1 : 1) * (0.8 + state.mapIndex * 0.25),
+          hp: m.mobHp, maxHp: m.mobHp, w: 40, h: 36, hit: 0, dead: 0
+        });
+      }
+    }
 
-    function renderUI() {
-      const loggedIn = Boolean(state.uid);
-      const vip = isVipActive();
+    function addFloat(x, y, text, color = "#fde047") {
+      floats.push({ x, y, text, color, life: 36 });
+    }
 
-      $("btnLogout").classList.toggle("hidden", !loggedIn);
-      $("profileBar").classList.toggle("hidden", !loggedIn);
+    function updateHUD() {
+      const logged = Boolean(state.uid);
+      const vip = isVip();
+      $("btnLogout").classList.toggle("hidden", !logged);
+      $("profileBar").classList.toggle("hidden", !logged);
       $("adminPanel").classList.toggle("hidden", !state.isAdmin);
-
-      $("btnAttack").disabled = !loggedIn;
-      $("btnSaveNow").disabled = !loggedIn;
-      $("btnAuto").disabled = !loggedIn || !vip;
-
+      $("btnSaveNow").disabled = !logged;
+      $("btnAuto").disabled = !logged || !vip;
       if (!vip && state.autoFarm) state.autoFarm = false;
-      $("btnAuto").textContent = state.autoFarm ? "Auto-farm: เปิด" : "Auto-farm: ปิด";
+      $("btnAuto").textContent = state.autoFarm ? "Auto-farm: เปิด ✓" : "Auto-farm: ปิด";
 
       const badge = $("vipBadge");
       badge.textContent = vip ? "VIP ACTIVE (x2 EXP)" : "FREE";
@@ -229,78 +290,172 @@
 
       $("userEmail").textContent = state.email || "-";
       $("userUid").textContent = state.uid || "-";
-      $("vipExpiry").textContent = vip
-        ? new Date(state.vipUntil).toLocaleString("th-TH")
-        : "หมดอายุ / ยังไม่เปิด";
+      $("vipExpiry").textContent = vip ? new Date(state.vipUntil).toLocaleString("th-TH") : "ยังไม่เปิด";
+
+      state.maxHp = 100 + (state.level - 1) * 20;
+      state.maxMp = 50 + (state.level - 1) * 10;
+      if (state.hp > state.maxHp) state.hp = state.maxHp;
+      if (state.mp > state.maxMp) state.mp = state.maxMp;
 
       $("stLv").textContent = state.level;
-      $("stExp").textContent = state.exp;
-      $("stNeed").textContent = expNeeded();
       $("stMesos").textContent = state.mesos;
+      $("stHp").textContent = Math.max(0, Math.floor(state.hp));
+      $("stMaxHp").textContent = state.maxHp;
+      $("stMp").textContent = Math.max(0, Math.floor(state.mp));
+      $("stMaxMp").textContent = state.maxMp;
+      $("stExp").textContent = state.exp;
+      $("stNeed").textContent = expNeed();
+      $("stAtk").textContent = getAtk();
+      $("atkCost").textContent = getAtkCost();
+      $("hpBar").style.width = `${Math.max(0, (state.hp / state.maxHp) * 100)}%`;
+      $("expBar").style.width = `${Math.min(100, (state.exp / expNeed()) * 100)}%`;
+
+      document.querySelectorAll("#mapBtns button").forEach((b) => {
+        b.className = Number(b.dataset.map) === state.mapIndex ? "green" : "ghost";
+      });
     }
 
     async function saveCloud(reason = "auto") {
       if (!state.uid) return;
       $("saveStatus").textContent = "กำลังเซฟ...";
       try {
-        await setDoc(
-          doc(db, "users", state.uid),
-          {
-            email: state.email,
-            level: state.level,
-            exp: state.exp,
-            mesos: state.mesos,
-            mapIndex: state.mapIndex,
-            updatedAt: serverTimestamp()
-          },
-          { merge: true }
-        );
+        await setDoc(doc(db, "users", state.uid), {
+          email: state.email, level: state.level, exp: state.exp,
+          mesos: state.mesos, mapIndex: state.mapIndex, atkLevel: state.atkLevel,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
         $("saveStatus").textContent = `เซฟแล้ว (${reason})`;
-      } catch (err) {
-        $("saveStatus").textContent = "เซฟไม่สำเร็จ";
-        log(`เซฟพลาด: ${err.message}`);
+      } catch (e) {
+        $("saveStatus").textContent = "เซฟพลาด";
       }
     }
 
-    function attackMob() {
+    function doAttack(isSkill = false) {
       if (!state.uid) return;
-      const mult = isVipActive() ? 2 : 1;
-      state.exp += 25 * mult;
-      state.mesos += 15 * mult;
-      state.hitFlash = 8;
-
-      while (state.exp >= expNeeded()) {
-        state.exp -= expNeeded();
-        state.level += 1;
-        log(`เลเวลอัปเป็น LV.${state.level}!`);
+      if (isSkill) {
+        if (player.skillTimer > 0 || state.mp < 12) return;
+        state.mp -= 12;
+        player.skillTimer = 28;
+        addFloat(player.x, player.y - 30, "SLASH!", "#c084fc");
+      } else {
+        if (player.atkTimer > 0) return;
+        player.atkTimer = 16;
       }
-      renderUI();
+
+      const range = isSkill ? 140 : 88;
+      const mult = isSkill ? 2.2 : 1;
+      const mCfg = MAPS[state.mapIndex];
+
+      mobs.forEach((mob) => {
+        if (mob.dead > 0) return;
+        const dx = (mob.x + mob.w / 2) - (player.x + player.w / 2);
+        const dy = Math.abs(mob.y - player.y);
+        const facingOk = isSkill || (player.dir === 1 && dx > -20) || (player.dir === -1 && dx < 20);
+        if (Math.abs(dx) <= range && dy < 70 && facingOk) {
+          const dmg = Math.floor(getAtk() * mult * (0.9 + Math.random() * 0.25));
+          mob.hp -= dmg;
+          mob.hit = 8;
+          addFloat(mob.x + 12, mob.y - 10, `-${dmg}`, isSkill ? "#e879f9" : "#fde047");
+          if (mob.hp <= 0) {
+            mob.dead = 90;
+            const expGain = Math.floor(mCfg.exp * (isVip() ? 2 : 1));
+            state.exp += expGain;
+            coins.push({ x: mob.x + 16, y: mob.y, vy: -5, val: mCfg.meso * (isVip() ? 2 : 1) });
+            addFloat(mob.x, mob.y - 26, `+${expGain} EXP`, "#38bdf8");
+            while (state.exp >= expNeed()) {
+              state.exp -= expNeed();
+              state.level += 1;
+              state.hp = state.maxHp + 20;
+              state.mp = state.maxMp + 10;
+              log(`🎉 เลเวลอัปเป็น LV.${state.level}!`);
+              addFloat(player.x, player.y - 45, `LEVEL UP!`, "#4ade80");
+            }
+          }
+        }
+      });
+      updateHUD();
     }
 
+    function doJump() {
+      if (player.onGround) { player.vy = -12.5; player.onGround = false; }
+    }
+
+    // Bind Controls
+    const bindHold = (id, key) => {
+      const el = $(id);
+      const on = (e) => { e.preventDefault(); keys[key] = true; };
+      const off = (e) => { e.preventDefault(); keys[key] = false; };
+      el.addEventListener("pointerdown", on);
+      el.addEventListener("pointerup", off);
+      el.addEventListener("pointerleave", off);
+      el.addEventListener("pointercancel", off);
+    };
+    bindHold("cLeft", "left");
+    bindHold("cRight", "right");
+    $("cJump").addEventListener("pointerdown", (e) => { e.preventDefault(); doJump(); });
+    $("cAtk").addEventListener("pointerdown", (e) => { e.preventDefault(); doAttack(false); });
+    $("cSkill").addEventListener("pointerdown", (e) => { e.preventDefault(); doAttack(true); });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") keys.left = true;
+      if (e.key === "ArrowRight") keys.right = true;
+      if (e.key === " " || e.key === "ArrowUp") doJump();
+      if (e.key.toLowerCase() === "z") doAttack(false);
+      if (e.key.toLowerCase() === "x") doAttack(true);
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft") keys.left = false;
+      if (e.key === "ArrowRight") keys.right = false;
+    });
+
+    document.querySelectorAll("#mapBtns button").forEach((b) => {
+      b.onclick = () => {
+        state.mapIndex = Number(b.dataset.map);
+        spawnMobs(); coins = []; updateHUD();
+        log(`วาร์ปไปแมพ ${MAPS[state.mapIndex].name}`);
+      };
+    });
+
+    $("btnBuyHp").onclick = () => {
+      if (state.mesos < 30) return log("Mesos ไม่พอ");
+      state.mesos -= 30; state.hp = Math.min(state.maxHp, state.hp + 80); updateHUD();
+    };
+    $("btnBuyMp").onclick = () => {
+      if (state.mesos < 25) return log("Mesos ไม่พอ");
+      state.mesos -= 25; state.mp = Math.min(state.maxMp, state.mp + 40); updateHUD();
+    };
+    $("btnUpAtk").onclick = () => {
+      const c = getAtkCost();
+      if (state.mesos < c) return log("Mesos ไม่พออัปดาบ");
+      state.mesos -= c; state.atkLevel += 1; updateHUD(); saveCloud("upgrade");
+      log(`อัปเกรดดาบสำเร็จ! ATK ปัจจุบัน ${getAtk()}`);
+    };
+
+    $("btnAuto").onclick = () => {
+      if (!isVip()) return log("Auto-farm ใช้ได้เฉพาะ VIP 49 บาท/เดือน");
+      state.autoFarm = !state.autoFarm;
+      updateHUD();
+    };
+    $("btnSaveNow").onclick = () => saveCloud("manual");
+
+    // Auth Actions
     $("btnGoogle").onclick = async () => {
       try { await signInWithPopup(auth, googleProvider); }
-      catch (e) { log(`ล็อคอิน Google ไม่สำเร็จ: ${e.message}`); }
+      catch (e) {
+        log("กำลังสลับไป Redirect...");
+        try { await signInWithRedirect(auth, googleProvider); }
+        catch (err) { log(`Google Login Error: ${err.message}`); }
+      }
     };
     $("btnEmailLogin").onclick = async () => {
       try { await signInWithEmailAndPassword(auth, $("emailInput").value.trim(), $("passInput").value); }
-      catch (e) { log(`ล็อคอินไม่สำเร็จ: ${e.message}`); }
+      catch (e) { log(`ล็อคอินพลาด: ${e.message}`); }
     };
     $("btnEmailReg").onclick = async () => {
       try { await createUserWithEmailAndPassword(auth, $("emailInput").value.trim(), $("passInput").value); }
-      catch (e) { log(`สมัครไม่สำเร็จ: ${e.message}`); }
+      catch (e) { log(`สมัครพลาด: ${e.message}`); }
     };
     $("btnLogout").onclick = () => signOut(auth);
-
-    $("btnAttack").onclick = attackMob;
-    $("btnSaveNow").onclick = () => saveCloud("manual");
-    $("btnAuto").onclick = () => {
-      if (!isVipActive()) {
-        log("Auto-farm ใช้ได้เฉพาะผู้เล่น VIP 49 บาท/เดือน");
-        return;
-      }
-      state.autoFarm = !state.autoFarm;
-      renderUI();
-    };
 
     $("btnGrantVip").onclick = async () => {
       if (!state.isAdmin) return;
@@ -308,103 +463,185 @@
       const refCode = $("slipRef").value.trim();
       const days = Number($("vipDays").value || 30);
       if (!targetUid) return log("กรุณากรอก UID ผู้เล่น");
-
       try {
         if (refCode) {
           const slipDoc = doc(db, "used_slips", refCode);
-          const exists = (await getDoc(slipDoc)).exists();
-          if (exists) return log(`สลิปเลขที่ ${refCode} ถูกใช้ไปแล้ว!`);
-          await setDoc(slipDoc, {
-            uid: targetUid,
-            amount: 49,
-            by: ADMIN_EMAIL,
-            createdAt: serverTimestamp()
-          });
+          if ((await getDoc(slipDoc)).exists()) return log(`สลิป ${refCode} ถูกใช้ไปแล้ว!`);
+          await setDoc(slipDoc, { uid: targetUid, amount: 49, by: ADMIN_EMAIL, createdAt: serverTimestamp() });
         }
         const vipUntil = Date.now() + days * 24 * 60 * 60 * 1000;
         await setDoc(doc(db, "users", targetUid), { vipUntil }, { merge: true });
-        log(`อนุมัติ VIP ${days} วันให้ ${targetUid} สำเร็จ`);
-      } catch (e) {
-        log(`อนุมัติ VIP พลาด: ${e.message}`);
-      }
+        log(`อนุมัติ VIP ${days} วันให้ ${targetUid} เรียบร้อย`);
+      } catch (e) { log(`อนุมัติพลาด: ${e.message}`); }
     };
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
-        state.uid = null;
-        state.email = "";
-        state.isAdmin = false;
-        state.vipUntil = 0;
-        state.autoFarm = false;
-        renderUI();
-        return;
+        state.uid = null; state.email = ""; state.isAdmin = false; state.vipUntil = 0; state.autoFarm = false;
+        updateHUD(); return;
       }
-
       state.uid = user.uid;
       state.email = user.email || "";
       state.isAdmin = state.email.toLowerCase() === ADMIN_EMAIL && user.emailVerified === true;
-
       const ref = doc(db, "users", user.uid);
       let snap = await getDoc(ref);
       if (!snap.exists()) {
-        await setDoc(ref, {
-          email: state.email,
-          level: 1,
-          exp: 0,
-          mesos: 0,
-          mapIndex: 0,
-          vipUntil: 0,
-          createdAt: serverTimestamp()
-        });
+        await setDoc(ref, { email: state.email, level: 1, exp: 0, mesos: 0, mapIndex: 0, atkLevel: 0, vipUntil: 0, createdAt: serverTimestamp() });
         snap = await getDoc(ref);
       }
-
-      const data = snap.data() || {};
-      state.level = Number(data.level || 1);
-      state.exp = Number(data.exp || 0);
-      state.mesos = Number(data.mesos || 0);
-      state.mapIndex = Number(data.mapIndex || 0);
-      state.vipUntil = Number(data.vipUntil || 0);
-
-      log(`เข้าสู่ระบบ: ${state.email}${state.isAdmin ? " (ADMIN)" : ""}`);
-      renderUI();
+      const d = snap.data() || {};
+      state.level = Number(d.level || 1);
+      state.exp = Number(d.exp || 0);
+      state.mesos = Number(d.mesos || 0);
+      state.mapIndex = Math.min(MAPS.length - 1, Number(d.mapIndex || 0));
+      state.atkLevel = Number(d.atkLevel || 0);
+      state.vipUntil = Number(d.vipUntil || 0);
+      spawnMobs();
+      updateHUD();
+      log(`เข้าสู่ระบบสำเร็จ: ${state.email}`);
     });
 
-    setInterval(() => {
-      if (state.uid && state.autoFarm && isVipActive()) attackMob();
-    }, 1500);
+    setInterval(() => { if (state.uid) saveCloud("30s"); }, 30000);
+    setInterval(() => { if (state.uid && state.mp < state.maxMp) { state.mp += 2; updateHUD(); } }, 2000);
 
-    setInterval(() => {
-      if (state.uid) saveCloud("30s");
-    }, 30000);
-
+    // Game Loop
     const ctx = $("gameCanvas").getContext("2d");
-    function loop() {
-      ctx.clearRect(0, 0, 880, 240);
-      ctx.fillStyle = "#0ea5e9";
-      ctx.fillRect(0, 0, 880, 160);
-      ctx.fillStyle = "#166534";
-      ctx.fillRect(0, 160, 880, 80);
+    const GROUND_Y = 362;
+
+    function tick() {
+      const mCfg = MAPS[state.mapIndex];
+      // Auto-farm AI (VIP only)
+      let moveLeft = keys.left, moveRight = keys.right;
+      if (state.uid && state.autoFarm && isVip()) {
+        let target = mobs.filter((m) => m.dead === 0).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
+        if (target) {
+          const dx = target.x - player.x;
+          if (Math.abs(dx) > 65) { moveLeft = dx < 0; moveRight = dx > 0; }
+          else {
+            player.dir = dx >= 0 ? 1 : -1;
+            if (state.mp >= 12 && player.skillTimer === 0) doAttack(true);
+            else doAttack(false);
+          }
+        }
+        if (state.hp < state.maxHp * 0.45 && state.mesos >= 30) {
+          state.mesos -= 30; state.hp = Math.min(state.maxHp, state.hp + 80); updateHUD();
+        }
+      }
+
+      if (moveLeft) { player.vx = -4.2; player.dir = -1; }
+      else if (moveRight) { player.vx = 4.2; player.dir = 1; }
+      else player.vx = 0;
+
+      player.x = Math.max(10, Math.min(756, player.x + player.vx));
+      player.vy += 0.65;
+      player.y += player.vy;
+      if (player.y + player.h >= GROUND_Y) {
+        player.y = GROUND_Y - player.h; player.vy = 0; player.onGround = true;
+      }
+      if (player.atkTimer > 0) player.atkTimer--;
+      if (player.skillTimer > 0) player.skillTimer--;
+      if (player.invuln > 0) player.invuln--;
+
+      // Sky & Ground
+      const g = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+      g.addColorStop(0, mCfg.sky1); g.addColorStop(1, mCfg.sky2);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 800, GROUND_Y);
+      ctx.fillStyle = mCfg.ground; ctx.fillRect(0, GROUND_Y, 800, 18);
+      ctx.fillStyle = mCfg.dirt; ctx.fillRect(0, GROUND_Y + 18, 800, 70);
+
+      // Mobs
+      mobs.forEach((mob) => {
+        if (mob.dead > 0) {
+          mob.dead--;
+          if (mob.dead === 0) { mob.hp = mob.maxHp; mob.x = 120 + Math.random() * 580; }
+          return;
+        }
+        mob.x += mob.vx;
+        if (mob.x < 40 || mob.x > 720) mob.vx *= -1;
+        mob.y = GROUND_Y - mob.h;
+
+        // Touch damage
+        if (state.uid && player.invuln === 0 &&
+            Math.abs((player.x + 17) - (mob.x + 20)) < 28 &&
+            Math.abs((player.y + 26) - (mob.y + 18)) < 32) {
+          const dmg = 6 + state.mapIndex * 5;
+          state.hp -= dmg;
+          player.invuln = 40;
+          addFloat(player.x, player.y - 12, `-${dmg}`, "#ef4444");
+          if (state.hp <= 0) { state.hp = state.maxHp; state.exp = Math.max(0, state.exp - 15); log("ตัวละครหมดสติ! ฟื้นคืนชีพที่จุดเกิด"); }
+          updateHUD();
+        }
+
+        // Draw Mob
+        ctx.fillStyle = mob.hit > 0 ? "#ffffff" : mCfg.color;
+        if (mob.hit > 0) mob.hit--;
+        if (mCfg.mob === "shroom") {
+          ctx.fillStyle = "#fef3c7"; ctx.fillRect(mob.x + 10, mob.y + 16, 20, 20);
+          ctx.fillStyle = mob.hit > 0 ? "#fff" : "#f97316";
+          ctx.beginPath(); ctx.arc(mob.x + 20, mob.y + 18, 20, Math.PI, 0); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.arc(mob.x + 20, mob.y + 20, 18, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "#000"; ctx.fillRect(mob.x + 11, mob.y + 18, 4, 4); ctx.fillRect(mob.x + 24, mob.y + 18, 4, 4);
+
+        // Mob HP bar
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(mob.x, mob.y - 10, 40, 5);
+        ctx.fillStyle = "#ef4444"; ctx.fillRect(mob.x, mob.y - 10, 40 * Math.max(0, mob.hp / mob.maxHp), 5);
+      });
+
+      // Coins
+      coins = coins.filter((c) => {
+        c.vy += 0.35; c.y = Math.min(GROUND_Y - 12, c.y + c.vy);
+        const dist = Math.abs(c.x - (player.x + 17));
+        if (dist < 42 || (state.autoFarm && isVip())) {
+          if (dist < 30) {
+            state.mesos += c.val;
+            addFloat(c.x, c.y - 10, `+${c.val}`, "#fde047");
+            updateHUD();
+            return false;
+          } else {
+            c.x += Math.sign(player.x - c.x) * 6;
+          }
+        }
+        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(c.x, c.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#854d0e"; ctx.stroke();
+        return true;
+      });
 
       // Player
-      ctx.fillStyle = "#fde047";
-      ctx.fillRect(150, 120, 36, 40);
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 12px sans-serif";
-      ctx.fillText("HERO", 152, 112);
+      ctx.save();
+      ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+      if (player.dir === -1) ctx.scale(-1, 1);
+      if (player.invuln > 0 && Math.floor(player.invuln / 4) % 2 === 0) ctx.globalAlpha = 0.5;
+      // Body & Head
+      ctx.fillStyle = "#2563eb"; ctx.fillRect(-12, -2, 24, 24);
+      ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(0, -14, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#92400e"; ctx.fillRect(-13, -27, 26, 9);
+      ctx.fillStyle = "#000"; ctx.fillRect(4, -16, 3, 4);
+      // Sword
+      ctx.fillStyle = "#e2e8f0";
+      if (player.atkTimer > 0 || player.skillTimer > 0) {
+        ctx.fillStyle = player.skillTimer > 0 ? "#c084fc" : "#fde047";
+        ctx.fillRect(10, -10, player.skillTimer > 0 ? 78 : 48, player.skillTimer > 0 ? 22 : 12);
+      } else {
+        ctx.fillRect(10, -6, 20, 6);
+      }
+      ctx.restore();
 
-      // Slime Mob
-      const mobOffset = state.hitFlash > 0 ? 14 : 0;
-      ctx.fillStyle = state.hitFlash > 0 ? "#fca5a5" : "#22c55e";
-      ctx.beginPath();
-      ctx.arc(state.mobX + mobOffset, 142, 22, 0, Math.PI * 2);
-      ctx.fill();
-      if (state.hitFlash > 0) state.hitFlash--;
+      // Floating Texts
+      ctx.font = "bold 16px sans-serif";
+      floats = floats.filter((f) => {
+        f.y -= 1; f.life--;
+        ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+        return f.life > 0;
+      });
 
-      requestAnimationFrame(loop);
+      requestAnimationFrame(tick);
     }
-    loop();
-    renderUI();
+
+    spawnMobs();
+    updateHUD();
+    tick();
   </script>
 </body>
 </html>
