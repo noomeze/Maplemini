@@ -71,16 +71,19 @@ button{touch-action:manipulation}
   <div class="glass rounded-3xl p-5 w-full max-w-sm space-y-3">
     <div class="text-center">
       <div class="text-3xl font-extrabold text-amber-300">MapleStory Mini</div>
-      <p class="text-xs text-slate-300">เข้าสู่ระบบเพื่อเล่นและซิงก์ข้อมูล</p>
+      <p class="text-xs text-slate-300">เลือกวิธีเข้าสู่ระบบหรือเข้าเล่นไว</p>
     </div>
     <button type="button" id="google" class="w-full bg-white text-slate-900 font-bold rounded-xl py-2">เข้าสู่ระบบด้วย Google</button>
-    <input id="email" type="email" placeholder="อีเมล" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
-    <input id="password" type="password" placeholder="รหัสผ่านอย่างน้อย 6 ตัว" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
-    <div class="grid grid-cols-2 gap-2">
-      <button type="button" id="signIn" class="bg-sky-500 text-slate-950 rounded-xl py-2 font-bold">เข้าสู่ระบบ</button>
-      <button type="button" id="register" class="bg-slate-700 rounded-xl py-2">สมัครสมาชิก</button>
+    <button type="button" id="guestSignIn" class="w-full bg-emerald-500 text-slate-950 font-extrabold rounded-xl py-2">⚡ เข้าเล่นไว (Guest ไม่ต้องสมัคร)</button>
+    <div class="border-t border-white/15 pt-2 space-y-2">
+      <input id="email" type="email" placeholder="อีเมล" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+      <input id="password" type="password" placeholder="รหัสผ่านอย่างน้อย 6 ตัว" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="signIn" class="bg-sky-500 text-slate-950 rounded-xl py-2 font-bold">เข้าสู่ระบบ</button>
+        <button type="button" id="register" class="bg-slate-700 rounded-xl py-2 font-bold">สมัครสมาชิก</button>
+      </div>
     </div>
-    <p id="loginError" class="text-rose-300 text-xs"></p>
+    <p id="loginError" class="text-rose-300 text-xs min-h-[1rem]"></p>
   </div>
 </div>
 
@@ -210,7 +213,7 @@ button{touch-action:manipulation}
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signInAnonymously,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
 import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,limit,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -231,6 +234,18 @@ const SHARE_CAPTIONS=[
   (m,lv)=>`ใครว่างมาลุย ${m.name} หน่อย LV.${lv} กำลังฟาร์มเพลิน ลิงก์เข้าเล่นด้านล่าง`,
   (m,lv)=>`MapleStory Mini เวอร์ชันเว็บเปิดแล้วนะ ตอนนี้ LV.${lv} ที่ ${m.name} ลองเข้ามาเทสกัน`
 ];
+
+const AUTH_ERRORS={
+  "auth/invalid-email":"รูปแบบอีเมลไม่ถูกต้อง",
+  "auth/email-already-in-use":"อีเมลนี้ถูกสมัครไปแล้ว ลองกดเข้าสู่ระบบ",
+  "auth/weak-password":"รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร",
+  "auth/user-not-found":"ไม่พบบัญชีอีเมลนี้",
+  "auth/wrong-password":"รหัสผ่านไม่ถูกต้อง",
+  "auth/invalid-credential":"อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+  "auth/operation-not-allowed":"ยังไม่ได้เปิดวิธีล็อกอินนี้ใน Firebase Console",
+  "auth/unauthorized-domain":"โดเมนนี้ยังไม่ได้เพิ่มใน Authorized domains ของ Firebase",
+  "auth/popup-blocked":"เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป"
+};
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
@@ -728,127 +743,4 @@ async function save(){
   if(!user)return;
   const payload={level:state.level,exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,godMode:admin&&godMode,mapId:currentMap.id};
   if(!useDirectDb){try{await call("saveGame")(payload);return}catch(_){useDirectDb=true}}
-  try{await setDoc(doc(db,"users",user.uid),{...payload,email:user.email||"",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("save:",e.message)}
-}
-
-async function load(){
-  const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL && user?.emailVerified===true;
-  let d={};
-  try{
-    const r=await call("loadGame")();d=r.data||{};
-    for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
-    vipUntil=Number(d.vipUntil||0);admin=Boolean(d.isAdmin||emailVerifiedAdmin);godMode=Boolean(admin&&d.godMode);useDirectDb=false;
-  }catch(_){
-    useDirectDb=true;
-    const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);
-    if(!snap.exists()){
-      await setDoc(ref,{email:user.email||"",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});
-      snap=await getDoc(ref);
-    }
-    d=snap.data()||{};
-    for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
-    vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode);
-  }
-  if(!initMapParam && d.mapId)applyMap(d.mapId,true);
-  syncAdminButton();
-  $("account").textContent=(admin?"👑 ":"")+((user.email||user.uid));
-  ui();
-}
-
-onAuthStateChanged(auth,async u=>{
-  user=u;
-  if(!u){$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;syncAdminButton();return}
-  $("login").classList.add("hidden");await load();toast("เข้าสู่ระบบสำเร็จ");
-});
-
-$("google").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("loginError").textContent=e.message}};
-$("signIn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){$("loginError").textContent=e.message}};
-$("register").onclick=async()=>{try{await createUserWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){$("loginError").textContent=e.message}};
-$("logoutBtn").onclick=async()=>{await save();await signOut(auth)};
-$("autoBtn").onclick=()=>{if(!hasVip()){toast("ต้องมี VIP เพื่อใช้ Auto Farm");return}auto=!auto;ui()};
-
-$("vipBtn").onclick=()=>{ui();$("vipModal").classList.remove("hidden")};
-const closeVipModal=()=>$("vipModal").classList.add("hidden");
-$("closeVip").onclick=closeVipModal;$("closeVipX").onclick=closeVipModal;
-
-$("sendSlip").onclick=async()=>{
-  try{
-    const ref=$("slipRef").value.trim();
-    if(!slipHash&&!ref)throw Error("กรุณาแนบรูปสลิปหรือกรอกเลขอ้างอิง");
-    if(!useDirectDb){
-      try{await call("submitSlip")({refCode:ref,fileHash:slipHash,amount:49});$("slipStatus").textContent="ส่งหลักฐานแล้ว รอแอดมินตรวจสอบ";resetSlipForm();return}catch(_){useDirectDb=true}
-    }
-    const id=slipHash?`hash_${slipHash.slice(0,24)}`:`ref_${ref.replace(/[^a-zA-Z0-9_-]/g,"_")}`;
-    await setDoc(doc(db,"slip_submissions",id),{uid:user.uid,email:user.email||"",refCode:ref,fileHash:slipHash,amount:49,status:"pending",createdAt:serverTimestamp()});
-    $("slipStatus").textContent="ส่งหลักฐานแล้ว รอแอดมินตรวจสอบ";resetSlipForm();
-  }catch(e){$("slipStatus").textContent="ส่งไม่สำเร็จ: "+e.message}
-};
-
-$("adminBtn").onclick=()=>{if(admin){syncGodButton();$("mapSelect").value=currentMap.id;$("adminModal").classList.remove("hidden")}};
-$("closeAdmin").onclick=()=>$("adminModal").classList.add("hidden");
-
-$("godBtn").onclick=async()=>{
-  if(!admin)return;
-  godMode=!godMode;
-  if(godMode){state.hp=state.maxHp;state.mp=state.maxMp}
-  syncGodButton();
-  ui();
-  await save();
-  toast(godMode?"เปิด God Mode แล้ว":"ปิด God Mode แล้ว");
-};
-
-$("warpMapBtn").onclick=async()=>{
-  if(!admin)return;
-  if(!godMode){toast("ต้องเปิด God Mode ก่อนจึงจะข้ามแมพได้");return}
-  applyMap($("mapSelect").value);
-  await save();
-  $("adminModal").classList.add("hidden");
-};
-
-$("grantVip").onclick=async()=>{
-  try{
-    const uid=$("targetUid").value.trim()||user.uid;const plan=$("vipPlan").value;
-    if(!useDirectDb){try{await call("adminSetVip")({uid,plan});$("adminStatus").textContent="ดำเนินการแล้ว";await load();return}catch(_){useDirectDb=true}}
-    const nextVip=plan==="lifetime"?LIFETIME_TS:plan==="revoke"?0:Date.now()+Number(plan)*86400000;
-    await setDoc(doc(db,"users",uid),{vipUntil:nextVip,vipPlan:plan==="revoke"?"free":plan,vipUpdatedAt:serverTimestamp()},{merge:true});
-    $("adminStatus").textContent="อัปเดต VIP แล้ว";await load();
-  }catch(e){$("adminStatus").textContent=e.message}
-};
-
-$("refreshSlips").onclick=async()=>{
-  try{
-    const box=$("slipQueue");box.replaceChildren();let items=[];
-    if(!useDirectDb){try{const r=await call("adminListSlips")();items=r.data.items||[]}catch(_){useDirectDb=true}}
-    if(useDirectDb){
-      const snap=await getDocs(query(collection(db,"slip_submissions"),where("status","==","pending"),limit(20)));
-      items=snap.docs.map(d=>({id:d.id,...d.data()}));
-    }
-    for(const s of items){
-      const row=document.createElement("div");row.className="rounded-lg bg-slate-900 p-2";
-      const label=document.createElement("div");label.textContent=`${s.uid} | ${s.refCode||"-"} | ${s.amount} บาท`;row.append(label);
-      for(const p of ["30","lifetime"]){
-        const b=document.createElement("button");b.className="bg-emerald-600 rounded px-2 py-1 mr-1 mt-1";
-        b.textContent=p==="30"?"30 วัน":"Lifetime";
-        b.onclick=async()=>{
-          if(!useDirectDb){try{await call("adminApproveSlip")({submissionId:s.id,uid:s.uid,plan:p});row.remove();return}catch(_){useDirectDb=true}}
-          const nextVip=p==="lifetime"?LIFETIME_TS:Date.now()+Number(p)*86400000;
-          await setDoc(doc(db,"users",s.uid),{vipUntil:nextVip,vipPlan:p,vipUpdatedAt:serverTimestamp()},{merge:true});
-          await updateDoc(doc(db,"slip_submissions",s.id),{status:"approved",reviewedAt:serverTimestamp()});
-          row.remove();
-        };
-        row.append(b);
-      }
-      box.append(row);
-    }
-  }catch(e){$("adminStatus").textContent=e.message}
-};
-
-$("hit").onclick=()=>attack(false);$("skill").onclick=()=>attack(true);$("pick").onclick=()=>{state.mesos+=drops.length*10;drops=[];ui()};
-for(const [id,k] of [["left","left"],["right","right"]]){const b=$(id);b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false}
-$("jump").onpointerdown=e=>{e.preventDefault();keys.jump=true;triggerJump()};
-$("jump").onpointerup=$("jump").onpointerleave=$("jump").onpointercancel=()=>keys.jump=false;
-addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;if(e.key==="ArrowRight"||e.key==="d")keys.right=true;if(e.key===" "||e.key==="ArrowUp"){keys.jump=true;triggerJump()}if(e.key.toLowerCase()==="z")attack(false);if(e.key.toLowerCase()==="x")attack(true)});
-addEventListener("keyup",e=>{if(["ArrowLeft","a"].includes(e.key))keys.left=false;if(["ArrowRight","d"].includes(e.key))keys.right=false;if([" ","ArrowUp"].includes(e.key))keys.jump=false});
-setInterval(()=>{if(user)save()},30000);
-</script>
-</body></html>
+  try{await setDoc(doc(db,"users",user.uid),{...payload,email:user.email||"",updatedAt:serverTimestamp()
