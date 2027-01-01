@@ -68,6 +68,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <button type="button" class="bg-slate-800 border border-emerald-400/50 text-emerald-200 rounded-lg px-2 py-1 text-xs font-bold" id="titleBtn">🏅 ผู้พิทักษ์</button>
     <button type="button" class="bg-slate-800 border border-cyan-400/40 text-cyan-200 rounded-lg px-2 py-1 text-xs font-bold" id="mapBtn">🗺️ แมพ</button>
     <button type="button" class="bg-amber-400 text-slate-950 rounded-lg px-2 py-1 text-xs font-extrabold" id="shopBtn">🛒 Shop</button>
+    <button type="button" class="bg-slate-800 border border-emerald-400/50 text-emerald-200 rounded-lg px-2 py-1 text-xs font-bold" id="fsBtn">⛶ เต็มจอ</button>
     <button type="button" class="bg-emerald-700 rounded-lg px-2 py-1 text-xs" id="autoBtn">🤖 Auto: OFF</button>
     <button type="button" class="bg-cyan-500 text-slate-950 rounded-lg px-2 py-1 text-xs font-bold" id="shareBtn">🔗 แชร์</button>
     <button type="button" class="bg-amber-500 text-slate-950 rounded-lg px-2 py-1 text-xs font-bold" id="vipBtn">💎 VIP</button>
@@ -565,6 +566,7 @@ if(/Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent))$("webviewHint").classL
 let user=null,admin=false,godMode=false,exp100Mode=false,exp100Until=0,vipUntil=0,trialVipGranted=false,auto=false,autoLoot=true,hudCollapsed=true,slipHash="",useDirectDb=false,authBusy=false;
 let currentMap=MAPS[0],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0;
 let classLocked=false,elemLocked=false,elemSwapTokens=0,classSwapTokens=0,elemSwapCount=0,classSwapCount=0,shopTab="swap";
+let wakeLock=null;
 let lastUiSig="",uiCdAccumulator=0,dirtyUi=false,miniSpawnTimer=MINI_RESPAWN_SEC,bossSpawnTimer=BOSS_RESPAWN_SEC,bossAlertTimer=null;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,overExp:0,titleId:"starter",hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0}};
 const keys={left:false,right:false,jump:false};
@@ -590,6 +592,51 @@ const getStatUpgradeCost=(kind)=>{
   return Math.round(12000*Math.pow(1.36,lv));
 };
 const formatMeso=(n)=>Number(n||0).toLocaleString();
+
+async function requestWakeLock(){
+  if(!("wakeLock" in navigator)||document.hidden)return;
+  try{
+    if(wakeLock&&!wakeLock.released)return;
+    wakeLock=await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release",()=>{wakeLock=null});
+  }catch(_){}
+}
+async function releaseWakeLock(){
+  try{if(wakeLock&&!wakeLock.released)await wakeLock.release()}catch(_){}
+  wakeLock=null;
+}
+function syncFullscreenUi(){
+  const active=Boolean(document.fullscreenElement);
+  const btn=$("fsBtn");
+  if(btn){
+    btn.textContent=active?"🗗 ออกเต็มจอ":"⛶ เต็มจอ";
+    btn.classList.toggle("bg-emerald-500",active);
+    btn.classList.toggle("text-slate-950",active);
+  }
+  if(active)requestWakeLock();
+  else if(!auto)releaseWakeLock();
+}
+$("fsBtn").onclick=async()=>{
+  try{
+    if(!document.fullscreenElement){
+      await document.documentElement.requestFullscreen({navigationUI:"hide"});
+      await requestWakeLock();
+      toast("เปิดโหมดเต็มจอ + กันจอพักแล้ว");
+    }else{
+      await document.exitFullscreen();
+      if(!auto)await releaseWakeLock();
+      toast("ออกจากโหมดเต็มจอแล้ว");
+    }
+  }catch(_){
+    await requestWakeLock();
+    toast(wakeLock?"อุปกรณ์ไม่รองรับเต็มจอ แต่เปิดกันจอพักให้แล้ว":"เบราว์เซอร์นี้ไม่รองรับโหมดเต็มจอ");
+  }
+  syncFullscreenUi();
+};
+document.addEventListener("fullscreenchange",syncFullscreenUi);
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&(document.fullscreenElement||auto))requestWakeLock();
+});
 
 function trimFxBuffers(){
   if(drops.length>MAX_DROPS)drops.splice(0,drops.length-MAX_DROPS);
@@ -1212,7 +1259,7 @@ async function load(){
 getRedirectResult(auth).catch(e=>{if(e?.code)$("loginError").textContent=formatAuthError(e)});
 onAuthStateChanged(auth,async u=>{
   user=u;
-  if(!u){hideBossAlert();setAuthBusy(false);$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;exp100Mode=false;exp100Until=0;trialVipGranted=false;manualWarpMapId="";playerNickname="";syncAdminButton();ui(true);return}
+  if(!u){hideBossAlert();releaseWakeLock();setAuthBusy(false);$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;exp100Mode=false;exp100Until=0;trialVipGranted=false;manualWarpMapId="";playerNickname="";syncAdminButton();ui(true);return}
   $("loginError").textContent="";$("login").classList.add("hidden");$("registerModal").classList.add("hidden");setAuthBusy(false);
   const grantedTrial=await load();
   const boss=mobs.find(m=>m.rank==="boss");if(boss)showBossAlert(boss);
@@ -1235,8 +1282,8 @@ $("submitRegister").onclick=async()=>{
   try{const cred=await createUserWithEmailAndPassword(auth,email,pass),cls=CLASSES[regClass]||CLASSES.warrior;playerClass=cls.id;playerElem=regElem;playerNickname=nick;classLocked=true;elemLocked=true;const trialUntil=Date.now()+TRIAL_VIP_MS;await setDoc(doc(db,"users",cred.user.uid),{email,nickname:nick,classId:cls.id,element:regElem,classLocked:true,elemLocked:true,elemSwapTokens:0,classSwapTokens:0,elemSwapCount:0,classSwapCount:0,level:1,exp:0,maxExp:180,overExp:0,titleId:"starter",hp:150+cls.hpBonus,maxHp:150+cls.hpBonus,mp:80+cls.mpBonus,maxMp:80+cls.mpBonus,atk:26+cls.atkBonus,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0},vipUntil:trialUntil,vipPlan:"trial_1d",trialVipGranted:true,exp100Until:0,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});vipUntil=trialUntil;trialVipGranted=true;closeRegisterModal();toast("สมัครสมาชิกสำเร็จ รับ VIP ทดลอง 24 ชม.!")}catch(e){setAuthBusy(false);$("regError").textContent=formatAuthError(e)}
 };
 
-$("logoutBtn").onclick=async()=>{await save();await signOut(auth)};
-$("autoBtn").onclick=()=>{if(!hasVip()&&!canGod()){toast("ต้องมี VIP หรือ God Mode เพื่อใช้ Auto Farm");return}auto=!auto;ui(true)};
+$("logoutBtn").onclick=async()=>{await save();await releaseWakeLock();await signOut(auth)};
+$("autoBtn").onclick=()=>{if(!hasVip()&&!canGod()){toast("ต้องมี VIP หรือ God Mode เพื่อใช้ Auto Farm");return}auto=!auto;if(auto)requestWakeLock();else if(!document.fullscreenElement)releaseWakeLock();ui(true)};
 $("vipBtn").onclick=()=>{ui(true);$("vipModal").classList.remove("hidden")};const closeVipModal=()=>$("vipModal").classList.add("hidden");$("closeVip").onclick=closeVipModal;$("closeVipX").onclick=closeVipModal;
 $("sendSlip").onclick=async()=>{
   try{const ref=$("slipRef").value.trim();if(!slipHash&&!ref)throw Error("กรุณาแนบรูปสลิปหรือกรอกเลขอ้างอิง");if(!useDirectDb){try{await call("submitSlip")({refCode:ref,fileHash:slipHash,amount:49});$("slipStatus").textContent="ส่งหลักฐานแล้ว รอแอดมินตรวจสอบ";resetSlipForm();return}catch(_){useDirectDb=true}}const id=slipHash?`hash_${slipHash.slice(0,24)}`:`ref_${ref.replace(/[^a-zA-Z0-9_-]/g,"_")}`;const existing=await getDoc(doc(db,"used_slips",id));if(existing.exists())throw Error("สลิปนี้ถูกใช้งานไปแล้ว");await setDoc(doc(db,"used_slips",id),{uid:user.uid,refCode:ref,createdAt:serverTimestamp()});await setDoc(doc(db,"slip_submissions",id),{uid:user.uid,email:user.email||"",refCode:ref,fileHash:slipHash,amount:49,status:"pending",createdAt:serverTimestamp()});$("slipStatus").textContent="ส่งหลักฐานแล้ว รอแอดมินตรวจสอบ";resetSlipForm()}catch(e){$("slipStatus").textContent="ส่งไม่สำเร็จ: "+e.message}
