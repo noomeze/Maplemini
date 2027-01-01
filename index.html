@@ -43,6 +43,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
   display:flex!important;
   animation:bossBannerIn 3.1s cubic-bezier(.16,1,.3,1) forwards;
 }
+#bossAlert.force-hide{
+  display:none!important;
+  animation:none!important;
+}
 </style>
 </head>
 <body>
@@ -97,7 +101,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
   </div>
 </div>
 
-<div id="bossAlert" class="hidden fixed z-30 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,520px)] pointer-events-none flex-col items-center text-center px-5 py-4 rounded-3xl border-2 border-amber-300/90 bg-gradient-to-b from-rose-950/90 via-slate-950/90 to-amber-950/90 shadow-[0_0_55px_rgba(244,63,94,.45)]">
+<div id="bossAlert" class="hidden force-hide fixed z-30 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,520px)] pointer-events-none flex-col items-center text-center px-5 py-4 rounded-3xl border-2 border-amber-300/90 bg-gradient-to-b from-rose-950/90 via-slate-950/90 to-amber-950/90 shadow-[0_0_55px_rgba(244,63,94,.45)]">
   <div id="bossAlertTag" class="px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold tracking-[0.22em] uppercase mb-1">
     BOSS ALERT
   </div>
@@ -527,7 +531,10 @@ function hideBossAlert(){
   clearTimeout(bossAlertTimer);
   bossAlertTimer=null;
   const box=$("bossAlert");
-  if(box)box.classList.remove("show","hidden"),box.classList.add("hidden");
+  if(!box)return;
+  box.classList.remove("show");
+  box.classList.add("hidden","force-hide");
+  box.style.display="none";
 }
 
 function showBossAlert(mob){
@@ -538,13 +545,15 @@ function showBossAlert(mob){
   $("bossAlertTitle").textContent=(isBoss?"👑 ":"⚔️ ")+mob.name+" ปรากฏตัว!";
   $("bossAlertTitle").className="text-xl sm:text-4xl font-extrabold drop-shadow-[0_3px_12px_rgba(0,0,0,.9)] "+(isBoss?"text-amber-200":"text-pink-200");
   $("bossAlertSub").textContent=`ธาตุประจำตัว: ${el.icon} ${el.name} • ${isBoss?"บอสยักษ์! ดรอปยาและ Meso มหาศาล":"มินิบอส! โบนัส EXP และ Meso พิเศษ"}`;
-  box.classList.remove("hidden","show");
+  box.classList.remove("hidden","force-hide","show");
+  box.style.display="";
   void box.offsetWidth;
   box.classList.add("show");
   state.shake=Math.max(state.shake,isBoss?11:6);
   clearTimeout(bossAlertTimer);
   bossAlertTimer=setTimeout(()=>hideBossAlert(),3100);
 }
+if($("bossAlert"))$("bossAlert").addEventListener("animationend",()=>hideBossAlert());
 
 function getPotionTierForLevel(lv=state.level){return lv>=96?"xl":lv>=71?"l":lv>=46?"m":"s"}
 function getMobPotionTier(mob,map){if(mob?.tier&&POTION_TIERS[mob.tier])return mob.tier;if(mob?.type&&MOB_TIER_MAP[mob.type])return MOB_TIER_MAP[mob.type];return map?.tier||"s"}
@@ -989,7 +998,9 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
   }
   if(leveledUp)syncMapByLevel(true);
   if(!hitAny)addText(state.x+state.face*45,state.y-45,prefix||"/",defaultColor);
-  mobs=mobs.filter(m=>m.hp>0);ui(true);return hitAny;
+  mobs=mobs.filter(m=>m.hp>0);
+  if(!mobs.some(m=>m.rank==="boss"||m.rank==="mini"))hideBossAlert();
+  ui(true);return hitAny;
 }
 
 function attack(skill=false){
@@ -1031,6 +1042,7 @@ function update(dt){
   const bossCount=mobs.filter(m=>m.rank==="boss").length;
   if(miniCount<1){miniSpawnTimer-=dt;if(miniSpawnTimer<=0){const mb=spawn("mini");mobs.push(mb);miniSpawnTimer=MINI_RESPAWN_SEC;showBossAlert(mb)}}
   if(bossCount<1){bossSpawnTimer-=dt;if(bossSpawnTimer<=0){const b=spawn("boss");mobs.push(b);bossSpawnTimer=BOSS_RESPAWN_SEC;showBossAlert(b)}}
+  if(miniCount===0&&bossCount===0&&$("bossAlert")?.classList.contains("show"))hideBossAlert();
 
   for(const m of mobs){
     m.y=groundY()-m.h;m.atkCd=Math.max(0,(m.atkCd||0)-dt);m.hitFlash=Math.max(0,(m.hitFlash||0)-dt);
