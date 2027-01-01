@@ -155,7 +155,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <h2 class="font-extrabold text-amber-300 text-base">🗺️ เลือกแมพตามเกณฑ์เลเวล</h2>
       <button type="button" id="closeMapModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
     </div>
-    <div id="mapList" class="space-y-1.5 text-xs"></div>
+    <div id="mapList" class="space-y-1.5 text-xs max-h-[72vh] overflow-y-auto"></div>
   </div>
 </div>
 
@@ -403,7 +403,11 @@ const MAPS=[
   {id:"ellinia",name:"ป่าเอลลิเนีย",tier:"s",minLv:21,maxLv:45,hpBase:420,hpStep:23,mobAtk:3,exp:22,meso:28,elems:["nature","lightning"],sky1:"#1e1b4b",sky2:"#2dd4bf",hillFar:"#0f766e",hillNear:"#115e59",ground:"#047857",soil:"#3f2e21",grass:"#5eead4",leaf:"#0d9488",prop:"forest",mobs:["bat","ghost","slime"]},
   {id:"perion",name:"ที่ราบสูงเพเรียน",tier:"m",minLv:46,maxLv:70,hpBase:1500,hpStep:66,mobAtk:7,exp:85,meso:55,elems:["fire","nature"],sky1:"#7c2d12",sky2:"#fde68a",hillFar:"#c2410c",hillNear:"#9a3412",ground:"#78350f",soil:"#451a03",grass:"#fbbf24",leaf:"#b45309",prop:"canyon",mobs:["scorpion","knight","mushroom"]},
   {id:"elnath",name:"ภูเขาหิมะเอลนาธ",tier:"l",minLv:71,maxLv:95,hpBase:4600,hpStep:150,mobAtk:12,exp:320,meso:100,elems:["water","lightning"],sky1:"#020617",sky2:"#7dd3fc",hillFar:"#475569",hillNear:"#64748b",ground:"#cbd5e1",soil:"#334155",grass:"#f8fafc",leaf:"#94a3b8",prop:"snow",mobs:["yeti","ghost","knight"]},
-  {id:"leafre",name:"รังมังกรลีฟรี",tier:"xl",minLv:96,maxLv:120,hpBase:11000,hpStep:290,mobAtk:18,exp:1250,meso:180,elems:["fire","lightning"],sky1:"#1c0609",sky2:"#fb7185",hillFar:"#4c0519",hillNear:"#7f1d1d",ground:"#450a0a",soil:"#27090d",grass:"#f97316",leaf:"#b91c1c",prop:"dragon",mobs:["dragon","knight","scorpion"]}
+  {id:"leafre",name:"รังมังกรลีฟรี",tier:"xl",minLv:96,maxLv:120,hpBase:11000,hpStep:290,mobAtk:18,exp:1250,meso:180,elems:["fire","lightning"],sky1:"#1c0609",sky2:"#fb7185",hillFar:"#4c0519",hillNear:"#7f1d1d",ground:"#450a0a",soil:"#27090d",grass:"#f97316",leaf:"#b91c1c",prop:"dragon",mobs:["dragon","knight","scorpion"]},
+  {id:"arcane",name:"ป้อมวิญญาณอาร์เคน",tier:"xl",minLv:120,reqLv:120,maxLv:190,hpBase:28000,hpStep:520,mobAtk:28,exp:2400,meso:320,elems:["lightning","water"],sky1:"#0f0524",sky2:"#6d28d9",hillFar:"#3b0764",hillNear:"#581c87",ground:"#2e1065",soil:"#1e1b4b",grass:"#c4b5fd",leaf:"#7c3aed",prop:"forest",mobs:["ghost","knight","dragon"]},
+  {id:"stormspire",name:"หุบเขาอัสนีคราม",tier:"xl",minLv:191,reqLv:120,maxLv:260,hpBase:68000,hpStep:980,mobAtk:40,exp:4200,meso:520,elems:["lightning","fire"],sky1:"#020617",sky2:"#0284c7",hillFar:"#1e3a8a",hillNear:"#0369a1",ground:"#0f172a",soil:"#020617",grass:"#38bdf8",leaf:"#0ea5e9",prop:"canyon",mobs:["knight","bat","dragon"]},
+  {id:"stargrave",name:"สุสานดาราต้องสาป",tier:"xl",minLv:261,reqLv:120,maxLv:330,hpBase:145000,hpStep:1850,mobAtk:55,exp:7200,meso:850,elems:["fire","water"],sky1:"#09040f",sky2:"#be123c",hillFar:"#4c0519",hillNear:"#312e81",ground:"#1f0b2e",soil:"#09040f",grass:"#fb7185",leaf:"#9f1239",prop:"snow",mobs:["yeti","ghost","dragon"]},
+  {id:"eternity",name:"บัลลังก์อนันตกาล",tier:"xl",minLv:331,reqLv:120,maxLv:400,hpBase:320000,hpStep:3600,mobAtk:75,exp:12500,meso:1500,elems:["fire","lightning"],sky1:"#0a0305",sky2:"#f59e0b",hillFar:"#451a03",hillNear:"#78350f",ground:"#27090d",soil:"#0a0305",grass:"#fde047",leaf:"#d97706",prop:"dragon",mobs:["dragon","knight","scorpion"]}
 ];
 
 const BOSS_CONFIG={
@@ -411,7 +415,11 @@ const BOSS_CONFIG={
   ellinia:{bossType:"bat",bossName:"ค้างคาวอสูร",miniName:"ภูตเงาผู้คุม",bossElem:"lightning",miniElem:"nature",tier:"m"},
   perion:{bossType:"scorpion",bossName:"แมงป่องจักรพรรดิ",miniName:"อัศวินพายุ",bossElem:"fire",miniElem:"nature",tier:"l"},
   elnath:{bossType:"yeti",bossName:"เยติยักษ์น้ำแข็ง",miniName:"อัศวินเหมันต์",bossElem:"water",miniElem:"lightning",tier:"xl"},
-  leafre:{bossType:"dragon",bossName:"มังกรเพลิงบรรพกาล",miniName:"มังกรผู้พิทักษ์",bossElem:"fire",miniElem:"lightning",tier:"xl"}
+  leafre:{bossType:"dragon",bossName:"มังกรเพลิงบรรพกาล",miniName:"มังกรผู้พิทักษ์",bossElem:"fire",miniElem:"lightning",tier:"xl"},
+  arcane:{bossType:"ghost",bossName:"ราชินีวิญญาณอาร์เคน",miniName:"ภูตอาร์เคน",bossElem:"lightning",miniElem:"water",tier:"xl"},
+  stormspire:{bossType:"knight",bossName:"ไททันอัสนี",miniName:"อัศวินสายฟ้า",bossElem:"lightning",miniElem:"fire",tier:"xl"},
+  stargrave:{bossType:"yeti",bossName:"จอมเทพดารามืด",miniName:"ผู้คุมสุสานดาว",bossElem:"water",miniElem:"fire",tier:"xl"},
+  eternity:{bossType:"dragon",bossName:"จักรพรรดิอนันตกาล",miniName:"มังกรราชันย์",bossElem:"fire",miniElem:"lightning",tier:"xl"}
 };
 
 const MOB_TIER_MAP={slime:"s",emerald:"s",mushroom:"s",bat:"m",ghost:"m",scorpion:"m",yeti:"l",knight:"l",dragon:"xl"};
@@ -517,7 +525,7 @@ const canvas=$("game"),ctx=canvas.getContext("2d");
 const bgCanvas=document.createElement("canvas"),bgCtx=bgCanvas.getContext("2d");
 let bgKey="";
 const groundY=()=>Math.max(220,innerHeight-100);
-$("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name} (LV.${m.minLv}+)</option>`).join("");
+$("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name} (LV.${m.reqLv??m.minLv}+)</option>`).join("");
 
 function syncBossHudOffset(){
   const hud=$("hud"),bossHud=$("bossHud"),toastEl=$("toast");
@@ -586,7 +594,7 @@ const hasVip=()=>vipUntil>Date.now()||vipUntil>9e12;
 const canGod=()=>admin&&godMode;
 const canExp100=()=>admin&&exp100Mode;
 const hasExp100Gift=()=>exp100Until>Date.now()||exp100Until>9e12;
-const canEnterMap=(map)=>canGod()||state.level>=map.minLv;
+const canEnterMap=(map)=>canGod()||state.level>=(map.reqLv??map.minLv);
 
 function formatExp100GiftRem(){
   if(!hasExp100Gift())return"";
@@ -716,7 +724,7 @@ function ui(force=false){
   if($("healBadge"))$("healBadge").textContent=`${hpPotCount}/${mpPotCount}`;
   if($("vipStatusText"))$("vipStatusText").textContent=vipStatusStr;
   $("mapName").textContent=currentMap.name+(boss?" 👑":miniAlive?" ⚔️":"")+(giftRem?` 🚀 x100 ${giftRem}`:x100?" 🚀":"");
-  $("mapReq").textContent=`เกณฑ์ LV.${currentMap.minLv}–${currentMap.maxLv} • EXP ${currentMap.exp} • HP ~${mobMaxHp}`;
+  $("mapReq").textContent=`มอน LV.${currentMap.minLv}–${currentMap.maxLv} • EXP ${currentMap.exp} • HP ~${mobMaxHp.toLocaleString()}`;
   $("autoBtn").textContent="🤖 Auto: "+(auto?"ON":"OFF");$("vipUid").textContent=uidText;
   const ultBtn=$("ulti");if(ultBtn){ultBtn.textContent=ultLabel;ultBtn.classList.toggle("opacity-60",ultiCd>0)}
   const bossHud=$("bossHud");
@@ -763,14 +771,26 @@ function init(){
 
 function applyMap(mapId,silent=false,forceGodWarp=false){
   const target=MAPS.find(x=>x.id===mapId)||MAPS[0];let m=target;
-  if(!forceGodWarp&&!canEnterMap(target)){m=getRecommendedMapForLevel(state.level);manualWarpMapId="";if(!silent)toast(`ยังไม่ถึงเกณฑ์ LV.${target.minLv} — อยู่ที่ ${m.name}`)}
-  else if(forceGodWarp&&canGod()){manualWarpMapId=target.id}
+  if(!forceGodWarp&&!canEnterMap(target)){
+    m=getRecommendedMapForLevel(state.level);
+    manualWarpMapId="";
+    if(!silent)toast(`ต้อง LV.${target.reqLv??target.minLv} จึงจะเข้า ${target.name} ได้`);
+  }else if(forceGodWarp&&canGod()){
+    manualWarpMapId=target.id;
+  }
   const changed=currentMap.id!==m.id||mobs.length===0;
   currentMap=m;$("mapSelect").value=m.id;bgKey="";
   if(changed){hideBossAlert();state.x=150;drops=[];particles=[];init()}
   ui(true);if(!silent&&currentMap.id===target.id)toast("เข้าสู่ "+m.name);
 }
-function syncMapByLevel(announce=true){if(manualWarpMapId&&canGod())return;const rec=getRecommendedMapForLevel(state.level);if(currentMap.id!==rec.id){applyMap(rec.id,true);if(announce)toast(`เลื่อนแมพอัตโนมัติ: ${rec.name} (LV.${rec.minLv}+)`)}}
+function syncMapByLevel(announce=true){
+  if(manualWarpMapId&&canGod())return;
+  const rec=getRecommendedMapForLevel(state.level);
+  if(currentMap.id!==rec.id){
+    applyMap(rec.id,true);
+    if(announce)toast(`เลื่อนแมพอัตโนมัติ: ${rec.name} (LV.${rec.minLv}+)`);
+  }
+}
 
 applyMap(MAPS[0].id,true);
 const initParams=new URLSearchParams(location.search),initMapParam=initParams.get("map");
@@ -802,11 +822,12 @@ $("elemBtn").onclick=()=>{renderElemModal();$("elemModal").classList.remove("hid
 function renderMapModal(){
   const box=$("mapList");box.replaceChildren();
   for(const m of MAPS){
+    const reqLv=m.reqLv??m.minLv;
     const unlocked=canEnterMap(m),active=currentMap.id===m.id,elemIcons=m.elems.map(id=>ELEMENTS[id]?.icon||"").join(" "),tierInfo=POTION_TIERS[m.tier]||POTION_TIERS.s;
     const btn=document.createElement("button");btn.type="button";
     btn.className="w-full text-left rounded-xl p-2.5 border flex items-center justify-between "+(active?"bg-amber-500/20 border-amber-400 text-amber-200":unlocked?"bg-slate-900/90 border-slate-700 hover:border-cyan-400 text-white":"bg-slate-950/80 border-slate-800 text-slate-500");
-    btn.innerHTML=`<div><div class="font-bold">${m.name} <span class="text-[10px]">${elemIcons}</span></div><div class="text-[10px] opacity-80">EXP ${m.exp} • 🪙 ${m.meso} • ดรอปยา ${tierInfo.label}</div></div><span class="text-[11px] font-bold">${active?"กำลังเล่น":unlocked?`LV.${m.minLv}+`:`ต้อง LV.${m.minLv}`}</span>`;
-    btn.onclick=()=>{if(!unlocked){toast(`ต้อง LV.${m.minLv} จึงจะเข้า ${m.name} ได้`);return}manualWarpMapId=canGod()?m.id:"";applyMap(m.id,false,canGod());$("mapModal").classList.add("hidden")};
+    btn.innerHTML=`<div><div class="font-bold">${m.name} <span class="text-[10px]">${elemIcons}</span></div><div class="text-[10px] opacity-80">มอน LV.${m.minLv}–${m.maxLv} • EXP ${m.exp} • 🪙 ${m.meso}</div></div><span class="text-[11px] font-bold">${active?"กำลังเล่น":unlocked?`LV.${reqLv}+`:`ต้อง LV.${reqLv}`}</span>`;
+    btn.onclick=()=>{if(!unlocked){toast(`ต้อง LV.${reqLv} จึงจะเข้า ${m.name} ได้`);return}manualWarpMapId=canGod()?m.id:"";applyMap(m.id,false,canGod());$("mapModal").classList.add("hidden")};
     box.append(btn);
   }
 }
