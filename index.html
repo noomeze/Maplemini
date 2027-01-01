@@ -337,10 +337,10 @@ const POTION_TIERS={
 
 const MAPS=[
   {id:"henesys",name:"ทุ่งหญ้าเฮเนซิส 1",tier:"s",minLv:1,maxLv:20,hpBase:60,hpStep:8.4,mobAtk:1,exp:5,meso:12,elems:["nature","water"],sky1:"#60a5fa",sky2:"#d1fae5",hill:"#86efac",ground:"#16a34a",grass:"#4ade80",leaf:"#15803d",mobs:["slime","mushroom","emerald"]},
-  {id:"ellinia",name:"ป่าเอลลิเนีย",tier:"s",minLv:21,maxLv:45,hpBase:420,hpStep:23,mobAtk:3,exp:14,meso:28,elems:["nature","lightning"],sky1:"#312e81",sky2:"#6ee7b7",hill:"#34d399",ground:"#065f46",grass:"#10b981",leaf:"#047857",mobs:["bat","ghost","slime"]},
-  {id:"perion",name:"ที่ราบสูงเพเรียน",tier:"m",minLv:46,maxLv:70,hpBase:1500,hpStep:66,mobAtk:7,exp:36,meso:55,elems:["fire","nature"],sky1:"#b45309",sky2:"#fde68a",hill:"#d97706",ground:"#78350f",grass:"#f59e0b",leaf:"#92400e",mobs:["scorpion","knight","mushroom"]},
-  {id:"elnath",name:"ภูเขาหิมะเอลนาธ",tier:"l",minLv:71,maxLv:95,hpBase:4600,hpStep:150,mobAtk:12,exp:88,meso:100,elems:["water","lightning"],sky1:"#0f172a",sky2:"#bae6fd",hill:"#e2e8f0",ground:"#cbd5e1",grass:"#f8fafc",leaf:"#94a3b8",mobs:["yeti","ghost","knight"]},
-  {id:"leafre",name:"รังมังกรลีฟรี",tier:"xl",minLv:96,maxLv:120,hpBase:11000,hpStep:290,mobAtk:18,exp:210,meso:180,elems:["fire","lightning"],sky1:"#450a0a",sky2:"#fca5a5",hill:"#7f1d1d",ground:"#451a03",grass:"#dc2626",leaf:"#991b1b",mobs:["dragon","knight","scorpion"]}
+  {id:"ellinia",name:"ป่าเอลลิเนีย",tier:"s",minLv:21,maxLv:45,hpBase:420,hpStep:23,mobAtk:3,exp:22,meso:28,elems:["nature","lightning"],sky1:"#312e81",sky2:"#6ee7b7",hill:"#34d399",ground:"#065f46",grass:"#10b981",leaf:"#047857",mobs:["bat","ghost","slime"]},
+  {id:"perion",name:"ที่ราบสูงเพเรียน",tier:"m",minLv:46,maxLv:70,hpBase:1500,hpStep:66,mobAtk:7,exp:85,meso:55,elems:["fire","nature"],sky1:"#b45309",sky2:"#fde68a",hill:"#d97706",ground:"#78350f",grass:"#f59e0b",leaf:"#92400e",mobs:["scorpion","knight","mushroom"]},
+  {id:"elnath",name:"ภูเขาหิมะเอลนาธ",tier:"l",minLv:71,maxLv:95,hpBase:4600,hpStep:150,mobAtk:12,exp:320,meso:100,elems:["water","lightning"],sky1:"#0f172a",sky2:"#bae6fd",hill:"#e2e8f0",ground:"#cbd5e1",grass:"#f8fafc",leaf:"#94a3b8",mobs:["yeti","ghost","knight"]},
+  {id:"leafre",name:"รังมังกรลีฟรี",tier:"xl",minLv:96,maxLv:120,hpBase:11000,hpStep:290,mobAtk:18,exp:1250,meso:180,elems:["fire","lightning"],sky1:"#450a0a",sky2:"#fca5a5",hill:"#7f1d1d",ground:"#451a03",grass:"#dc2626",leaf:"#991b1b",mobs:["dragon","knight","scorpion"]}
 ];
 
 const MOB_TIER_MAP={
@@ -348,6 +348,13 @@ const MOB_TIER_MAP={
   bat:"m",ghost:"m",scorpion:"m",
   yeti:"l",knight:"l",
   dragon:"xl"
+};
+
+const MOB_EXP_MULT={
+  slime:0.9,emerald:0.95,mushroom:1.0,
+  bat:1.0,ghost:1.05,scorpion:1.1,
+  yeti:1.1,knight:1.15,
+  dragon:1.25
 };
 
 const SHARE_CAPTIONS=[
@@ -624,10 +631,11 @@ function ui(force=false){
   const ultDisabled=ultiCd>0?1:0;
   const hpText=god?"∞ HP":`${Math.ceil(state.hp)}/${state.maxHp} HP`;
   const mpText=god?"∞ MP":`${Math.ceil(state.mp)}/${state.maxMp} MP`;
-  const expText=state.level>=MAX_LEVEL?`MAX LV.${MAX_LEVEL}`:`${state.exp}/${state.maxExp} EXP`;
+  const expPctNum=state.level>=MAX_LEVEL?100:Math.max(0,Math.min(100,(100*state.exp)/Math.max(1,state.maxExp)));
+  const expText=state.level>=MAX_LEVEL?`MAX LV.${MAX_LEVEL}`:`${state.exp}/${state.maxExp} EXP (${expPctNum.toFixed(1)}%)`;
   const hpPct=Math.max(0,Math.min(100,(100*state.hp)/state.maxHp)).toFixed(1);
   const mpPct=Math.max(0,Math.min(100,(100*state.mp)/state.maxMp)).toFixed(1);
-  const expPct=Math.max(0,Math.min(100,(100*state.exp)/state.maxExp)).toFixed(1);
+  const expPct=expPctNum.toFixed(1);
   const mobMaxHp=Math.round((currentMap?.hpBase||60)+((currentMap?.maxLv||20)-(currentMap?.minLv||1))*(currentMap?.hpStep||8.4));
   const uidText="UID: "+(user?user.uid:"-");
   const hpPotCount=totalPotions(state.hpPotions);
@@ -664,7 +672,7 @@ function ui(force=false){
   if($("healBadge"))$("healBadge").textContent=`${hpPotCount}/${mpPotCount}`;
   if($("vipStatusText"))$("vipStatusText").textContent=vipStatusStr;
   $("mapName").textContent=currentMap.name;
-  $("mapReq").textContent=`เกณฑ์ LV.${currentMap.minLv}–${currentMap.maxLv} • มอน HP ~${mobMaxHp}`;
+  $("mapReq").textContent=`เกณฑ์ LV.${currentMap.minLv}–${currentMap.maxLv} • EXP ${currentMap.exp} • HP ~${mobMaxHp}`;
   $("autoBtn").textContent="🤖 Auto: "+(auto?"ON":"OFF");
   $("vipUid").textContent=uidText;
   const ultBtn=$("ulti");
@@ -680,7 +688,8 @@ function spawn(){
   const span=Math.max(0,(currentMap?.maxLv||20)-(currentMap?.minLv||1));
   const hp=Math.round((currentMap?.hpBase||60)+Math.random()*span*(currentMap?.hpStep||8.4));
   const tier=MOB_TIER_MAP[t]||currentMap?.tier||"s";
-  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp,max:hp,atk:currentMap?.mobAtk||1,exp:currentMap?.exp||5,meso:currentMap?.meso||12,elem,type:t,tier,dir:Math.random()<.5?-1:1};
+  const expMult=MOB_EXP_MULT[t]||1;
+  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp,max:hp,atk:currentMap?.mobAtk||1,exp:Math.max(1,Math.round((currentMap?.exp||5)*expMult)),meso:currentMap?.meso||12,elem,type:t,tier,dir:Math.random()<.5?-1:1};
 }
 function init(){mobs=Array.from({length:24},spawn)}
 
@@ -967,13 +976,15 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
       const col=elemMult>1?"#4ade80":elemMult<1?"#94a3b8":canGod()?"#fef08a":defaultColor;
       addText(m.x+m.w/2,m.y-14,(canGod()?"⚡":"")+prefix+dmg+tag,col);
       if(m.hp<=0){
-        const gainExp=hasVip()?m.exp*2:m.exp;
+        const lvGapBonus=1+Math.max(0,state.level-(currentMap?.minLv||1))*0.012;
+        const gainExp=Math.max(1,Math.round(m.exp*lvGapBonus*(hasVip()?2:1)));
         if(state.level<MAX_LEVEL)state.exp+=gainExp;
+        addText(m.x+m.w/2,m.y-34,`+${gainExp} EXP${hasVip()?" x2":""}`,"#fde047");
         const dropMob=canGod()?{...m,meso:m.meso*5}:m;
         spawnMobDrops(dropMob);
         spawnBurst(m.x+m.w/2,m.y+m.h/2,"#fde047",7);
         while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){
-          state.exp-=state.maxExp;state.level++;state.maxExp=Math.round(state.maxExp*1.16+state.level*48);
+          state.exp-=state.maxExp;state.level++;state.maxExp=Math.round(state.maxExp*1.11+state.level*24);
           state.maxHp+=55;state.hp=state.maxHp;state.maxMp+=12;state.mp=state.maxMp;state.atk+=18;
           leveledUp=true;toast("LEVEL UP! Lv."+state.level);
         }
