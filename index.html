@@ -433,11 +433,11 @@ const GEAR_ITEMS={
 };
 
 const TITLES=[
-  {id:"starter",name:"ผู้พิทักษ์เฮเนซิส",short:"ผู้พิทักษ์",reqOverExp:0,atkPct:0},
-  {id:"arcane",name:"นักล่าอาร์เคน",short:"อาร์เคน",reqOverExp:50000,atkPct:0.02},
-  {id:"storm",name:"ผู้ท้าทายอัสนี",short:"อัสนี",reqOverExp:250000,atkPct:0.04},
-  {id:"star",name:"ผู้พิพากษาดารา",short:"ดารา",reqOverExp:1000000,atkPct:0.07},
-  {id:"eternity",name:"ตำนานอนันตกาล",short:"อนันตกาล",reqOverExp:3500000,atkPct:0.12}
+  {id:"starter",name:"ผู้พิทักษ์เฮเนซิส",short:"ผู้พิทักษ์",reqOverExp:0,atkPct:0,bg:"rgba(15,23,42,.82)",border:"#94a3b8",text:"#e2e8f0",rgb:false},
+  {id:"arcane",name:"นักล่าอาร์เคน",short:"อาร์เคน",reqOverExp:50000,atkPct:0.02,bg:"rgba(30,27,75,.88)",border:"#60a5fa",text:"#bae6fd",rgb:false},
+  {id:"storm",name:"ผู้ท้าทายอัสนี",short:"อัสนี",reqOverExp:250000,atkPct:0.04,bg:"rgba(46,16,101,.9)",border:"#c084fc",text:"#fef08a",rgb:false},
+  {id:"star",name:"ผู้พิพากษาดารา",short:"ดารา",reqOverExp:1000000,atkPct:0.07,bg:"rgba(69,26,3,.92)",border:"#fbbf24",text:"#fde047",rgb:false},
+  {id:"eternity",name:"ตำนานอนันตกาล",short:"อนันตกาล",reqOverExp:3500000,atkPct:0.12,bg:"rgba(9,13,30,.94)",border:"#f472b6",text:"#ffffff",rgb:true}
 ];
 
 const CLASSES={
@@ -1016,7 +1016,7 @@ function renderTitleModal(){
     const unlocked=over>=t.reqOverExp,active=state.titleId===t.id;
     const btn=document.createElement("button");btn.type="button";
     btn.className="w-full rounded-xl p-2.5 border text-left flex items-center justify-between "+(active?"bg-amber-500/20 border-amber-400 text-amber-200":unlocked?"bg-slate-900/90 border-slate-700 hover:border-emerald-400 text-white":"bg-slate-950/80 border-slate-800 text-slate-500");
-    btn.innerHTML=`<div><div class="font-bold">🏅 ${t.name}</div><div class="text-[10px] opacity-80">ATK +${Math.round(t.atkPct*100)}% • ต้องใช้ ${t.reqOverExp.toLocaleString()} EXP สะสม</div></div><span class="text-[11px] font-bold">${active?"สวมใส่อยู่":unlocked?"สวมใส่":"ล็อก"}</span>`;
+    btn.innerHTML=`<div><div class="font-bold">🏅 ${t.name}${t.rgb?' <span class="text-[10px] text-fuchsia-300">RGB</span>':""}</div><div class="text-[10px] opacity-80">ATK +${Math.round(t.atkPct*100)}% • ต้องใช้ ${t.reqOverExp.toLocaleString()} EXP สะสม</div></div><span class="text-[11px] font-bold">${active?"สวมใส่อยู่":unlocked?"สวมใส่":"ล็อก"}</span>`;
     btn.onclick=async()=>{if(!unlocked){toast(`ต้องมี EXP สะสม ${t.reqOverExp.toLocaleString()} ก่อน`);return}state.titleId=t.id;ui(true);renderTitleModal();await save();toast(`สวมใส่ฉายา "${t.name}" แล้ว`)};
     box.append(btn);
   }
@@ -1093,6 +1093,38 @@ function drawMonster(m){
   ctx.fillText(isBoss?`👑 BOSS ${m.name}`:isMini?`⚔️ MINI ${m.name}`:`${ELEMENTS[m.elem]?.icon||""} ${(POTION_TIERS[m.tier]||POTION_TIERS.s).label}`,cx,y-22);
 }
 
+function drawTitleTag(px,py,now){
+  const t=getActiveTitle();if(!t)return;
+  const cx=px+20,y=py-24;
+  const hue=(now*0.18)%360;
+  const borderCol=t.rgb?`hsl(${hue.toFixed(0)}, 98%, 62%)`:t.border;
+  const textCol=t.rgb?`hsl(${((hue+60)%360).toFixed(0)}, 100%, 82%)`:t.text;
+
+  ctx.save();
+  ctx.font="800 11px Kanit";
+  const label=`🏅 ${t.name}`;
+  const padX=10,w=Math.max(66,ctx.measureText(label).width+padX*2),h=20;
+
+  if(t.rgb){
+    ctx.shadowColor=`hsl(${hue.toFixed(0)}, 95%, 60%)`;
+    ctx.shadowBlur=12;
+  }
+  ctx.fillStyle=t.bg;
+  ctx.strokeStyle=borderCol;
+  ctx.lineWidth=t.rgb?2.2:1.5;
+  ctx.beginPath();
+  ctx.roundRect(cx-w/2,y-h/2,w,h,999);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.shadowBlur=0;
+  ctx.fillStyle=textCol;
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  ctx.fillText(label,cx,y+0.5);
+  ctx.restore();
+}
+
 function drawCharacter(px,py){
   const f=state.face,now=performance.now(),isMax=state.level>=MAX_LEVEL,aura=ELEMENTS[playerElem]||ELEMENTS.fire;
   const eqWeapon=GEAR_ITEMS[equippedGear.weapon]||null,eqBack=GEAR_ITEMS[equippedGear.back]||null,eqAura=GEAR_ITEMS[equippedGear.aura]||null;
@@ -1150,6 +1182,7 @@ function drawCharacter(px,py){
   ctx.fillStyle=eqWeapon?wPal.glow:(isMax||canGod()?"#fef08a":"#e2e8f0");
   ctx.beginPath();ctx.moveTo(15,-5);ctx.lineTo(eqWeapon?52:44,-1);ctx.lineTo(15,5);ctx.closePath();ctx.fill();ctx.restore();
   pixelFx.render(ctx,px,py,f);
+  drawTitleTag(px,py,now);
 }
 
 function triggerJump(){if(state.grounded){state.vy=-620;state.grounded=false}}
