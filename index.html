@@ -86,7 +86,7 @@ button{touch-action:manipulation}
       <h2 class="font-extrabold text-amber-300 text-lg">💎 VIP Membership</h2>
       <button type="button" id="closeVipX" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
     </div>
-    <p class="text-sm">VIP ปลดล็อก Auto Farm และ EXP x2</p>
+    <p class="text-sm">VIP ปลดล็อก Auto Farm, ออร่าทอง และ EXP x2</p>
 
     <div class="bg-white text-slate-900 rounded-xl p-3 text-center space-y-2">
       <img id="qrImage" src="35041.jpeg" alt="QR PromptPay 49 บาท" class="w-40 h-40 object-contain mx-auto rounded-lg border border-slate-200" onerror="this.classList.add('hidden'); document.getElementById('qrMissing').classList.remove('hidden')">
@@ -114,6 +114,20 @@ button{touch-action:manipulation}
 <div id="adminModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-3">
   <div class="glass rounded-2xl p-4 w-full max-w-md space-y-2 max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between"><b class="text-purple-300">แผงแอดมิน</b><button type="button" id="closeAdmin">✕</button></div>
+    <div class="flex items-center justify-between rounded-xl bg-slate-900/90 border border-amber-400/40 px-3 py-2">
+      <div>
+        <div class="text-xs font-bold text-amber-300">⚡ God Mode (อมตะ + ดาเมจ x10)</div>
+        <div class="text-[10px] text-slate-400">HP/MP ไม่ลด, โล่ทอง, ฟันกว้างขึ้น</div>
+      </div>
+      <button type="button" id="godBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">OFF</button>
+    </div>
+    <div class="rounded-xl bg-slate-900/90 border border-cyan-400/30 p-2 space-y-1.5">
+      <div class="text-xs font-bold text-cyan-300">🌀 ข้ามแมพ (เฉพาะ God Mode)</div>
+      <div class="flex gap-1.5">
+        <select id="mapSelect" class="flex-1 rounded-lg bg-slate-950 border border-slate-600 p-1.5 text-xs"></select>
+        <button type="button" id="warpMapBtn" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs">วาป</button>
+      </div>
+    </div>
     <input id="targetUid" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-xs" placeholder="UID ผู้เล่น (ว่าง = ตัวเอง)">
     <select id="vipPlan" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-xs">
       <option value="30">VIP 30 วัน</option>
@@ -140,6 +154,14 @@ const firebaseConfig={apiKey:"AIzaSyBiEL1LAsiBAIdoycTOMSICliIFK3co3vs",authDomai
 const ADMIN_EMAIL="noom.eze@gmail.com";
 const LIFETIME_TS=9999999999999;
 
+const MAPS=[
+  {id:"henesys",name:"ทุ่งหญ้าเฮเนซิส 1",sky1:"#60a5fa",sky2:"#d1fae5",hill:"#86efac",ground:"#16a34a",grass:"#4ade80",leaf:"#15803d",mobs:["slime","mushroom","emerald"]},
+  {id:"ellinia",name:"ป่าเอลลิเนีย",sky1:"#312e81",sky2:"#6ee7b7",hill:"#34d399",ground:"#065f46",grass:"#10b981",leaf:"#047857",mobs:["bat","ghost","slime"]},
+  {id:"perion",name:"ที่ราบสูงเพเรียน",sky1:"#b45309",sky2:"#fde68a",hill:"#d97706",ground:"#78350f",grass:"#f59e0b",leaf:"#92400e",mobs:["scorpion","knight","mushroom"]},
+  {id:"elnath",name:"ภูเขาหิมะเอลนาธ",sky1:"#0f172a",sky2:"#bae6fd",hill:"#e2e8f0",ground:"#cbd5e1",grass:"#f8fafc",leaf:"#94a3b8",mobs:["yeti","ghost","knight"]},
+  {id:"leafre",name:"รังมังกรลีฟรี",sky1:"#450a0a",sky2:"#fca5a5",hill:"#7f1d1d",ground:"#451a03",grass:"#dc2626",leaf:"#991b1b",mobs:["dragon","knight","scorpion"]}
+];
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const functions=getFunctions(app);
@@ -147,13 +169,15 @@ const db=getFirestore(app);
 const call=(name)=>httpsCallable(functions,name);
 const $=id=>document.getElementById(id);
 
-let user=null,admin=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false;
-const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0};
+let user=null,admin=false,godMode=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false,currentMap=MAPS[0];
+const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,runPhase:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0};
 const keys={left:false,right:false,jump:false};
 let mobs=[],drops=[],texts=[],cam=0,attackCd=0,skillCd=0,toastTimer=null;
 
 const canvas=$("game"),ctx=canvas.getContext("2d");
 const groundY=()=>innerHeight-100;
+
+$("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name}</option>`).join("");
 
 function applyHudCollapse(){
   const mobile=innerWidth<640;
@@ -166,18 +190,26 @@ function resize(){
   canvas.width=innerWidth*devicePixelRatio;
   canvas.height=innerHeight*devicePixelRatio;
   ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
-  if(state.grounded||state.y===0)state.y=groundY()-58;
+  if(state.grounded||state.y===0)state.y=groundY()-66;
   else state.y+=groundY()-prevGround;
   applyHudCollapse();
 }
 addEventListener("resize",resize);
-state.y=groundY()-58;
+state.y=groundY()-66;
 resize();
 $("toggleHud").onclick=()=>{hudCollapsed=!hudCollapsed;applyHudCollapse()};
 
 function toast(s){$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2200)}
 function addText(x,y,t,c="#fde047"){texts.push({x,y,t,c,life:0.8})}
 const hasVip=()=>vipUntil>Date.now()||vipUntil>9e12;
+const canGod=()=>admin&&godMode;
+
+function syncGodButton(){
+  const b=$("godBtn");
+  if(!b)return;
+  b.textContent=godMode?"ON":"OFF";
+  b.className="px-3 py-1.5 rounded-lg text-xs font-extrabold "+(godMode?"bg-amber-400 text-slate-950 shadow-[0_0_12px_rgba(251,191,36,.8)]":"bg-slate-700 text-slate-200");
+}
 
 function ui(){
   $("level").textContent=state.level;
@@ -185,19 +217,32 @@ function ui(){
   $("hpbar").style.width=Math.max(0,Math.min(100,100*state.hp/state.maxHp))+"%";
   $("mpbar").style.width=Math.max(0,Math.min(100,100*state.mp/state.maxMp))+"%";
   $("expbar").style.width=Math.max(0,Math.min(100,100*state.exp/state.maxExp))+"%";
-  $("hpText").textContent=`${Math.ceil(state.hp)}/${state.maxHp} HP`;
-  $("mpText").textContent=`${Math.ceil(state.mp)}/${state.maxMp} MP`;
+  $("hpText").textContent=canGod()?"∞ HP":`${Math.ceil(state.hp)}/${state.maxHp} HP`;
+  $("mpText").textContent=canGod()?"∞ MP":`${Math.ceil(state.mp)}/${state.maxMp} MP`;
   $("expText").textContent=`${state.exp}/${state.maxExp} EXP`;
   $("autoBtn").textContent="🤖 Auto: "+(auto?"ON":"OFF");
   $("vipUid").textContent="UID: "+(user?user.uid:"-");
+  syncGodButton();
 }
 
 function spawn(){
-  const t=["slime","mushroom","emerald","scorpion","yeti","bat","ghost","knight","dragon"][Math.floor(Math.random()*9)];
+  const pool=currentMap?.mobs||["slime","mushroom","emerald"];
+  const t=pool[Math.floor(Math.random()*pool.length)];
   return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp:45+state.level*12,max:45+state.level*12,type:t,dir:Math.random()<.5?-1:1};
 }
 function init(){mobs=Array.from({length:12},spawn)}
 init();
+
+function applyMap(mapId,silent=false){
+  const m=MAPS.find(x=>x.id===mapId)||MAPS[0];
+  currentMap=m;
+  $("mapName").textContent=m.name;
+  $("mapSelect").value=m.id;
+  state.x=150;
+  drops=[];
+  init();
+  if(!silent)toast("วาปไปยัง "+m.name);
+}
 
 function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 
@@ -235,26 +280,148 @@ function drawMonster(m){
   ctx.fillStyle="#111827";ctx.fillRect(x,y-9,m.w,5);ctx.fillStyle="#ef4444";ctx.fillRect(x,y-9,m.w*Math.max(0,m.hp/m.max),5);
 }
 
+function drawCharacter(px,py){
+  const f=state.face;
+  const moving=keys.left||keys.right||(auto&&hasVip());
+  const bob=state.grounded?(moving?Math.sin(state.runPhase)*2.5:Math.sin(performance.now()/300)*1.2):-3;
+  const legSwing=state.grounded?(moving?Math.sin(state.runPhase)*6:0):5;
+  const atkSwing=state.atkAnim>0?Math.sin((1-state.atkAnim/0.24)*Math.PI):0;
+
+  ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(px+20,py+65,18,5,0,0,7);ctx.fill();
+
+  if(canGod()||hasVip()){
+    const pulse=0.55+0.35*Math.sin(performance.now()/160);
+    ctx.save();
+    ctx.strokeStyle=canGod()?`rgba(251,191,36,${pulse})`:`rgba(56,189,248,${pulse*0.7})`;
+    ctx.lineWidth=canGod()?3:2;
+    ctx.beginPath();ctx.ellipse(px+20,py+34,canGod()?34:28,38,0,0,7);ctx.stroke();
+    ctx.restore();
+  }
+
+  const capeWave=Math.sin(performance.now()/140+state.runPhase)*4;
+  ctx.fillStyle=canGod()?"#f59e0b":"#b91c1c";
+  ctx.beginPath();
+  ctx.moveTo(px+18-f*4,py+28+bob);
+  ctx.quadraticCurveTo(px+18-f*26,py+38+bob+capeWave,px+18-f*22,py+58+bob);
+  ctx.lineTo(px+18-f*5,py+52+bob);
+  ctx.closePath();ctx.fill();
+
+  const legL=py+47+bob+legSwing;
+  const legR=py+47+bob-legSwing;
+  rounded(px+10,py+45+bob,8,12,3,"#1e293b");
+  rounded(px+22,py+45+bob,8,12,3,"#1e293b");
+  rounded(px+8,legL+7,12,7,3,"#78350f");
+  rounded(px+20,legR+7,12,7,3,"#78350f");
+
+  const bodyGrad=ctx.createLinearGradient(px,py+25,px,py+50);
+  bodyGrad.addColorStop(0,canGod()?"#fde047":"#38bdf8");
+  bodyGrad.addColorStop(1,canGod()?"#b45309":"#0369a1");
+  rounded(px+8,py+27+bob,24,22,7,bodyGrad);
+  ctx.fillStyle="#f8fafc";
+  ctx.beginPath();ctx.moveTo(px+14,py+27+bob);ctx.lineTo(px+20,py+36+bob);ctx.lineTo(px+26,py+27+bob);ctx.closePath();ctx.fill();
+  rounded(px+8,py+42+bob,24,4,2,"#fbbf24");
+
+  const hy=py+15+bob;
+  ctx.fillStyle="#fde68a";
+  ctx.beginPath();
+  ctx.moveTo(px+7,hy-8);
+  ctx.quadraticCurveTo(px+20,hy-17,px+33,hy-8);
+  ctx.quadraticCurveTo(px+33,hy+10,px+20,hy+15);
+  ctx.quadraticCurveTo(px+7,hy+10,px+7,hy-8);
+  ctx.fill();
+
+  const eyeX=px+20+f*6;
+  rounded(eyeX-6,hy-3,5,7,2.5,"#0f172a");
+  rounded(eyeX+2,hy-3,5,7,2.5,"#0f172a");
+  ctx.fillStyle="#fff";
+  ctx.beginPath();ctx.arc(eyeX-4.5,hy-1,1.6,0,7);ctx.arc(eyeX+3.5,hy-1,1.6,0,7);ctx.fill();
+
+  const hairCol=canGod()?"#fef08a":"#3b2314";
+  ctx.fillStyle=hairCol;
+  ctx.beginPath();
+  ctx.moveTo(px+5,hy-4);
+  ctx.quadraticCurveTo(px+12,hy-23,px+28,hy-19);
+  ctx.lineTo(px+35,hy-5);
+  ctx.lineTo(px+29,hy-8);
+  ctx.lineTo(px+24,hy-2);
+  ctx.lineTo(px+19,hy-9);
+  ctx.lineTo(px+13,hy-3);
+  ctx.lineTo(px+6,hy-8);
+  ctx.closePath();ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(px+20-f*12,hy-7);
+  ctx.lineTo(px+20-f*19,hy+12+capeWave*0.4);
+  ctx.lineTo(px+20-f*9,hy+6);
+  ctx.closePath();ctx.fill();
+
+  ctx.save();
+  ctx.translate(px+20+f*11,py+34+bob);
+  ctx.rotate(f*(0.25-atkSwing*1.35));
+  rounded(-4,-3,13,7,3,"#fde68a");
+  rounded(7,-2,6,4,1,"#78350f");
+  rounded(12,-7,3,14,1.5,"#fbbf24");
+  ctx.fillStyle=canGod()?"#fef08a":"#e2e8f0";
+  ctx.beginPath();ctx.moveTo(15,-4);ctx.lineTo(42,-1);ctx.lineTo(15,4);ctx.closePath();ctx.fill();
+  ctx.restore();
+
+  if(state.atkAnim>0){
+    ctx.save();
+    ctx.strokeStyle=canGod()?"#fef08a":"#fde047";
+    ctx.lineWidth=canGod()?8:5;
+    ctx.shadowColor=canGod()?"#f59e0b":"#fde047";
+    ctx.shadowBlur=12;
+    ctx.beginPath();
+    if(f===1)ctx.arc(px+24,py+32,canGod()?52:38,-0.9,0.9);
+    else ctx.arc(px+16,py+32,canGod()?52:38,Math.PI-0.9,Math.PI+0.9);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if(state.skillAnim>0){
+    ctx.save();
+    ctx.strokeStyle="#38bdf8";ctx.lineWidth=4;ctx.shadowColor="#38bdf8";ctx.shadowBlur=16;
+    const bx=px+20+f*75;
+    ctx.beginPath();ctx.moveTo(bx-15,py-90);ctx.lineTo(bx+8,py-30);ctx.lineTo(bx-10,py-25);ctx.lineTo(bx+16,py+58);ctx.stroke();
+    ctx.restore();
+  }
+
+  const tags=[];
+  if(canGod())tags.push({t:"⚡ GOD",c:"#fde047"});
+  else if(auto)tags.push({t:"AUTO",c:"#4ade80"});
+  if(tags.length){
+    ctx.font="bold 11px Kanit";ctx.textAlign="center";
+    ctx.fillStyle=tags[0].c;ctx.fillText(tags[0].t,px+20,py-10);
+  }
+}
+
 function triggerJump(){
   if(state.grounded){state.vy=-620;state.grounded=false}
 }
 
 function attack(skill=false){
-  if(skill){if(skillCd>0||state.mp<12)return;state.mp-=12;skillCd=.55}
-  else{if(attackCd>0)return;attackCd=.22}
+  if(skill){
+    if(!canGod()&&(skillCd>0||state.mp<12))return;
+    if(!canGod())state.mp-=12;
+    skillCd=canGod()?.16:.55;
+    state.skillAnim=0.25;
+  }else{
+    if(!canGod()&&attackCd>0)return;
+    attackCd=canGod()?.09:.22;
+  }
   state.atkAnim=skill?0.24:0.16;
 
-  const rangeX=skill?220:115;
-  const dmg=skill?state.atk*2:state.atk;
+  const mult=canGod()?10:1;
+  const rangeX=(skill?220:115)*(canGod()?1.45:1);
+  const dmg=(skill?state.atk*2:state.atk)*mult;
   let hitAny=false;
   for(const m of mobs){
     const dx=m.x-state.x;
-    const inFront=(dx*state.face)>=-35||skill;
+    const inFront=(dx*state.face)>=-35||skill||canGod();
     if(inFront&&Math.abs(dx)<rangeX){
       m.hp-=dmg;hitAny=true;
-      addText(m.x+m.w/2,m.y-14,(skill?"⚡":"")+dmg,skill?"#38bdf8":"#fde047");
+      addText(m.x+m.w/2,m.y-14,(canGod()?"⚡":"")+(skill?"✦":"")+dmg,canGod()?"#fef08a":skill?"#38bdf8":"#fde047");
       if(m.hp<=0){
-        state.exp+=hasVip()?24:12;state.mesos+=10;drops.push({x:m.x,y:m.y,val:10});
+        state.exp+=hasVip()?24:12;state.mesos+=canGod()?50:10;drops.push({x:m.x,y:m.y,val:10});
         if(state.exp>=state.maxExp){
           state.exp-=state.maxExp;state.level++;
           state.maxExp=Math.round(state.maxExp*1.3+state.level*35);
@@ -269,10 +436,13 @@ function attack(skill=false){
 }
 
 function update(dt){
-  attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);state.atkAnim=Math.max(0,state.atkAnim-dt);
-  const floor=groundY()-58;
-  if(keys.left){state.x-=260*dt;state.face=-1}
-  if(keys.right){state.x+=260*dt;state.face=1}
+  attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);
+  state.atkAnim=Math.max(0,state.atkAnim-dt);state.skillAnim=Math.max(0,state.skillAnim-dt);
+  const floor=groundY()-66;
+  const speed=canGod()?390:260;
+  let moved=false;
+  if(keys.left){state.x-=speed*dt;state.face=-1;moved=true}
+  if(keys.right){state.x+=speed*dt;state.face=1;moved=true}
   if(keys.jump)triggerJump();
 
   state.vy+=1500*dt;state.y+=state.vy*dt;
@@ -282,18 +452,22 @@ function update(dt){
   for(const m of mobs){
     m.y=groundY()-m.h;m.x+=m.dir*35*dt;
     if(m.x<20||m.x>1550)m.dir*=-1;
-    if(Math.abs(m.x-state.x)<34&&Math.random()<dt*.35)state.hp=Math.max(1,state.hp-1);
+    if(!canGod()&&Math.abs(m.x-state.x)<34&&Math.random()<dt*.35)state.hp=Math.max(1,state.hp-1);
   }
+
+  if(canGod()){state.hp=state.maxHp;state.mp=state.maxMp}
 
   if(auto&&hasVip()){
     const m=mobs.slice().sort((a,b)=>Math.abs(a.x-state.x)-Math.abs(b.x-state.x))[0];
     if(m){
       const dx=m.x-state.x;
-      if(Math.abs(dx)>65){state.x+=Math.sign(dx)*190*dt;state.face=Math.sign(dx)}
+      if(Math.abs(dx)>65){state.x+=Math.sign(dx)*190*dt;state.face=Math.sign(dx);moved=true}
       else attack(false);
-      if(Math.abs(dx)<180&&state.mp>=12)attack(true);
+      if(Math.abs(dx)<180&&(canGod()||state.mp>=12))attack(true);
     }
   }
+
+  if(moved)state.runPhase+=dt*14;
 
   for(const t of texts){t.y-=48*dt;t.life-=dt}
   texts=texts.filter(t=>t.life>0);
@@ -307,35 +481,22 @@ function draw(){
   const gY=groundY();
   ctx.clearRect(0,0,innerWidth,innerHeight);
   const g=ctx.createLinearGradient(0,0,0,innerHeight);
-  g.addColorStop(0,"#60a5fa");g.addColorStop(1,"#d1fae5");
+  g.addColorStop(0,currentMap.sky1);g.addColorStop(1,currentMap.sky2);
   ctx.fillStyle=g;ctx.fillRect(0,0,innerWidth,innerHeight);
 
-  ctx.fillStyle="#86efac";
+  ctx.fillStyle=currentMap.hill;
   for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(i*240-cam*.25,gY+10,130,Math.PI,0);ctx.fill()}
-  ctx.fillStyle="#16a34a";ctx.fillRect(-cam,gY+5,1600,140);
-  ctx.fillStyle="#4ade80";ctx.fillRect(-cam,gY,1600,9);
+  ctx.fillStyle=currentMap.ground;ctx.fillRect(-cam,gY+5,1600,140);
+  ctx.fillStyle=currentMap.grass;ctx.fillRect(-cam,gY,1600,9);
 
   for(let i=0;i<12;i++){
     const x=i*145-cam;
-    ctx.fillStyle="#854d0e";ctx.fillRect(x+20,gY-75,14,75);
-    ctx.fillStyle="#15803d";ctx.beginPath();ctx.arc(x+27,gY-90,45,0,7);ctx.fill();
+    ctx.fillStyle="#78350f";ctx.fillRect(x+20,gY-75,14,75);
+    ctx.fillStyle=currentMap.leaf;ctx.beginPath();ctx.arc(x+27,gY-90,45,0,7);ctx.fill();
   }
 
   for(const m of mobs){m.y=gY-m.h;drawMonster(m)}
-
-  const px=state.x-cam,py=state.y;
-  ctx.fillStyle="#dc2626";ctx.beginPath();ctx.moveTo(px+10,py+25);ctx.lineTo(px-state.face*18+10,py+48);ctx.lineTo(px+10,py+42);ctx.fill();
-  rounded(px+7,py+25,25,25,7,"#0284c7");
-  ctx.fillStyle="#fde68a";ctx.beginPath();ctx.arc(px+19,py+15,15,0,7);ctx.fill();
-  ctx.fillStyle="#78350f";ctx.beginPath();ctx.arc(px+19,py+10,15,Math.PI,7);ctx.fill();
-  rounded(px+19+state.face*6-2,py+13,4,5,2,"#111827");
-  ctx.fillStyle="#64748b";ctx.fillRect(px+10,py+47,8,12);ctx.fillRect(px+23,py+47,8,12);
-
-  if(state.atkAnim>0){
-    ctx.strokeStyle="#fde047";ctx.lineWidth=5;ctx.beginPath();
-    ctx.arc(px+19+state.face*22,py+30,34,-0.7,0.7);ctx.stroke();
-  }
-  if(auto){ctx.fillStyle="#16a34a";ctx.font="bold 12px Kanit";ctx.textAlign="center";ctx.fillText("AUTO",px+19,py-8)}
+  drawCharacter(state.x-cam,state.y);
 
   for(const t of texts){
     ctx.globalAlpha=Math.max(0,t.life/0.8);
@@ -391,32 +552,35 @@ function syncAdminButton(){
   const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL && user?.emailVerified===true;
   const show=Boolean(admin || emailVerifiedAdmin);
   $("adminBtn").classList.toggle("hidden",!show);
+  if(!show)godMode=false;
 }
 
 async function save(){
   if(!user)return;
-  const payload={level:state.level,exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos};
+  const payload={level:state.level,exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos,godMode:admin&&godMode,mapId:currentMap.id};
   if(!useDirectDb){try{await call("saveGame")(payload);return}catch(_){useDirectDb=true}}
   try{await setDoc(doc(db,"users",user.uid),{...payload,email:user.email||"",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("save:",e.message)}
 }
 
 async function load(){
   const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL && user?.emailVerified===true;
+  let d={};
   try{
-    const r=await call("loadGame")();const d=r.data||{};
+    const r=await call("loadGame")();d=r.data||{};
     for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
-    vipUntil=Number(d.vipUntil||0);admin=Boolean(d.isAdmin||emailVerifiedAdmin);useDirectDb=false;
+    vipUntil=Number(d.vipUntil||0);admin=Boolean(d.isAdmin||emailVerifiedAdmin);godMode=Boolean(admin&&d.godMode);useDirectDb=false;
   }catch(_){
     useDirectDb=true;
     const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);
     if(!snap.exists()){
-      await setDoc(ref,{email:user.email||"",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,createdAt:serverTimestamp()},{merge:true});
+      await setDoc(ref,{email:user.email||"",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,mapId:MAPS[0].id,createdAt:serverTimestamp()},{merge:true});
       snap=await getDoc(ref);
     }
-    const d=snap.data()||{};
+    d=snap.data()||{};
     for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
-    vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;
+    vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;godMode=Boolean(admin&&d.godMode);
   }
+  if(d.mapId)applyMap(d.mapId,true);
   syncAdminButton();
   $("account").textContent=(admin?"👑 ":"")+((user.email||user.uid));
   ui();
@@ -424,7 +588,7 @@ async function load(){
 
 onAuthStateChanged(auth,async u=>{
   user=u;
-  if(!u){$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;syncAdminButton();return}
+  if(!u){$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;syncAdminButton();return}
   $("login").classList.add("hidden");await load();toast("เข้าสู่ระบบสำเร็จ");
 });
 
@@ -451,8 +615,26 @@ $("sendSlip").onclick=async()=>{
   }catch(e){$("slipStatus").textContent="ส่งไม่สำเร็จ: "+e.message}
 };
 
-$("adminBtn").onclick=()=>{if(admin)$("adminModal").classList.remove("hidden")};
+$("adminBtn").onclick=()=>{if(admin){syncGodButton();$("mapSelect").value=currentMap.id;$("adminModal").classList.remove("hidden")}};
 $("closeAdmin").onclick=()=>$("adminModal").classList.add("hidden");
+
+$("godBtn").onclick=async()=>{
+  if(!admin)return;
+  godMode=!godMode;
+  if(godMode){state.hp=state.maxHp;state.mp=state.maxMp}
+  syncGodButton();
+  ui();
+  await save();
+  toast(godMode?"เปิด God Mode แล้ว":"ปิด God Mode แล้ว");
+};
+
+$("warpMapBtn").onclick=async()=>{
+  if(!admin)return;
+  if(!godMode){toast("ต้องเปิด God Mode ก่อนจึงจะข้ามแมพได้");return}
+  applyMap($("mapSelect").value);
+  await save();
+  $("adminModal").classList.add("hidden");
+};
 
 $("grantVip").onclick=async()=>{
   try{
