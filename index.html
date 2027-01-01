@@ -98,11 +98,7 @@ button{touch-action:manipulation}
       <p class="text-xs text-slate-300">เลือกวิธีเข้าสู่ระบบหรือเข้าเล่นไว</p>
     </div>
     <button type="button" id="google" class="w-full bg-white text-slate-900 font-bold rounded-xl py-2 text-sm">เข้าสู่ระบบด้วย Google</button>
-    <div class="grid grid-cols-3 gap-1.5">
-      <button type="button" id="facebookLogin" class="bg-[#1877F2] text-white font-bold rounded-xl py-2 text-xs">Facebook</button>
-      <button type="button" id="lineLogin" class="bg-[#06C755] text-white font-bold rounded-xl py-2 text-xs">LINE</button>
-      <button type="button" id="tiktokLogin" class="bg-slate-900 border border-cyan-300/60 text-cyan-200 font-bold rounded-xl py-2 text-xs">TikTok</button>
-    </div>
+    <button type="button" id="facebookLogin" class="w-full bg-[#1877F2] text-white font-bold rounded-xl py-2 text-sm">เข้าสู่ระบบด้วย Facebook</button>
     <button type="button" id="guestSignIn" class="w-full bg-emerald-500 text-slate-950 font-extrabold rounded-xl py-2 text-sm">⚡ เข้าเล่นไว (Guest ไม่ต้องสมัคร)</button>
     <div class="border-t border-white/15 pt-2 space-y-2">
       <input id="email" type="email" placeholder="อีเมล" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
@@ -275,7 +271,7 @@ button{touch-action:manipulation}
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,FacebookAuthProvider,signInWithPopup,signInWithRedirect,signInAnonymously,signInWithCustomToken,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,FacebookAuthProvider,signInWithPopup,signInWithRedirect,signInAnonymously,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
 import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,limit,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -283,8 +279,6 @@ const firebaseConfig={apiKey:"AIzaSyBiEL1LAsiBAIdoycTOMSICliIFK3co3vs",authDomai
 const ADMIN_EMAIL="noom.eze@gmail.com";
 const LIFETIME_TS=9999999999999;
 const MAX_LEVEL=120;
-const LINE_AUTH_URL="";
-const TIKTOK_AUTH_URL="";
 
 const ELEMENTS={
   fire:{id:"fire",name:"ไฟ",icon:"🔥",beats:"nature",weak:"water",core:"253,186,116",mid:"239,68,68",ring1:"251,146,60",ring2:"248,113,113",cape:"#dc2626",label:"MAX 120 · FLAME"},
@@ -453,18 +447,6 @@ applyMap(MAPS[0].id,true);
 
 const initParams=new URLSearchParams(location.search);
 const initMapParam=initParams.get("map");
-
-(async()=>{
-  const customToken=initParams.get("auth_token");
-  if(customToken){
-    try{
-      await signInWithCustomToken(auth,customToken);
-      history.replaceState({},document.title,location.pathname+(initMapParam?`?map=${encodeURIComponent(initMapParam)}`:""));
-    }catch(e){
-      $("loginError").textContent=formatAuthError(e);
-    }
-  }
-})();
 
 function renderElemModal(){
   const box=$("elemList");
@@ -841,7 +823,6 @@ shareBannerImg.src="share-banner.jpg";
 function getShareUrl(){
   const u=new URL(location.href);
   u.searchParams.set("map",currentMap.id);
-  u.searchParams.delete("auth_token");
   return u.toString();
 }
 function updateShareLinks(){
@@ -1052,18 +1033,6 @@ $("facebookLogin").onclick=async()=>{
     }else{$("loginError").textContent=formatAuthError(e)}
   }
 };
-function startCustomSocialLogin(providerName,authUrl){
-  $("loginError").textContent="";
-  if(!authUrl){
-    $("loginError").textContent=`ล็อกอิน ${providerName} ต้องตั้งค่า endpoint ฝั่งเซิร์ฟเวอร์ก่อน (หรือใช้ Google/Guest ชั่วคราว)`;
-    return;
-  }
-  const target=new URL(authUrl,location.href);
-  target.searchParams.set("redirect_uri",getShareUrl());
-  location.href=target.toString();
-}
-$("lineLogin").onclick=()=>startCustomSocialLogin("LINE",LINE_AUTH_URL);
-$("tiktokLogin").onclick=()=>startCustomSocialLogin("TikTok",TIKTOK_AUTH_URL);
 $("guestSignIn").onclick=async()=>{
   $("loginError").textContent="";
   try{await signInAnonymously(auth)}catch(e){$("loginError").textContent=formatAuthError(e)}
