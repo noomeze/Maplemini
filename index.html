@@ -1,1073 +1,503 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MapleStory Mini - ทุ่งหญ้าแห่งเฮเนซิส</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'Kanit', sans-serif;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: manipulation;
-      overflow: hidden;
-      background: #0f172a;
-    }
-    canvas { display: block; width: 100%; height: 100%; }
-    .ui-glass {
-      background: rgba(15, 23, 42, 0.84);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-    }
-    @media (max-width: 639px) {
-      #game-hud { padding: 6px; gap: 5px; }
-      #game-hud .ui-glass { padding: 6px 8px; border-radius: 11px; }
-      #game-hud button { padding: 5px 8px; font-size: 10px; border-radius: 8px; }
-      #ui-map-req { display: none; }
-      #hud-actions.collapsed { display: none; }
-      #hud-stats.collapsed { display: none; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MapleStory Mini</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Kanit,sans-serif;background:#0f172a;color:#fff;overflow:hidden;touch-action:manipulation;user-select:none}
+canvas{display:block;width:100%;height:100%}
+.glass{background:rgba(15,23,42,.86);backdrop-filter:blur(9px);border:1px solid #ffffff26}
+button{touch-action:manipulation}
+.hidden{display:none!important}
+@media (max-width:639px){
+  #hudActions.collapsed,#hudStats.collapsed{display:none}
+}
+</style>
 </head>
-<body class="h-screen w-screen relative overflow-hidden bg-slate-900 text-white">
+<body>
+<div class="fixed inset-0"><canvas id="game"></canvas></div>
 
-  <div id="canvas-container" class="w-full h-full relative">
-    <canvas id="gameCanvas"></canvas>
+<header id="hud" class="fixed z-20 top-0 left-0 right-0 p-2 flex flex-wrap justify-between gap-2 pointer-events-none">
+  <div class="glass rounded-xl p-2 pointer-events-auto flex items-center gap-2">
+    <div>
+      <div class="font-extrabold text-amber-300 text-sm" id="mapName">ทุ่งหญ้าเฮเนซิส 1</div>
+      <div class="text-[10px] text-cyan-300 truncate max-w-[170px]" id="account">ยังไม่เข้าสู่ระบบ</div>
+    </div>
+    <button type="button" id="toggleHud" class="sm:hidden bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs font-bold text-amber-300">☰</button>
   </div>
 
-  <!-- Toast -->
-  <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-300">
-    <div class="ui-glass px-4 py-1.5 rounded-full border border-yellow-400/50 shadow-2xl">
-      <span id="toast-text" class="text-xs sm:text-sm font-bold text-yellow-300">แจ้งเตือน</span>
-    </div>
+  <div id="hudActions" class="glass rounded-xl p-2 flex gap-1 pointer-events-auto flex-wrap justify-end">
+    <button type="button" class="bg-emerald-700 rounded-lg px-2 py-1 text-xs" id="autoBtn">🤖 Auto: OFF</button>
+    <button type="button" class="bg-amber-500 text-slate-950 rounded-lg px-2 py-1 text-xs font-bold" id="vipBtn">💎 VIP</button>
+    <button type="button" class="bg-purple-700 rounded-lg px-2 py-1 text-xs hidden" id="adminBtn">แอดมิน</button>
+    <button type="button" class="bg-rose-800 rounded-lg px-2 py-1 text-xs" id="logoutBtn">ออก</button>
   </div>
 
-  <!-- Top HUD -->
-  <div id="game-hud" class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <div class="ui-glass rounded-xl px-3 py-1.5 pointer-events-auto shadow-lg flex items-center gap-2">
-      <div>
-        <div class="flex items-center gap-1.5">
-          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="ui-map-name" class="font-bold text-xs sm:text-sm text-yellow-300">ทุ่งหญ้าเฮเนซิส 1</span>
-        </div>
-        <div class="flex items-center gap-2 text-[10px] sm:text-[11px] text-slate-300">
-          <span id="ui-account-name" class="text-cyan-300 font-semibold truncate max-w-[130px] sm:max-w-[190px]">👤 ยังไม่ล็อคอิน</span>
-          <span id="ui-map-req" class="truncate max-w-[180px]">แมพถัดไป Lv.10</span>
-        </div>
-      </div>
-      <button id="btn-toggle-hud" onclick="toggleHudCollapse()" class="sm:hidden bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-1 rounded-lg text-[11px] font-extrabold text-amber-300 active:scale-95">
-        ☰
-      </button>
+  <div id="hudStats" class="glass rounded-xl p-2 w-full sm:w-auto sm:min-w-80 pointer-events-auto">
+    <div class="flex justify-between text-xs"><b>LV.<span id="level">1</span></b><b>🪙 <span id="mesos">0</span></b></div>
+    <div class="grid grid-cols-2 gap-1 mt-1">
+      <div class="h-3 bg-slate-800 rounded overflow-hidden"><div id="hpbar" class="h-full bg-rose-500 w-full"></div></div>
+      <div class="h-3 bg-slate-800 rounded overflow-hidden"><div id="mpbar" class="h-full bg-sky-500 w-full"></div></div>
     </div>
-
-    <div id="hud-actions" class="flex flex-wrap items-center justify-end gap-1.5 pointer-events-auto">
-      <button id="btn-auto" onclick="toggleAutoFarm()" class="ui-glass hover:bg-slate-800 px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border border-slate-500/40 active:scale-95">
-        <span id="auto-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-        <span>🤖 ออโต้</span>
-        <span id="auto-status" class="text-[10px] text-amber-300">LOCK</span>
-      </button>
-      <button id="btn-exp2x" onclick="handleExp2xClick()" class="ui-glass hover:bg-slate-800 px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 border border-yellow-400/40 text-yellow-200 active:scale-95">
-        <span>⚡ x2</span>
-        <span id="exp2x-status" class="text-[10px] text-amber-300">LOCK</span>
-      </button>
-      <button onclick="openVipPopup()" class="bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-500 hover:brightness-110 text-slate-950 px-3 py-1.5 rounded-xl text-[11px] font-extrabold shadow-lg active:scale-95">
-        💎 VIP
-      </button>
-      <button id="btn-admin-dev" onclick="toggleAdminPanel()" class="hidden bg-purple-600/90 hover:bg-purple-500 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border border-purple-300/50 active:scale-95">
-        🛠️ แอดมิน
-      </button>
-      <button onclick="logout()" class="ui-glass hover:bg-rose-900/70 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border border-rose-500/40 text-rose-200 active:scale-95">
-        ออก
-      </button>
-    </div>
-
-    <div id="hud-stats" class="w-full lg:w-auto lg:flex-1 lg:max-w-xl ui-glass rounded-xl px-2.5 py-1.5 shadow-xl pointer-events-auto">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <div class="bg-gradient-to-b from-amber-400 to-orange-600 text-slate-950 font-extrabold px-2 py-0.5 rounded-lg text-xs shadow">
-            LV.<span id="ui-level">1</span>
-          </div>
-          <div class="text-xs font-bold text-yellow-300">🪙 <span id="ui-mesos">0</span></div>
-        </div>
-
-        <div class="flex-1 min-w-[140px] space-y-1">
-          <div class="grid grid-cols-2 gap-1.5">
-            <div class="relative h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-600">
-              <div id="ui-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-150" style="width:100%"></div>
-              <span id="ui-hp-text" class="absolute inset-0 flex items-center justify-center text-[9px] font-bold">150/150</span>
-            </div>
-            <div class="relative h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-600">
-              <div id="ui-mp-bar" class="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-150" style="width:100%"></div>
-              <span id="ui-mp-text" class="absolute inset-0 flex items-center justify-center text-[9px] font-bold">80/80</span>
-            </div>
-          </div>
-          <div class="relative h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-600">
-            <div id="ui-exp-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150" style="width:0%"></div>
-            <span id="ui-exp-text" class="absolute inset-0 flex items-center justify-center text-[8.5px] font-bold text-slate-950">0 / 180 (0%)</span>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-1">
-          <button onclick="useHpPotion()" title="กด 1" class="bg-rose-600/85 hover:bg-rose-500 px-2 py-1 rounded-lg text-[10px] font-bold border border-rose-400/50 active:scale-95">
-            🧪 <span id="ui-hp-pots">10</span>
-          </button>
-          <button onclick="useMpPotion()" title="กด 2" class="bg-blue-600/85 hover:bg-blue-500 px-2 py-1 rounded-lg text-[10px] font-bold border border-blue-400/50 active:scale-95">
-            💧 <span id="ui-mp-pots">10</span>
-          </button>
-        </div>
-      </div>
+    <div class="h-2 bg-slate-800 rounded overflow-hidden mt-1"><div id="expbar" class="h-full bg-amber-400" style="width:0%"></div></div>
+    <div class="flex justify-between text-[10px] mt-1">
+      <span id="hpText">150/150 HP</span><span id="mpText">80/80 MP</span><span id="expText">0/180 EXP</span>
     </div>
   </div>
+</header>
 
-  <!-- Mobile Controls -->
-  <div id="mobile-controls" class="fixed bottom-0 left-0 right-0 z-20 p-2 sm:hidden pointer-events-none">
-    <div class="ui-glass rounded-2xl p-1.5 shadow-2xl pointer-events-auto flex items-center justify-between">
-      <div class="flex gap-1.5">
-        <button id="touch-left" class="w-11 h-10 bg-slate-700/85 rounded-xl font-bold text-lg active:bg-slate-500">◀</button>
-        <button id="touch-right" class="w-11 h-10 bg-slate-700/85 rounded-xl font-bold text-lg active:bg-slate-500">▶</button>
-        <button id="touch-jump" class="w-11 h-10 bg-emerald-600/85 rounded-xl font-bold text-sm active:bg-emerald-400">▲</button>
-      </div>
-      <div class="flex gap-1.5">
-        <button onclick="pickupNearbyItems(130)" class="px-2.5 h-10 bg-amber-600/85 rounded-xl font-bold text-xs active:bg-amber-400">เก็บ</button>
-        <button onclick="performSkillAttack()" class="px-2.5 h-10 bg-cyan-600/85 rounded-xl font-bold text-xs active:bg-cyan-400">สกิล</button>
-        <button onclick="performBasicAttack()" class="px-2.5 h-10 bg-rose-600/85 rounded-xl font-bold text-xs active:bg-rose-400">ตี</button>
-      </div>
-    </div>
+<div class="fixed bottom-2 left-2 right-2 z-20 flex justify-between sm:hidden pointer-events-none">
+  <div class="glass rounded-xl p-2 flex gap-2 pointer-events-auto">
+    <button type="button" id="left" class="bg-slate-700 rounded-lg w-11 h-11">◀</button>
+    <button type="button" id="right" class="bg-slate-700 rounded-lg w-11 h-11">▶</button>
+    <button type="button" id="jump" class="bg-emerald-700 rounded-lg w-11 h-11">▲</button>
   </div>
-
-  <!-- Admin Panel -->
-  <div id="admin-panel" class="hidden fixed top-24 right-3 z-40 ui-glass rounded-2xl p-3 w-80 max-h-[82vh] overflow-y-auto border border-purple-400/50 shadow-2xl space-y-2">
-    <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
-      <span class="text-xs font-extrabold text-purple-300">🛠️ แผงแอดมิน (noom.eze@gmail.com)</span>
-      <button onclick="toggleAdminPanel()" class="text-slate-400 hover:text-white text-xs font-bold">✕</button>
-    </div>
-    <div id="admin-debug-info" class="text-[10px] font-mono bg-slate-950/80 rounded-lg p-1.5 text-emerald-300">
-      X:0 Y:0 | Climb:N | Target:-
-    </div>
-    <div class="space-y-1.5 bg-slate-950/70 rounded-xl p-2 border border-slate-700/70">
-      <input id="admin-target-uid" type="text" placeholder="UID ผู้เล่น (ว่าง = UID ตัวเอง)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
-      <input id="admin-slip-ref" type="text" placeholder="เลขที่สลิป (กันซ้ำ / ข้ามได้สำหรับ Lifetime)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
-      <div class="flex gap-1.5">
-        <select id="admin-vip-plan" class="flex-1 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white">
-          <option value="lifetime">VIP ตลอดชีพ (Lifetime)</option>
-          <option value="30">VIP 30 วัน (49฿)</option>
-          <option value="7">VIP 7 วัน</option>
-          <option value="revoke">ถอด VIP</option>
-        </select>
-        <button onclick="adminApplyVip()" class="px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[11px]">บันทึก</button>
-      </div>
-      <button onclick="adminGrantSelfLifetime()" class="w-full py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px]">
-        👑 เปิด VIP ตลอดชีพให้ตัวเอง
-      </button>
-    </div>
-
-    <div class="space-y-1.5 bg-slate-950/70 rounded-xl p-2 border border-slate-700/70">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-bold text-amber-300">🧾 คิวตรวจสลิป</span>
-        <button onclick="adminLoadPendingSlips()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px]">รีเฟรช</button>
-      </div>
-      <div id="admin-slip-queue" class="max-h-44 overflow-y-auto space-y-1.5 text-[10px]">
-        <div class="text-slate-400">กดรีเฟรชเพื่อโหลดคิว</div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
-      <button onclick="adminAddLevel(1)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg">+1 Lv</button>
-      <button onclick="adminAddLevel(10)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg">+10 Lv</button>
-      <button onclick="adminSetMaxLevel()" class="bg-amber-600/80 hover:bg-amber-500 py-1.5 rounded-lg">Lv.120 MAX</button>
-      <button onclick="adminNextMap()" class="bg-sky-600/80 hover:bg-sky-500 py-1.5 rounded-lg">วาร์ปแมพถัดไป</button>
-      <button onclick="adminAddMesos(100000)" class="bg-yellow-600/80 hover:bg-yellow-500 py-1.5 rounded-lg col-span-2">+100,000 Mesos</button>
-      <button onclick="adminHealAndPots()" class="bg-emerald-600/80 hover:bg-emerald-500 py-1.5 rounded-lg col-span-2">เติมเลือด/มานา/ยาเต็ม</button>
-      <button onclick="adminClearMobs()" class="bg-rose-600/80 hover:bg-rose-500 py-1.5 rounded-lg col-span-2">💥 ฆ่ามอนทั้งแมพ</button>
-    </div>
+  <div class="glass rounded-xl p-2 flex gap-2 pointer-events-auto">
+    <button type="button" id="hit" class="bg-rose-700 rounded-lg px-3">ตี</button>
+    <button type="button" id="skill" class="bg-cyan-700 rounded-lg px-3">สกิล</button>
+    <button type="button" id="pick" class="bg-amber-600 rounded-lg px-3">เก็บ</button>
   </div>
+</div>
 
-  <!-- LOGIN SCREEN -->
-  <div id="login-screen" class="fixed inset-0 z-[100] bg-gradient-to-b from-sky-900/95 via-slate-900/95 to-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900/95 border border-sky-400/40 rounded-3xl p-5 sm:p-6 shadow-[0_0_50px_rgba(56,189,248,0.25)] space-y-4">
-      <div class="text-center space-y-1">
-        <div class="inline-block px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-[11px] font-bold">
-          2D Side-Scrolling Action RPG • Cloud Sync
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400">
-          MapleStory Mini
-        </h1>
-        <p class="text-xs text-slate-300">ล็อคอินด้วยอีเมลหรือ Google เพื่อซิงก์เซฟ &amp; VIP (แอดมินเฉพาะ noom.eze@gmail.com)</p>
-      </div>
-
-      <button onclick="firebaseGoogleLogin()" class="w-full py-2.5 rounded-xl bg-white text-slate-900 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-slate-100 active:scale-95">
-        <span>🔴</span> เข้าสู่ระบบด้วย Google
-      </button>
-
-      <div class="space-y-2.5 bg-slate-950/60 p-3.5 rounded-2xl border border-slate-700/80">
-        <input id="login-email" type="email" placeholder="อีเมล (Email)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
-        <input id="login-password" type="password" placeholder="รหัสผ่าน (6+ ตัว)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
-        <div id="login-error" class="hidden text-[11px] text-rose-400 font-semibold"></div>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button onclick="firebaseEmailAuth(false)" class="py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm hover:brightness-110 active:scale-95">
-            เข้าสู่ระบบ
-          </button>
-          <button onclick="firebaseEmailAuth(true)" class="py-2.5 rounded-xl bg-slate-800 border border-sky-400/40 text-sky-300 font-bold text-xs sm:text-sm hover:bg-slate-700 active:scale-95">
-            สมัครสมาชิกใหม่
-          </button>
-        </div>
-      </div>
+<div id="login" class="fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-4">
+  <div class="glass rounded-3xl p-5 w-full max-w-sm space-y-3">
+    <div class="text-center">
+      <div class="text-3xl font-extrabold text-amber-300">MapleStory Mini</div>
+      <p class="text-xs text-slate-300">เข้าสู่ระบบเพื่อเล่นและซิงก์ข้อมูล</p>
     </div>
-  </div>
-
-  <!-- VIP Modal + สแกน QR สลิป + แนบสลิป -->
-  <div id="topup-modal" class="hidden fixed inset-0 z-[90] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-    <div class="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-emerald-400/50 rounded-3xl p-4 sm:p-5 max-w-sm w-full text-center shadow-2xl space-y-3 max-h-[95vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-[10px]">VIP</span>
-          <h2 class="text-base font-extrabold text-white">สมัครสมาชิกรายเดือน</h2>
-        </div>
-        <button onclick="closeTopUpModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 font-bold text-sm">✕</button>
-      </div>
-
-      <div class="bg-white rounded-2xl overflow-hidden shadow-xl border border-slate-200 text-slate-900">
-        <div class="bg-[#0b3962] text-white py-2 px-4 font-extrabold text-xs">THAI QR PAYMENT • PromptPay</div>
-        <div class="p-3 space-y-1.5 text-xs">
-          <img id="qr-preview" src="35041.jpg" alt="QR PromptPay 49 บาท" class="w-36 h-36 object-contain mx-auto rounded-lg border border-slate-200" onerror="document.getElementById('qr-fallback').classList.remove('hidden'); this.classList.add('hidden')" />
-          <div id="qr-fallback" class="hidden text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2">
-            ไม่พบไฟล์ 35041.jpg ในโฟลเดอร์ — แนบสลิปโอนแล้วกรอกเลขอ้างอิงด้านล่างได้เลย
-          </div>
-          <div class="text-emerald-600 font-extrabold text-sm">โอน 49.00 บาท • ชื่อ: นาย ปฐมพงษ์ สิงห์แก้ว</div>
-          <div id="topup-uid-display" class="text-[10px] font-mono text-slate-600 break-all">UID: -</div>
-        </div>
-      </div>
-
-      <div class="space-y-2 text-left text-xs">
-        <label class="block font-bold text-amber-300">แนบสลิป (สแกน QR อัตโนมัติถ้าเครื่องรองรับ)</label>
-        <input id="slip-file-input" type="file" accept="image/*" class="w-full text-[11px] bg-slate-900 border border-slate-700 rounded-xl p-2" />
-        <img id="slip-preview" alt="ตัวอย่างสลิป" class="hidden max-h-32 mx-auto rounded-xl border border-slate-700 object-contain" />
-        <input id="slip-ref-input" type="text" placeholder="เลขอ้างอิงสลิป / ผลสแกน QR" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
-        <input id="slip-amount-input" type="number" step="0.01" value="49" placeholder="ยอดเงิน (บาท)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
-        <button onclick="submitSlipForReview()" class="w-full py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold active:scale-95">
-          📤 ส่งสลิปให้แอดมินตรวจ
-        </button>
-        <div id="slip-submit-status" class="text-[11px] text-cyan-300"></div>
-      </div>
-
-      <button onclick="closeTopUpModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">ปิดหน้าต่าง</button>
+    <button type="button" id="google" class="w-full bg-white text-slate-900 font-bold rounded-xl py-2">เข้าสู่ระบบด้วย Google</button>
+    <input id="email" type="email" placeholder="อีเมล" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+    <input id="password" type="password" placeholder="รหัสผ่านอย่างน้อย 6 ตัว" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" id="signIn" class="bg-sky-500 text-slate-950 rounded-xl py-2 font-bold">เข้าสู่ระบบ</button>
+      <button type="button" id="register" class="bg-slate-700 rounded-xl py-2">สมัครสมาชิก</button>
     </div>
+    <p id="loginError" class="text-rose-300 text-xs"></p>
   </div>
+</div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
-      signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import {
-      getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, limit, getDocs, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+<div id="vipModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
+  <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-3 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h2 class="font-extrabold text-amber-300 text-lg">💎 VIP Membership</h2>
+      <button type="button" id="closeVipX" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+    </div>
+    <p class="text-sm">VIP ปลดล็อก Auto Farm และ EXP x2</p>
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyBiEL1LAsiBAIdoycTOMSICliIFK3co3vs",
-      authDomain: "maplemini-96328.firebaseapp.com",
-      projectId: "maplemini-96328",
-      storageBucket: "maplemini-96328.firebasestorage.app",
-      messagingSenderId: "925447945299",
-      appId: "1:925447945299:web:49d2012720ab2e9b761aa6",
-      measurementId: "G-XS8JQEEPN0"
-    };
+    <div class="bg-white text-slate-900 rounded-xl p-3 text-center space-y-2">
+      <img id="qrImage" src="35041.jpg" alt="QR PromptPay 49 บาท" class="w-40 h-40 object-contain mx-auto rounded-lg border border-slate-200" onerror="this.classList.add('hidden'); document.getElementById('qrMissing').classList.remove('hidden')">
+      <div id="qrMissing" class="hidden text-xs text-rose-600 font-semibold py-4">ไม่พบไฟล์ 35041.jpg</div>
+      <div class="text-xs font-extrabold text-emerald-700">โอน 49.00 บาท • นาย ปฐมพงษ์ สิงห์แก้ว</div>
+      <div id="vipUid" class="text-[10px] font-mono text-slate-600 break-all">UID: -</div>
+      <a id="downloadQrBtn" href="35041.jpg" download="promptpay-49-vip.jpg" class="inline-block w-full py-2 rounded-lg bg-slate-900 text-amber-300 font-bold text-xs hover:bg-slate-800">
+        💾 บันทึกรูป QR ไปเปิดในแอปธนาคาร
+      </a>
+    </div>
 
-    const ADMIN_EMAIL = "noom.eze@gmail.com";
-    const LIFETIME_VIP_TS = 9999999999999;
-    const MAX_LEVEL = 120;
-    const WORLD_WIDTH = 1600;
-    const WORLD_HEIGHT = 760;
-    const GRAVITY = 1500;
+    <div class="space-y-2 text-xs">
+      <label class="block font-bold text-amber-300">แนบหลักฐานสลิปหลังโอน</label>
+      <input id="slipFile" type="file" accept="image/*" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-1.5">
+      <img id="slipPreview" alt="ตัวอย่างสลิป" class="hidden max-h-32 mx-auto rounded-lg border border-slate-700 object-contain">
+      <input id="slipRef" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-sm" placeholder="เลขอ้างอิงสลิป (ถ้ามี)">
+      <button type="button" id="sendSlip" class="w-full rounded-xl bg-emerald-400 text-slate-950 font-bold py-2">ส่งหลักฐานสลิปให้แอดมินตรวจ</button>
+      <p id="slipStatus" class="text-xs text-cyan-300"></p>
+    </div>
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const googleProvider = new GoogleAuthProvider();
-    getRedirectResult(auth).catch(() => {});
+    <button type="button" id="closeVip" class="w-full rounded-xl bg-slate-700 py-2 text-sm">ปิด</button>
+  </div>
+</div>
 
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
-    const container = document.getElementById("canvas-container");
+<div id="adminModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-3">
+  <div class="glass rounded-2xl p-4 w-full max-w-md space-y-2 max-h-[90vh] overflow-y-auto">
+    <div class="flex justify-between"><b class="text-purple-300">แผงแอดมิน</b><button type="button" id="closeAdmin">✕</button></div>
+    <input id="targetUid" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-xs" placeholder="UID ผู้เล่น (ว่าง = ตัวเอง)">
+    <select id="vipPlan" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-xs">
+      <option value="30">VIP 30 วัน</option>
+      <option value="7">VIP 7 วัน</option>
+      <option value="lifetime">VIP ตลอดชีพ</option>
+      <option value="revoke">ถอด VIP</option>
+    </select>
+    <button type="button" id="grantVip" class="w-full rounded-lg bg-amber-400 text-slate-950 font-bold p-2">อนุมัติ VIP</button>
+    <button type="button" id="refreshSlips" class="w-full rounded-lg bg-slate-700 p-2 text-xs">โหลดคิวคำขอ</button>
+    <div id="slipQueue" class="max-h-52 overflow-auto text-xs space-y-2"></div>
+    <p id="adminStatus" class="text-xs text-cyan-300"></p>
+  </div>
+</div>
 
-    const maps = [
-      { name: "ทุ่งหญ้าเฮเนซิส 1", minLevel: 1, isNight: false, sky: ["#4facfe", "#8ee3f5", "#d8f8e8"], hillFar: "#7dd3fc", hillNear: "#86efac", groundTop: "#4ade80", groundBorder: "#22c55e", dirtMain: "#b45309", hpMult: 1, atkMult: 1, expMult: 1, mesosMult: 1, mobs: ["slime", "mushroom"] },
-      { name: "ป่าเห็ดเอลลิเนีย", minLevel: 10, isNight: false, sky: ["#134e4a", "#2dd4bf", "#a7f3d0"], hillFar: "#0f766e", hillNear: "#10b981", groundTop: "#34d399", groundBorder: "#059669", dirtMain: "#78350f", hpMult: 2.2, atkMult: 1.7, expMult: 2.5, mesosMult: 2.0, mobs: ["emerald_slime", "poison_shroom"] },
-      { name: "ทะเลทรายอาริแอนต์", minLevel: 25, isNight: false, sky: ["#92400e", "#fbbf24", "#fef3c7"], hillFar: "#d97706", hillNear: "#f59e0b", groundTop: "#fcd34d", groundBorder: "#d97706", dirtMain: "#78350f", hpMult: 4.5, atkMult: 2.8, expMult: 5.2, mesosMult: 4.0, mobs: ["sand_slime", "desert_scorpion"] },
-      { name: "หุบเขาตะวันตกดิน", minLevel: 40, isNight: false, sky: ["#7c2d12", "#f97316", "#fde047"], hillFar: "#c2410c", hillNear: "#ea580c", groundTop: "#fb923c", groundBorder: "#c2410c", dirtMain: "#451a03", hpMult: 8.0, atkMult: 4.2, expMult: 9.5, mesosMult: 6.5, mobs: ["fire_slime", "flame_shroom"] },
-      { name: "ดินแดนหิมะเอลนาท", minLevel: 60, isNight: false, sky: ["#1e3a8a", "#60a5fa", "#e0f2fe"], hillFar: "#3b82f6", hillNear: "#93c5fd", groundTop: "#f8fafc", groundBorder: "#bae6fd", dirtMain: "#334155", hpMult: 14.0, atkMult: 6.2, expMult: 17.0, mesosMult: 11.0, mobs: ["ice_slime", "yeti"] },
-      { name: "ถ้ำมืดสลีปปี้วูด", minLevel: 75, isNight: true, sky: ["#0f172a", "#1e293b", "#334155"], hillFar: "#1e1b4b", hillNear: "#312e81", groundTop: "#64748b", groundBorder: "#334155", dirtMain: "#0f172a", hpMult: 24.0, atkMult: 8.8, expMult: 28.0, mesosMult: 18.0, mobs: ["shadow_bat", "dark_shroom"] },
-      { name: "ปราสาทราตรีกาล", minLevel: 90, isNight: true, sky: ["#1e1b4b", "#4c1d95", "#8b5cf6"], hillFar: "#2e1065", hillNear: "#5b21b6", groundTop: "#a78bfa", groundBorder: "#6d28d9", dirtMain: "#1e293b", hpMult: 40.0, atkMult: 12.0, expMult: 48.0, mesosMult: 32.0, mobs: ["ghost", "dark_knight"] },
-      { name: "ยอดเขามังกรโบราณ", minLevel: 105, isNight: true, sky: ["#450a0a", "#991b1b", "#f87171"], hillFar: "#7f1d1d", hillNear: "#b91c1c", groundTop: "#fca5a5", groundBorder: "#dc2626", dirtMain: "#27272a", hpMult: 68.0, atkMult: 17.0, expMult: 85.0, mesosMult: 55.0, mobs: ["magma_slime", "baby_dragon"] }
-    ];
+<div id="toast" class="fixed z-50 top-24 left-1/2 -translate-x-1/2 glass rounded-full px-4 py-2 text-xs text-amber-200 opacity-0 pointer-events-none transition-opacity"></div>
 
-    const platforms = [
-      { x: 0, y: 660, w: WORLD_WIDTH, h: 120 },
-      { x: 180, y: 510, w: 300, h: 24 },
-      { x: 640, y: 450, w: 320, h: 24 },
-      { x: 1120, y: 510, w: 300, h: 24 }
-    ];
-    const ropes = [
-      { x: 330, topY: 510, bottomY: 660 },
-      { x: 800, topY: 450, bottomY: 660 },
-      { x: 1270, topY: 510, bottomY: 660 }
-    ];
-    const portal = { x: WORLD_WIDTH - 130, y: 660 - 95, w: 68, h: 95 };
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,limit,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    let currentUser = null, isAdmin = false, vipUntil = 0;
-    let gameStarted = false, autoFarm = false, hudCollapsed = true;
-    let currentMapIndex = 0, pendingNextMap = false;
-    let player = null, monsters = [], drops = [], particles = [], floatingTexts = [], slashWaves = [];
-    let cameraX = 0, cameraY = 0, lastTime = performance.now(), autoSaveTimer = 0, toastTimer = null;
-    let autoTargetId = null, autoStuckTimer = 0, autoLastX = 0, autoLastY = 0, autoRopeLock = null;
-    let latestSlipHash = "";
+const firebaseConfig={apiKey:"AIzaSyBiEL1LAsiBAIdoycTOMSICliIFK3co3vs",authDomain:"maplemini-96328.firebaseapp.com",projectId:"maplemini-96328",storageBucket:"maplemini-96328.firebasestorage.app",messagingSenderId:"925447945299",appId:"1:925447945299:web:49d2012720ab2e9b761aa6"};
+const ADMIN_EMAIL="noom.eze@gmail.com";
+const LIFETIME_TS=9999999999999;
 
-    const clouds = [
-      { x: 120, y: 95, s: 1.0, spd: 14 }, { x: 520, y: 145, s: 0.85, spd: 10 },
-      { x: 940, y: 85, s: 1.15, spd: 16 }, { x: 1340, y: 155, s: 0.9, spd: 12 }
-    ];
-    const trees = [
-      { x: 110, y: 660, s: 1.0 }, { x: 540, y: 660, s: 0.85 },
-      { x: 990, y: 660, s: 1.1 }, { x: 1480, y: 660, s: 0.95 }
-    ];
-    const flowers = Array.from({ length: 16 }, (_, i) => ({
-      x: 50 + i * 95, y: 660, c: ["#fef08a", "#f9a8d4", "#ffffff", "#fed7aa"][i % 4]
-    }));
-    const keys = {};
-    const touchState = { left: false, right: false, jump: false };
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const functions=getFunctions(app);
+const db=getFirestore(app);
+const call=(name)=>httpsCallable(functions,name);
+const $=id=>document.getElementById(id);
 
-    function applyHudCollapseState() {
-      const isMobile = window.innerWidth < 640;
-      const collapsed = isMobile && hudCollapsed;
-      document.getElementById("hud-actions").classList.toggle("collapsed", collapsed);
-      document.getElementById("hud-stats").classList.toggle("collapsed", collapsed);
-      document.getElementById("btn-toggle-hud").textContent = collapsed ? "☰" : "✕";
-    }
-    window.toggleHudCollapse = () => { hudCollapsed = !hudCollapsed; applyHudCollapseState(); };
+let user=null,admin=false,vipUntil=0,auto=false,hudCollapsed=true,slipHash="",useDirectDb=false;
+const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0};
+const keys={left:false,right:false,jump:false};
+let mobs=[],drops=[],texts=[],cam=0,attackCd=0,skillCd=0,toastTimer=null;
 
-    function resizeCanvas() {
-      canvas.width = container.clientWidth || window.innerWidth;
-      canvas.height = container.clientHeight || window.innerHeight;
-      applyHudCollapseState();
-    }
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
+const canvas=$("game"),ctx=canvas.getContext("2d");
+const groundY=()=>innerHeight-100;
 
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function playTone(freq, type, duration, vol = 0.05) {
-      try {
-        audioCtx = audioCtx || new AudioCtx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + duration);
-      } catch (_) {}
-    }
+function applyHudCollapse(){
+  const mobile=innerWidth<640;
+  $("hudActions").classList.toggle("collapsed",mobile&&hudCollapsed);
+  $("hudStats").classList.toggle("collapsed",mobile&&hudCollapsed);
+  $("toggleHud").textContent=mobile&&hudCollapsed?"☰":"✕";
+}
+function resize(){
+  const prevGround=groundY();
+  canvas.width=innerWidth*devicePixelRatio;
+  canvas.height=innerHeight*devicePixelRatio;
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  if(state.grounded||state.y===0)state.y=groundY()-58;
+  else state.y+=groundY()-prevGround;
+  applyHudCollapse();
+}
+addEventListener("resize",resize);
+state.y=groundY()-58;
+resize();
+$("toggleHud").onclick=()=>{hudCollapsed=!hudCollapsed;applyHudCollapse()};
 
-    function showToast(msg) {
-      const box = document.getElementById("toast-box"), text = document.getElementById("toast-text");
-      if (!box || !text) return;
-      text.textContent = msg; box.style.opacity = "1";
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { box.style.opacity = "0"; }, 2600);
-    }
+function toast(s){$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2200)}
+function addText(x,y,t,c="#fde047"){texts.push({x,y,t,c,life:0.8})}
+const hasVip=()=>vipUntil>Date.now()||vipUntil>9e12;
 
-    const isLifetimeVip = () => Number(vipUntil || 0) >= 9000000000000;
-    const hasVipActive = () => isLifetimeVip() || Number(vipUntil || 0) > Date.now();
-    const rectsOverlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+function ui(){
+  $("level").textContent=state.level;
+  $("mesos").textContent=state.mesos.toLocaleString();
+  $("hpbar").style.width=Math.max(0,Math.min(100,100*state.hp/state.maxHp))+"%";
+  $("mpbar").style.width=Math.max(0,Math.min(100,100*state.mp/state.maxMp))+"%";
+  $("expbar").style.width=Math.max(0,Math.min(100,100*state.exp/state.maxExp))+"%";
+  $("hpText").textContent=`${Math.ceil(state.hp)}/${state.maxHp} HP`;
+  $("mpText").textContent=`${Math.ceil(state.mp)}/${state.maxMp} MP`;
+  $("expText").textContent=`${state.exp}/${state.maxExp} EXP`;
+  $("autoBtn").textContent="🤖 Auto: "+(auto?"ON":"OFF");
+  $("vipUid").textContent="UID: "+(user?user.uid:"-");
+}
 
-    function addFloatingText(x, y, text, color = "#ffffff", big = false) {
-      floatingTexts.push({ x, y, text, color, big, life: 0.9, vy: -75 });
-    }
-    function spawnParticles(x, y, color, count = 10, speed = 140) {
-      for (let i = 0; i < count; i++) {
-        const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * speed;
-        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, color, life: 0.4 + Math.random() * 0.4, size: 3 + Math.random() * 4 });
-      }
-    }
+function spawn(){
+  const t=["slime","mushroom","emerald","scorpion","yeti","bat","ghost","knight","dragon"][Math.floor(Math.random()*9)];
+  return{x:100+Math.random()*1400,y:groundY()-42,w:46,h:42,hp:45+state.level*12,max:45+state.level*12,type:t,dir:Math.random()<.5?-1:1};
+}
+function init(){mobs=Array.from({length:12},spawn)}
+init();
 
-    function createPlayer() {
-      return {
-        x: 150, y: 580, w: 38, h: 52, vx: 0, vy: 0, speed: 300, jumpPower: 650,
-        facing: 1, grounded: false, climbing: false, walkTime: 0,
-        level: 1, exp: 0, maxExp: 180, hp: 150, maxHp: 150, mp: 80, maxMp: 80,
-        atk: 26, mesos: 0, hpPotions: 10, mpPotions: 10,
-        atkCooldown: 0, skillCooldown: 0, hurtTimer: 0, atkAnim: 0, levelUpTimer: 0
-      };
-    }
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 
-    async function saveCloud() {
-      if (!currentUser || !player) return;
-      try {
-        await setDoc(doc(db, "users", currentUser.uid), {
-          email: currentUser.email || "", level: player.level, exp: player.exp, maxExp: player.maxExp,
-          mesos: player.mesos, hpPotions: player.hpPotions, mpPotions: player.mpPotions,
-          hp: player.hp, maxHp: player.maxHp, mp: player.mp, maxMp: player.maxMp,
-          atk: player.atk, mapIndex: currentMapIndex, pendingNextMap, updatedAt: serverTimestamp()
-        }, { merge: true });
-      } catch (_) {}
-    }
+function drawMonster(m){
+  const x=m.x-cam,y=m.y,b=Math.sin(performance.now()/180+m.x)*3,cx=x+m.w/2;
+  ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(cx,y+m.h+2,22,5,0,0,7);ctx.fill();
+  const palette={slime:"#53dc85",emerald:"#10b981",mushroom:"#f97316",scorpion:"#c47a25",yeti:"#e2e8f0",bat:"#4c1d95",ghost:"#cbd5e1",knight:"#475569",dragon:"#dc2626"};
+  const c=palette[m.type]||"#60a5fa";
+  if(m.type==="slime"||m.type==="emerald"){
+    ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(cx,y+24+b,23,17,0,Math.PI,Math.PI*2);ctx.lineTo(cx+22,y+28+b);ctx.quadraticCurveTo(cx,y+51+b,cx-22,y+28+b);ctx.fill();
+    rounded(cx-12,y+22+b,5,7,3,"#102033");rounded(cx+7,y+22+b,5,7,3,"#102033");
+    ctx.fillStyle="#fff9";ctx.beginPath();ctx.ellipse(cx-9,y+13+b,7,3,-.3,0,7);ctx.fill();
+  }else if(m.type==="mushroom"){
+    rounded(cx-14,y+21,28,22,8,"#fef3c7");ctx.fillStyle=c;ctx.beginPath();ctx.arc(cx,y+23+b,25,Math.PI,Math.PI*2);ctx.fill();
+    for(let i=-1;i<=1;i++){ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(cx+i*12,y+12+b,3,0,7);ctx.fill()}
+    rounded(cx-8,y+29,4,5,2,"#172033");rounded(cx+5,y+29,4,5,2,"#172033");
+  }else if(m.type==="scorpion"){
+    rounded(cx-17,y+19,34,20,9,c);rounded(cx-25,y+25,12,7,4,"#fbbf24");rounded(cx+13,y+25,12,7,4,"#fbbf24");
+    ctx.strokeStyle=c;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(cx+13,y+21);ctx.quadraticCurveTo(cx+38,y-10,cx+24,y-15);ctx.stroke();
+    ctx.fillStyle="#ef4444";ctx.beginPath();ctx.moveTo(cx+18,y-16);ctx.lineTo(cx+29,y-22);ctx.lineTo(cx+27,y-10);ctx.fill();
+    rounded(cx-7,y+24,4,5,2,"#111827");rounded(cx+4,y+24,4,5,2,"#111827");
+  }else if(m.type==="bat"){
+    ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(cx,y+25);ctx.quadraticCurveTo(cx-23,y-7,cx-28,y+4);ctx.lineTo(cx-20,y+31);ctx.lineTo(cx,y+22);ctx.lineTo(cx+20,y+31);ctx.lineTo(cx+28,y+4);ctx.quadraticCurveTo(cx+23,y-7,cx,y+25);ctx.fill();
+    rounded(cx-8,y+17,16,20,8,c);rounded(cx-6,y+23,4,5,2,"#fef08a");rounded(cx+3,y+23,4,5,2,"#fef08a");
+  }else if(m.type==="ghost"){
+    ctx.fillStyle="#e2e8f0";ctx.beginPath();ctx.arc(cx,y+19+b,21,Math.PI,0);ctx.lineTo(cx+21,y+39);ctx.lineTo(cx+10,y+34);ctx.lineTo(cx,y+41);ctx.lineTo(cx-10,y+34);ctx.lineTo(cx-21,y+39);ctx.closePath();ctx.fill();
+    rounded(cx-9,y+18,5,8,3,"#334155");rounded(cx+4,y+18,5,8,3,"#334155");
+  }else{
+    rounded(cx-20,y+8+b,40,34,10,c);
+    if(m.type==="yeti"){ctx.fillStyle="#fff";for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(cx-18+i*6,y+10+b,5,0,7);ctx.fill()}}
+    if(m.type==="knight"){rounded(cx-22,y+5+b,44,12,5,"#94a3b8");rounded(cx-7,y+15+b,14,5,2,"#ef4444")}
+    if(m.type==="dragon"){ctx.fillStyle="#991b1b";ctx.beginPath();ctx.moveTo(cx-12,y+12);ctx.lineTo(cx-25,y-4);ctx.lineTo(cx-3,y+5);ctx.moveTo(cx+12,y+12);ctx.lineTo(cx+25,y-4);ctx.lineTo(cx+3,y+5);ctx.fill()}
+    rounded(cx-9,y+22+b,5,6,2,"#fee2e2");rounded(cx+5,y+22+b,5,6,2,"#fee2e2");
+  }
+  ctx.fillStyle="#111827";ctx.fillRect(x,y-9,m.w,5);ctx.fillStyle="#ef4444";ctx.fillRect(x,y-9,m.w*Math.max(0,m.hp/m.max),5);
+}
 
-    function updateUI() {
-      if (!player) return;
-      const mCfg = maps[currentMapIndex] || maps[0];
-      document.getElementById("ui-map-name").textContent = mCfg.name;
-      const reqEl = document.getElementById("ui-map-req");
-      reqEl.textContent = currentMapIndex + 1 < maps.length
-        ? (pendingNextMap ? `วาร์ปเปิด! เข้า ${maps[currentMapIndex + 1].name}` : `แมพถัดไป Lv.${maps[currentMapIndex + 1].minLevel}`)
-        : "แมพสูงสุดแล้ว!";
+function triggerJump(){
+  if(state.grounded){state.vy=-620;state.grounded=false}
+}
 
-      document.getElementById("ui-level").textContent = player.level;
-      document.getElementById("ui-mesos").textContent = player.mesos.toLocaleString();
-      document.getElementById("ui-hp-pots").textContent = player.hpPotions;
-      document.getElementById("ui-mp-pots").textContent = player.mpPotions;
+function attack(skill=false){
+  if(skill){if(skillCd>0||state.mp<12)return;state.mp-=12;skillCd=.55}
+  else{if(attackCd>0)return;attackCd=.22}
+  state.atkAnim=skill?0.24:0.16;
 
-      document.getElementById("ui-hp-bar").style.width = `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100))}%`;
-      document.getElementById("ui-hp-text").textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
-      document.getElementById("ui-mp-bar").style.width = `${Math.max(0, Math.min(100, (player.mp / player.maxMp) * 100))}%`;
-      document.getElementById("ui-mp-text").textContent = `${Math.ceil(player.mp)}/${player.maxMp}`;
-
-      const expPct = player.level >= MAX_LEVEL ? 100 : Math.min(100, (player.exp / player.maxExp) * 100);
-      document.getElementById("ui-exp-bar").style.width = expPct + "%";
-      document.getElementById("ui-exp-text").textContent = player.level >= MAX_LEVEL ? "MAX" : `${player.exp.toLocaleString()} / ${player.maxExp.toLocaleString()} (${Math.floor(expPct)}%)`;
-
-      const vip = hasVipActive();
-      if (!vip && autoFarm) autoFarm = false;
-      document.getElementById("auto-status").textContent = isLifetimeVip() ? "LIFETIME" : (vip ? "VIP" : "LOCK");
-      document.getElementById("exp2x-status").textContent = vip ? "x2 ON" : "LOCK";
-
-      const dot = document.getElementById("auto-dot"), btn = document.getElementById("btn-auto");
-      dot.className = autoFarm ? "w-2 h-2 rounded-full bg-emerald-400 animate-ping" : "w-2 h-2 rounded-full bg-slate-400";
-      btn.classList.toggle("border-emerald-400/70", autoFarm);
-      btn.classList.toggle("text-emerald-300", autoFarm);
-      document.getElementById("topup-uid-display").textContent = `UID: ${currentUser ? currentUser.uid : "-"}`;
-    }
-
-    // Auth
-    window.firebaseGoogleLogin = async () => {
-      const err = document.getElementById("login-error"); err.classList.add("hidden");
-      try { await signInWithPopup(auth, googleProvider); }
-      catch (_) { try { await signInWithRedirect(auth, googleProvider); } catch (e) { err.textContent = e.message; err.classList.remove("hidden"); } }
-    };
-    window.firebaseEmailAuth = async (isRegister) => {
-      const email = (document.getElementById("login-email").value || "").trim();
-      const pass = (document.getElementById("login-password").value || "").trim();
-      const err = document.getElementById("login-error"); err.classList.add("hidden");
-      if (!email || pass.length < 6) { err.textContent = "กรุณากรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัว"; err.classList.remove("hidden"); return; }
-      try { if (isRegister) await createUserWithEmailAndPassword(auth, email, pass); else await signInWithEmailAndPassword(auth, email, pass); }
-      catch (e) { err.textContent = e.message; err.classList.remove("hidden"); }
-    };
-    window.logout = async () => {
-      await saveCloud(); autoFarm = false; gameStarted = false;
-      document.getElementById("admin-panel").classList.add("hidden");
-      await signOut(auth); showToast("บันทึกและออกจากระบบแล้ว");
-    };
-
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        currentUser = null; isAdmin = false; vipUntil = 0; gameStarted = false; autoFarm = false;
-        document.getElementById("btn-admin-dev").classList.add("hidden");
-        document.getElementById("admin-panel").classList.add("hidden");
-        document.getElementById("login-screen").classList.remove("hidden");
-        return;
-      }
-      currentUser = user;
-      isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified === true;
-
-      const ref = doc(db, "users", user.uid);
-      let snap = await getDoc(ref);
-      if (!snap.exists()) {
-        await setDoc(ref, { email: user.email || "", level: 1, exp: 0, maxExp: 180, mesos: 0, hpPotions: 10, mpPotions: 10, atk: 26, mapIndex: 0, createdAt: serverTimestamp() }, { merge: true });
-        snap = await getDoc(ref);
-      }
-      const d = snap.data() || {};
-      player = createPlayer();
-      player.level = Math.max(1, Math.min(MAX_LEVEL, Number(d.level || 1)));
-      player.exp = Number(d.exp || 0); player.maxExp = Number(d.maxExp || 180); player.mesos = Number(d.mesos || 0);
-      player.hpPotions = Number(d.hpPotions ?? 10); player.mpPotions = Number(d.mpPotions ?? 10);
-      player.maxHp = Number(d.maxHp || 150 + (player.level - 1) * 40); player.hp = Math.min(player.maxHp, Number(d.hp || player.maxHp));
-      player.maxMp = Number(d.maxMp || 80 + (player.level - 1) * 22); player.mp = Math.min(player.maxMp, Number(d.mp || player.maxMp));
-      player.atk = Number(d.atk || 26 + (player.level - 1) * 7);
-      currentMapIndex = Math.max(0, Math.min(maps.length - 1, Number(d.mapIndex || 0)));
-      pendingNextMap = Boolean(d.pendingNextMap);
-      vipUntil = Number(d.vipUntil || 0);
-
-      drops = []; particles = []; floatingTexts = []; slashWaves = [];
-      initMonsters(); gameStarted = true;
-      cameraX = Math.max(0, player.x - canvas.width * 0.4);
-      cameraY = Math.max(0, player.y - canvas.height * 0.55);
-
-      document.getElementById("login-screen").classList.add("hidden");
-      document.getElementById("ui-account-name").textContent = `${isAdmin ? "👑" : "👤"} ${user.email || user.uid.slice(0, 8)}`;
-      document.getElementById("btn-admin-dev").classList.toggle("hidden", !isAdmin);
-      if (!isAdmin) document.getElementById("admin-panel").classList.add("hidden");
-      updateUI();
-      showToast(isAdmin ? "เข้าสู่ระบบแอดมินสำเร็จ!" : "เข้าสู่ระบบสำเร็จ!");
-    });
-
-    // Slip QR Scan + SHA-256 + Submission
-    async function sha256File(file) {
-      const buf = await file.arrayBuffer();
-      const digest = await crypto.subtle.digest("SHA-256", buf);
-      return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    }
-    async function scanQrFromImage(imgEl) {
-      if (!("BarcodeDetector" in window)) return "";
-      try {
-        const detector = new BarcodeDetector({ formats: ["qr_code"] });
-        const codes = await detector.detect(imgEl);
-        return codes?.[0]?.rawValue || "";
-      } catch (_) { return ""; }
-    }
-
-    document.getElementById("slip-file-input")?.addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      const statusEl = document.getElementById("slip-submit-status");
-      const preview = document.getElementById("slip-preview");
-      latestSlipHash = "";
-      if (!file) return;
-      latestSlipHash = await sha256File(file);
-      const url = URL.createObjectURL(file);
-      preview.src = url; preview.classList.remove("hidden");
-
-      const img = new Image();
-      img.onload = async () => {
-        const qrText = await scanQrFromImage(img);
-        if (qrText) {
-          document.getElementById("slip-ref-input").value = qrText.slice(0, 120);
-          statusEl.textContent = "✅ สแกน QR สลิปสำเร็จ (SHA-256 พร้อมกันซ้ำ)";
-        } else {
-          statusEl.textContent = "ℹ️ เครื่องไม่รองรับสแกน QR อัตโนมัติ กรอกเลขอ้างอิงเองได้เลย";
-        }
-      };
-      img.src = url;
-    });
-
-    window.submitSlipForReview = async () => {
-      const statusEl = document.getElementById("slip-submit-status");
-      if (!currentUser) return showToast("กรุณาล็อคอินก่อน");
-      const refCode = (document.getElementById("slip-ref-input").value || "").trim();
-      const amount = Number(document.getElementById("slip-amount-input").value || 0);
-      if (!refCode && !latestSlipHash) { statusEl.textContent = "❌ กรุณาแนบสลิปหรือกรอกเลขอ้างอิง"; return; }
-      if (amount < 49) { statusEl.textContent = "❌ ยอดโอนขั้นต่ำ 49 บาท"; return; }
-
-      const docId = refCode ? `ref_${refCode.replace(/[^a-zA-Z0-9_-]/g, "_")}` : `hash_${latestSlipHash.slice(0, 24)}`;
-      try {
-        const usedSnap = await getDoc(doc(db, "used_slips", docId));
-        if (usedSnap.exists()) { statusEl.textContent = "❌ สลิปนี้ถูกใช้งานไปแล้ว"; return; }
-        await setDoc(doc(db, "slip_submissions", docId), {
-          uid: currentUser.uid, email: currentUser.email || "",
-          refCode, fileHash: latestSlipHash, amount, status: "pending", createdAt: serverTimestamp()
-        });
-        statusEl.textContent = "✅ ส่งสลิปเข้าระบบแล้ว รอแอดมินตรวจสอบ";
-      } catch (e) { statusEl.textContent = `❌ ${e.message}`; }
-    };
-
-    // Admin VIP & Slip Queue
-    async function applyVipToFirestore(targetUid, plan, slipRef = "") {
-      if (!isAdmin) return showToast("❌ เฉพาะแอดมิน noom.eze@gmail.com เท่านั้น");
-      const uid = (targetUid || (currentUser && currentUser.uid) || "").trim();
-      if (!uid) return showToast("ไม่พบ UID เป้าหมาย");
-      try {
-        if (slipRef && plan !== "revoke") {
-          const slipDoc = doc(db, "used_slips", slipRef);
-          if ((await getDoc(slipDoc)).exists()) return showToast(`❌ สลิป ${slipRef} ถูกใช้ไปแล้ว`);
-          await setDoc(slipDoc, { uid, plan, by: ADMIN_EMAIL, createdAt: serverTimestamp() });
-        }
-        const nextVip = plan === "lifetime" ? LIFETIME_VIP_TS : plan === "revoke" ? 0 : Date.now() + Number(plan) * 86400000;
-        await setDoc(doc(db, "users", uid), { vipUntil: nextVip, vipPlan: plan === "revoke" ? "free" : plan, vipUpdatedAt: serverTimestamp() }, { merge: true });
-        if (currentUser && uid === currentUser.uid) { vipUntil = nextVip; updateUI(); }
-        playTone(760, "triangle", 0.16, 0.08);
-        showToast(plan === "revoke" ? "ถอด VIP แล้ว" : plan === "lifetime" ? "👑 เปิด VIP ตลอดชีพสำเร็จ!" : `✅ อนุมัติ VIP ${plan} วันสำเร็จ`);
-      } catch (e) { showToast(`❌ ${e.message}`); }
-    }
-
-    window.adminApplyVip = () => applyVipToFirestore(document.getElementById("admin-target-uid").value, document.getElementById("admin-vip-plan").value, document.getElementById("admin-slip-ref").value.trim());
-    window.adminGrantSelfLifetime = () => applyVipToFirestore(currentUser && currentUser.uid, "lifetime", "");
-    window.toggleAdminPanel = () => {
-      if (!isAdmin) return;
-      const panel = document.getElementById("admin-panel");
-      panel.classList.toggle("hidden");
-      if (!panel.classList.contains("hidden")) window.adminLoadPendingSlips();
-    };
-    window.adminLoadPendingSlips = async () => {
-      if (!isAdmin) return;
-      const box = document.getElementById("admin-slip-queue");
-      try {
-        const snap = await getDocs(query(collection(db, "slip_submissions"), where("status", "==", "pending"), limit(15)));
-        if (snap.empty) { box.innerHTML = '<div class="text-slate-400">ไม่มีสลิปรอตรวจ</div>'; return; }
-        box.innerHTML = snap.docs.map((d) => {
-          const x = d.data();
-          return `<div class="p-1.5 rounded bg-slate-900 border border-slate-700 space-y-1">
-            <div class="font-mono break-all text-cyan-300">${x.uid}</div>
-            <div>ยอด: ${x.amount}฿ | Ref: ${x.refCode || (x.fileHash || "").slice(0, 12)}</div>
-            <div class="flex gap-1">
-              <button onclick="adminApproveSlip('${d.id}','${x.uid}','30')" class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold">30 วัน</button>
-              <button onclick="adminApproveSlip('${d.id}','${x.uid}','lifetime')" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold">Lifetime</button>
-              <button onclick="adminRejectSlip('${d.id}')" class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">ปฏิเสธ</button>
-            </div>
-          </div>`;
-        }).join("");
-      } catch (e) { box.innerHTML = `<div class="text-rose-400">${e.message}</div>`; }
-    };
-    window.adminApproveSlip = async (docId, uid, plan) => {
-      if (!isAdmin) return;
-      const usedRef = doc(db, "used_slips", docId);
-      if ((await getDoc(usedRef)).exists()) return showToast("❌ สลิปนี้ถูกอนุมัติไปแล้ว");
-      await setDoc(usedRef, { uid, plan, approvedBy: ADMIN_EMAIL, approvedAt: serverTimestamp() });
-      await applyVipToFirestore(uid, plan, "");
-      await updateDoc(doc(db, "slip_submissions", docId), { status: "approved", reviewedAt: serverTimestamp() });
-      window.adminLoadPendingSlips();
-    };
-    window.adminRejectSlip = async (docId) => {
-      if (!isAdmin) return;
-      await updateDoc(doc(db, "slip_submissions", docId), { status: "rejected", reviewedAt: serverTimestamp() });
-      window.adminLoadPendingSlips();
-    };
-
-    window.openVipPopup = () => { updateUI(); document.getElementById("topup-modal").classList.remove("hidden"); };
-    window.closeTopUpModal = () => document.getElementById("topup-modal").classList.add("hidden");
-
-    // Game World & Auto-farm
-    let mobUidSeq = 1;
-    function spawnMonster(isSecond = false) {
-      const mCfg = maps[currentMapIndex] || maps[0], mobType = isSecond ? mCfg.mobs[1] : mCfg.mobs[0];
-      const plat = Math.random() < 0.35 ? platforms[1 + Math.floor(Math.random() * 3)] : platforms[0];
-      const w = isSecond ? 44 : 40, h = isSecond ? 44 : 36, baseHp = isSecond ? 75 : 48;
-      const x = plat === platforms[0] ? 220 + Math.random() * (WORLD_WIDTH - 420) : plat.x + Math.random() * Math.max(20, plat.w - w - 10);
-      return {
-        id: mobUidSeq++, type: mobType, x, y: plat.y - h, w, h, vx: (Math.random() < 0.5 ? -1 : 1) * (50 + Math.random() * 35),
-        hp: Math.round(baseHp * mCfg.hpMult), maxHp: Math.round(baseHp * mCfg.hpMult),
-        atk: Math.round((isSecond ? 12 : 8) * mCfg.atkMult), exp: Math.round((isSecond ? 26 : 16) * mCfg.expMult),
-        mesos: Math.round((isSecond ? 18 : 10) * mCfg.mesosMult), flash: 0, dirTimer: 1 + Math.random() * 2,
-        platMin: plat.x, platMax: plat.x + plat.w
-      };
-    }
-    function initMonsters() { monsters = Array.from({ length: 10 }, (_, i) => spawnMonster(i % 2 === 1)); autoTargetId = null; autoRopeLock = null; }
-
-    window.toggleAutoFarm = () => {
-      if (!autoFarm && !hasVipActive()) { showToast("🔒 ต้องมี VIP เพื่อใช้ Auto-farm"); openVipPopup(); return; }
-      autoFarm = !autoFarm; autoTargetId = null; autoRopeLock = null; autoStuckTimer = 0;
-      showToast(autoFarm ? "🤖 เปิด Auto-farm (สแกนทั้งแมพ) แล้ว!" : "ปิด Auto-farm แล้ว"); updateUI();
-    };
-    window.handleExp2xClick = () => showToast(hasVipActive() ? "⚡ บัฟ EXP x2 กำลังทำงาน!" : "🔒 ต้องมี VIP เพื่อรับ EXP x2");
-    window.useHpPotion = () => {
-      if (!player || player.hpPotions <= 0 || player.hp >= player.maxHp) return;
-      player.hpPotions--; player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.45));
-      addFloatingText(player.x + player.w / 2, player.y - 10, "+HP", "#4ade80"); playTone(520, "sine", 0.12, 0.05); updateUI();
-    };
-    window.useMpPotion = () => {
-      if (!player || player.mpPotions <= 0 || player.mp >= player.maxMp) return;
-      player.mpPotions--; player.mp = Math.min(player.maxMp, player.mp + Math.round(player.maxMp * 0.5));
-      addFloatingText(player.x + player.w / 2, player.y - 10, "+MP", "#38bdf8"); playTone(640, "sine", 0.12, 0.05); updateUI();
-    };
-    window.pickupNearbyItems = (radius = 105) => {
-      if (!player) return;
-      for (let i = drops.length - 1; i >= 0; i--) {
-        const d = drops[i];
-        if (Math.hypot(d.x - (player.x + player.w / 2), d.y - (player.y + player.h / 2)) < radius) {
-          if (d.type === "mesos") { player.mesos += d.val; addFloatingText(d.x, d.y - 8, `+${d.val}🪙`, "#fde047"); }
-          else if (d.type === "hp") { player.hpPotions++; addFloatingText(d.x, d.y - 8, "+1 🧪", "#fb7185"); }
-          else { player.mpPotions++; addFloatingText(d.x, d.y - 8, "+1 💧", "#38bdf8"); }
-          drops.splice(i, 1); playTone(760, "triangle", 0.08, 0.04); updateUI();
+  const rangeX=skill?220:115;
+  const dmg=skill?state.atk*2:state.atk;
+  let hitAny=false;
+  for(const m of mobs){
+    const dx=m.x-state.x;
+    const inFront=(dx*state.face)>=-35||skill;
+    if(inFront&&Math.abs(dx)<rangeX){
+      m.hp-=dmg;hitAny=true;
+      addText(m.x+m.w/2,m.y-14,(skill?"⚡":"")+dmg,skill?"#38bdf8":"#fde047");
+      if(m.hp<=0){
+        state.exp+=hasVip()?24:12;state.mesos+=10;drops.push({x:m.x,y:m.y,val:10});
+        if(state.exp>=state.maxExp){
+          state.exp-=state.maxExp;state.level++;
+          state.maxExp=Math.round(state.maxExp*1.3+state.level*35);
+          state.maxHp+=35;state.hp=state.maxHp;state.atk+=6;
+          toast("LEVEL UP! Lv."+state.level);
         }
       }
-    };
-
-    function damageMonster(m, dmg, dir, isCrit = false) {
-      m.hp -= dmg; m.flash = 0.12; m.x = Math.max(m.platMin + 4, Math.min(m.platMax - m.w - 4, m.x + dir * 16));
-      addFloatingText(m.x + m.w / 2, m.y - 8, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? "#fde047" : "#fb923c", isCrit);
-      spawnParticles(m.x + m.w / 2, m.y + m.h / 2, isCrit ? "#fde047" : "#ffffff", 6, 120);
-      if (m.hp <= 0) {
-        gainExp(m.exp);
-        drops.push({ type: "mesos", x: m.x + m.w / 2, y: m.y + 10, vy: -180, val: m.mesos });
-        if (Math.random() < 0.25) drops.push({ type: Math.random() < 0.55 ? "hp" : "mp", x: m.x + m.w / 2 + 10, y: m.y + 10, vy: -210, val: 1 });
-        spawnParticles(m.x + m.w / 2, m.y + m.h / 2, "#4ade80", 12, 160);
-        if (autoTargetId === m.id) autoTargetId = null;
-      }
     }
+  }
+  if(!hitAny)addText(state.x+state.face*45,state.y-45,skill?"⚡":"/",skill?"#38bdf8":"#fff");
+  mobs=mobs.filter(m=>m.hp>0);ui();
+}
 
-    function gainExp(amount) {
-      if (!player || player.level >= MAX_LEVEL) { updateUI(); return; }
-      player.exp += hasVipActive() ? amount * 2 : amount;
-      while (player.exp >= player.maxExp && player.level < MAX_LEVEL) {
-        player.exp -= player.maxExp; player.level++;
-        player.maxExp = Math.round(player.maxExp * 1.32 + player.level * 40);
-        player.maxHp += 40; player.maxMp += 22; player.hp = player.maxHp; player.mp = player.maxMp; player.atk += 7;
-        player.levelUpTimer = 1.4;
-        playTone(523, "triangle", 0.12, 0.07); setTimeout(() => playTone(784, "triangle", 0.25, 0.07), 180);
-        showToast(`🎉 LEVEL UP! Lv.${player.level}`);
-        if (currentMapIndex + 1 < maps.length && player.level >= maps[currentMapIndex + 1].minLevel) pendingNextMap = true;
-      }
-      updateUI();
+function update(dt){
+  attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);state.atkAnim=Math.max(0,state.atkAnim-dt);
+  const floor=groundY()-58;
+  if(keys.left){state.x-=260*dt;state.face=-1}
+  if(keys.right){state.x+=260*dt;state.face=1}
+  if(keys.jump)triggerJump();
+
+  state.vy+=1500*dt;state.y+=state.vy*dt;
+  if(state.y>=floor){state.y=floor;state.vy=0;state.grounded=true}
+  state.x=Math.max(20,Math.min(1550,state.x));
+
+  for(const m of mobs){
+    m.y=groundY()-m.h;m.x+=m.dir*35*dt;
+    if(m.x<20||m.x>1550)m.dir*=-1;
+    if(Math.abs(m.x-state.x)<34&&Math.random()<dt*.35)state.hp=Math.max(1,state.hp-1);
+  }
+
+  if(auto&&hasVip()){
+    const m=mobs.slice().sort((a,b)=>Math.abs(a.x-state.x)-Math.abs(b.x-state.x))[0];
+    if(m){
+      const dx=m.x-state.x;
+      if(Math.abs(dx)>65){state.x+=Math.sign(dx)*190*dt;state.face=Math.sign(dx)}
+      else attack(false);
+      if(Math.abs(dx)<180&&state.mp>=12)attack(true);
     }
+  }
 
-    window.performBasicAttack = () => {
-      if (!player || player.atkCooldown > 0) return;
-      player.atkCooldown = 0.26; player.atkAnim = 0.18; playTone(220, "square", 0.08, 0.04);
-      const hitBox = { x: player.facing > 0 ? player.x + player.w - 6 : player.x - 80, y: player.y - 12, w: 86, h: player.h + 24 };
-      monsters.forEach((m) => { if (m.hp > 0 && rectsOverlap(hitBox, m)) damageMonster(m, Math.round(player.atk * (0.9 + Math.random() * 0.25)), player.facing, Math.random() < 0.25); });
-    };
-    window.performSkillAttack = () => {
-      if (!player || player.skillCooldown > 0 || player.mp < 12) return;
-      player.mp -= 12; player.skillCooldown = 0.72; player.atkAnim = 0.22; playTone(440, "sawtooth", 0.18, 0.05);
-      slashWaves.push({ x: player.facing > 0 ? player.x + player.w : player.x - 46, y: player.y + 2, w: 46, h: 46, vx: player.facing * 540, life: 0.58, dmg: Math.round(player.atk * 1.9), hitSet: new Set() });
-      updateUI();
-    };
+  for(const t of texts){t.y-=48*dt;t.life-=dt}
+  texts=texts.filter(t=>t.life>0);
 
-    window.adminAddLevel = (n) => { for (let i = 0; i < n && player.level < MAX_LEVEL; i++) { player.exp = player.maxExp; gainExp(0); } saveCloud(); };
-    window.adminSetMaxLevel = () => window.adminAddLevel(MAX_LEVEL - player.level);
-    window.adminNextMap = () => { if (currentMapIndex + 1 < maps.length) { currentMapIndex++; pendingNextMap = false; player.x = 120; player.y = 580; initMonsters(); updateUI(); saveCloud(); } };
-    window.adminAddMesos = (v) => { player.mesos += v; updateUI(); saveCloud(); };
-    window.adminHealAndPots = () => { player.hp = player.maxHp; player.mp = player.maxMp; player.hpPotions = 99; player.mpPotions = 99; updateUI(); saveCloud(); };
-    window.adminClearMobs = () => monsters.forEach((m) => { if (m.hp > 0) damageMonster(m, 9999999, 1, true); });
+  cam=Math.max(0,Math.min(Math.max(0,1600-innerWidth),state.x-innerWidth/2));
+  if(mobs.length<10)mobs.push(spawn());
+  ui();
+}
 
-    window.addEventListener("keydown", (e) => {
-      const k = e.key.toLowerCase(); keys[k] = true;
-      if (!gameStarted) return;
-      if (k === "z" || k === "j") window.performBasicAttack();
-      if (k === "x" || k === "k") window.performSkillAttack();
-      if (k === "c") window.pickupNearbyItems(130);
-      if (k === "1") window.useHpPotion();
-      if (k === "2") window.useMpPotion();
-      if (k === "f") window.toggleAutoFarm();
-    });
-    window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+function draw(){
+  const gY=groundY();
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  const g=ctx.createLinearGradient(0,0,0,innerHeight);
+  g.addColorStop(0,"#60a5fa");g.addColorStop(1,"#d1fae5");
+  ctx.fillStyle=g;ctx.fillRect(0,0,innerWidth,innerHeight);
 
-    const bindTouch = (id, prop) => {
-      const el = document.getElementById(id); if (!el) return;
-      const on = (e) => { e.preventDefault(); touchState[prop] = true; };
-      const off = (e) => { e.preventDefault(); touchState[prop] = false; };
-      el.addEventListener("pointerdown", on); el.addEventListener("pointerup", off); el.addEventListener("pointerleave", off); el.addEventListener("pointercancel", off);
-    };
-    bindTouch("touch-left", "left"); bindTouch("touch-right", "right"); bindTouch("touch-jump", "jump");
+  ctx.fillStyle="#86efac";
+  for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(i*240-cam*.25,gY+10,130,Math.PI,0);ctx.fill()}
+  ctx.fillStyle="#16a34a";ctx.fillRect(-cam,gY+5,1600,140);
+  ctx.fillStyle="#4ade80";ctx.fillRect(-cam,gY,1600,9);
 
-    function pickNearestMapMob() {
-      const alive = monsters.filter((m) => m.hp > 0);
-      if (!alive.length) return null;
-      const px = player.x + player.w / 2, py = player.y + player.h;
-      let current = alive.find((m) => m.id === autoTargetId);
-      let best = null, bestScore = Infinity;
-      for (const m of alive) {
-        const mx = m.x + m.w / 2, my = m.y + m.h;
-        const score = Math.hypot(mx - px, my - py) + Math.abs(my - py) * 0.45;
-        if (score < bestScore) { bestScore = score; best = m; }
-      }
-      if (current) {
-        const cScore = Math.hypot((current.x + current.w / 2) - px, (current.y + current.h) - py) + Math.abs((current.y + current.h) - py) * 0.45;
-        if (best && best.id !== current.id && bestScore + 120 < cScore) autoTargetId = best.id;
-      } else if (best) autoTargetId = best.id;
-      return alive.find((m) => m.id === autoTargetId) || best;
+  for(let i=0;i<12;i++){
+    const x=i*145-cam;
+    ctx.fillStyle="#854d0e";ctx.fillRect(x+20,gY-75,14,75);
+    ctx.fillStyle="#15803d";ctx.beginPath();ctx.arc(x+27,gY-90,45,0,7);ctx.fill();
+  }
+
+  for(const m of mobs){m.y=gY-m.h;drawMonster(m)}
+
+  const px=state.x-cam,py=state.y;
+  ctx.fillStyle="#dc2626";ctx.beginPath();ctx.moveTo(px+10,py+25);ctx.lineTo(px-state.face*18+10,py+48);ctx.lineTo(px+10,py+42);ctx.fill();
+  rounded(px+7,py+25,25,25,7,"#0284c7");
+  ctx.fillStyle="#fde68a";ctx.beginPath();ctx.arc(px+19,py+15,15,0,7);ctx.fill();
+  ctx.fillStyle="#78350f";ctx.beginPath();ctx.arc(px+19,py+10,15,Math.PI,7);ctx.fill();
+  rounded(px+19+state.face*6-2,py+13,4,5,2,"#111827");
+  ctx.fillStyle="#64748b";ctx.fillRect(px+10,py+47,8,12);ctx.fillRect(px+23,py+47,8,12);
+
+  if(state.atkAnim>0){
+    ctx.strokeStyle="#fde047";ctx.lineWidth=5;ctx.beginPath();
+    ctx.arc(px+19+state.face*22,py+30,34,-0.7,0.7);ctx.stroke();
+  }
+  if(auto){ctx.fillStyle="#16a34a";ctx.font="bold 12px Kanit";ctx.textAlign="center";ctx.fillText("AUTO",px+19,py-8)}
+
+  for(const t of texts){
+    ctx.globalAlpha=Math.max(0,t.life/0.8);
+    ctx.font="bold 15px Kanit";ctx.textAlign="center";ctx.fillStyle=t.c;
+    ctx.fillText(t.t,t.x-cam,t.y);
+  }
+  ctx.globalAlpha=1;
+}
+
+let last=performance.now();
+function loop(t){const dt=Math.min(.04,(t-last)/1000);last=t;if(user)update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+async function sha256File(file){
+  const buf=await file.arrayBuffer();
+  const digest=await crypto.subtle.digest("SHA-256",buf);
+  return[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+function resetSlipForm(){
+  slipHash="";
+  $("slipFile").value="";
+  $("slipRef").value="";
+  $("slipPreview").src="";
+  $("slipPreview").classList.add("hidden");
+  $("slipStatus").textContent="";
+}
+
+$("downloadQrBtn").onclick=async e=>{
+  try{
+    const res=await fetch("35041.jpg",{cache:"no-store"});
+    if(!res.ok)return;
+    const blob=await res.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.download="promptpay-49-vip.jpg";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    e.preventDefault();
+  }catch(_){}
+};
+
+$("slipFile").onchange=async e=>{
+  const file=e.target.files?.[0];slipHash="";
+  const preview=$("slipPreview");
+  if(!file){preview.classList.add("hidden");return}
+  preview.src=URL.createObjectURL(file);preview.classList.remove("hidden");
+  slipHash=await sha256File(file);
+  $("slipStatus").textContent="แนบสลิปแล้ว พร้อมส่งตรวจสอบ";
+};
+
+function syncAdminButton(){
+  const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL && user?.emailVerified===true;
+  const show=Boolean(admin || emailVerifiedAdmin);
+  $("adminBtn").classList.toggle("hidden",!show);
+}
+
+async function save(){
+  if(!user)return;
+  const payload={level:state.level,exp:state.exp,maxExp:state.maxExp,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,mesos:state.mesos};
+  if(!useDirectDb){try{await call("saveGame")(payload);return}catch(_){useDirectDb=true}}
+  try{await setDoc(doc(db,"users",user.uid),{...payload,email:user.email||"",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("save:",e.message)}
+}
+
+async function load(){
+  const emailVerifiedAdmin=(user?.email||"").toLowerCase()===ADMIN_EMAIL && user?.emailVerified===true;
+  try{
+    const r=await call("loadGame")();const d=r.data||{};
+    for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
+    vipUntil=Number(d.vipUntil||0);admin=Boolean(d.isAdmin||emailVerifiedAdmin);useDirectDb=false;
+  }catch(_){
+    useDirectDb=true;
+    const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);
+    if(!snap.exists()){
+      await setDoc(ref,{email:user.email||"",level:1,exp:0,maxExp:180,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,mesos:0,createdAt:serverTimestamp()},{merge:true});
+      snap=await getDoc(ref);
     }
+    const d=snap.data()||{};
+    for(const k of ["level","exp","maxExp","hp","maxHp","mp","maxMp","atk","mesos"])if(Number.isFinite(Number(d[k])))state[k]=Number(d[k]);
+    vipUntil=Number(d.vipUntil||0);admin=emailVerifiedAdmin;
+  }
+  syncAdminButton();
+  $("account").textContent=(admin?"👑 ":"")+((user.email||user.uid));
+  ui();
+}
 
-    function update(dt) {
-      if (!player) return;
-      player.atkCooldown = Math.max(0, player.atkCooldown - dt); player.skillCooldown = Math.max(0, player.skillCooldown - dt);
-      player.hurtTimer = Math.max(0, player.hurtTimer - dt); player.atkAnim = Math.max(0, player.atkAnim - dt); player.levelUpTimer = Math.max(0, player.levelUpTimer - dt);
-      clouds.forEach((c) => { c.x += c.spd * dt; if (c.x > WORLD_WIDTH + 120) c.x = -120; });
+onAuthStateChanged(auth,async u=>{
+  user=u;
+  if(!u){$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;syncAdminButton();return}
+  $("login").classList.add("hidden");await load();toast("เข้าสู่ระบบสำเร็จ");
+});
 
-      let moveLeft = keys.arrowleft || keys.a || touchState.left, moveRight = keys.arrowright || keys.d || touchState.right;
-      let moveUp = keys.arrowup || keys.w, moveDown = keys.arrowdown || keys.s, jumpPressed = keys[" "] || touchState.jump;
+$("google").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("loginError").textContent=e.message}};
+$("signIn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){$("loginError").textContent=e.message}};
+$("register").onclick=async()=>{try{await createUserWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){$("loginError").textContent=e.message}};
+$("logoutBtn").onclick=async()=>{await save();await signOut(auth)};
+$("autoBtn").onclick=()=>{if(!hasVip()){toast("ต้องมี VIP เพื่อใช้ Auto Farm");return}auto=!auto;ui()};
 
-      let targetMob = null;
-      if (autoFarm && hasVipActive()) {
-        if (player.hp < player.maxHp * 0.45 && player.hpPotions > 0) window.useHpPotion();
-        if (player.mp < player.maxMp * 0.3 && player.mpPotions > 0) window.useMpPotion();
-        window.pickupNearbyItems(135);
+$("vipBtn").onclick=()=>{ui();$("vipModal").classList.remove("hidden")};
+const closeVipModal=()=>$("vipModal").classList.add("hidden");
+$("closeVip").onclick=closeVipModal;$("closeVipX").onclick=closeVipModal;
 
-        for (const d of drops) {
-          const dist = Math.hypot(d.x - (player.x + player.w / 2), d.y - (player.y + player.h / 2));
-          if (dist < 260) {
-            d.x += ((player.x + player.w / 2) - d.x) * Math.min(1, dt * 6);
-            d.y += ((player.y + player.h / 2) - d.y) * Math.min(1, dt * 6);
-          }
-        }
-
-        if (!moveLeft && !moveRight && !moveUp && !moveDown) {
-          targetMob = pickNearestMapMob();
-          if (targetMob) {
-            const px = player.x + player.w / 2, py = player.y + player.h;
-            const mx = targetMob.x + targetMob.w / 2, my = targetMob.y + targetMob.h;
-            const dx = mx - px, dy = my - py;
-
-            if (Math.hypot(player.x - autoLastX, player.y - autoLastY) < 6) {
-              autoStuckTimer += dt;
-              if (autoStuckTimer > 1.4) { jumpPressed = true; autoTargetId = null; autoRopeLock = null; autoStuckTimer = 0; }
-            } else { autoStuckTimer = 0; autoLastX = player.x; autoLastY = player.y; }
-
-            if (dy < -72) {
-              const rope = autoRopeLock || ropes.slice().sort((a, b) => Math.abs(a.x - mx) - Math.abs(b.x - mx))[0];
-              autoRopeLock = rope;
-              if (Math.abs(rope.x - px) > 18) { if (rope.x > px) moveRight = true; else moveLeft = true; }
-              else if (player.climbing && py <= rope.topY + 18) { jumpPressed = true; autoRopeLock = null; if (dx >= 0) moveRight = true; else moveLeft = true; }
-              else moveUp = true;
-            } else if (dy > 95 && player.grounded && player.y < 600) {
-              const plat = platforms.find((p) => p.y < 640 && px >= p.x && px <= p.x + p.w);
-              if (plat) { if (Math.abs(px - plat.x) < Math.abs((plat.x + plat.w) - px)) moveLeft = true; else moveRight = true; }
-            } else {
-              autoRopeLock = null;
-              if (player.climbing && Math.abs(dy) < 55) jumpPressed = true;
-              if (Math.abs(dx) > 54) { if (dx > 0) moveRight = true; else moveLeft = true; }
-              else player.facing = dx >= 0 ? 1 : -1;
-              if (Math.abs(dx) < 330 && Math.abs(dy) < 80 && player.mp >= 12) window.performSkillAttack();
-              if (Math.abs(dx) < 92 && Math.abs(dy) < 72) window.performBasicAttack();
-            }
-          }
-        }
-      }
-
-      const pCenterX = player.x + player.w / 2, pFootY = player.y + player.h;
-      const nearRope = ropes.find((r) => Math.abs(pCenterX - r.x) < 26 && pFootY >= r.topY - 8 && pFootY <= r.bottomY + 10);
-      if (nearRope && (moveUp || (moveDown && pFootY < nearRope.bottomY - 4))) { player.climbing = true; player.x = nearRope.x - player.w / 2; player.vx = 0; player.vy = 0; }
-      if (player.climbing) {
-        if (!nearRope || jumpPressed) { player.climbing = false; if (jumpPressed) player.vy = -player.jumpPower * 0.85; }
-        else if (moveUp) { player.y -= 225 * dt; player.walkTime += dt * 10; if (player.y + player.h <= nearRope.topY) { player.y = nearRope.topY - player.h; player.climbing = false; player.grounded = true; } }
-        else if (moveDown) { player.y += 225 * dt; player.walkTime += dt * 10; if (player.y + player.h >= nearRope.bottomY) { player.y = nearRope.bottomY - player.h; player.climbing = false; player.grounded = true; } }
-      } else {
-        if (moveLeft) { player.vx = -player.speed; player.facing = -1; player.walkTime += dt * 12; }
-        else if (moveRight) { player.vx = player.speed; player.facing = 1; player.walkTime += dt * 12; }
-        else player.vx *= 0.75;
-        if (jumpPressed && player.grounded) { player.vy = -player.jumpPower; player.grounded = false; playTone(300, "sine", 0.08, 0.03); }
-        const prevY = player.y; player.vy += GRAVITY * dt; player.x += player.vx * dt; player.y += player.vy * dt; player.grounded = false;
-        for (const p of platforms) {
-          if (player.x + player.w > p.x && player.x < p.x + p.w && player.vy >= 0 && prevY + player.h <= p.y + 18 && player.y + player.h >= p.y) {
-            player.y = p.y - player.h; player.vy = 0; player.grounded = true;
-          }
-        }
-      }
-
-      player.x = Math.max(10, Math.min(WORLD_WIDTH - 10 - player.w, player.x));
-      if (player.y > WORLD_HEIGHT) { player.y = 580; player.vy = 0; player.climbing = false; }
-
-      if (pendingNextMap && currentMapIndex + 1 < maps.length && rectsOverlap(player, portal)) {
-        currentMapIndex++; pendingNextMap = false; player.x = 120; player.y = 580; drops = []; slashWaves = []; initMonsters(); updateUI(); saveCloud(); showToast(`🗺️ เข้าสู่ ${maps[currentMapIndex].name}`); return;
-      }
-
-      for (let i = slashWaves.length - 1; i >= 0; i--) {
-        const w = slashWaves[i]; w.x += w.vx * dt; w.life -= dt;
-        monsters.forEach((m) => { if (m.hp > 0 && !w.hitSet.has(m) && rectsOverlap(w, m)) { w.hitSet.add(m); damageMonster(m, w.dmg, w.vx >= 0 ? 1 : -1, Math.random() < 0.3); } });
-        if (w.life <= 0) slashWaves.splice(i, 1);
-      }
-
-      for (let i = monsters.length - 1; i >= 0; i--) {
-        const m = monsters[i]; if (m.hp <= 0) { monsters.splice(i, 1); continue; }
-        m.flash = Math.max(0, m.flash - dt); m.dirTimer -= dt;
-        if (m.dirTimer <= 0) { m.dirTimer = 1.5 + Math.random() * 2; m.vx *= -1; }
-        m.x += m.vx * dt;
-        if (m.x < m.platMin + 4) { m.x = m.platMin + 4; m.vx = Math.abs(m.vx); }
-        if (m.x + m.w > m.platMax - 4) { m.x = m.platMax - 4 - m.w; m.vx = -Math.abs(m.vx); }
-        if (player.hurtTimer <= 0 && rectsOverlap(player, m)) {
-          player.hurtTimer = 0.9; player.hp -= m.atk;
-          addFloatingText(player.x + player.w / 2, player.y - 6, `-${m.atk}`, "#f43f5e");
-          if (player.hp <= 0) { player.hp = player.maxHp; player.mp = player.maxMp; player.x = 120; player.y = 580; showToast("ฟื้นคืนชีพ!"); }
-          updateUI();
-        }
-      }
-      if (monsters.length < 9) monsters.push(spawnMonster(Math.random() < 0.45));
-
-      drops.forEach((d) => { d.vy += GRAVITY * 0.65 * dt; d.y += d.vy * dt; platforms.forEach((p) => { if (d.x > p.x && d.x < p.x + p.w && d.vy >= 0 && d.y + 8 >= p.y && d.y - 8 <= p.y + 18) { d.y = p.y - 8; d.vy = 0; } }); });
-      particles = particles.filter((pt) => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 400 * dt; pt.life -= dt; return pt.life > 0; });
-      floatingTexts = floatingTexts.filter((ft) => { ft.y += ft.vy * dt; ft.life -= dt; return ft.life > 0; });
-
-      const hudH = document.getElementById("game-hud")?.offsetHeight || 68;
-      const padBottom = window.innerWidth < 640 ? 74 : 18;
-      const viewH = Math.max(240, canvas.height - hudH - padBottom);
-      const maxCamX = Math.max(0, WORLD_WIDTH - canvas.width);
-      cameraX += (Math.max(0, Math.min(maxCamX, player.x + player.w / 2 - canvas.width / 2)) - cameraX) * Math.min(1, dt * 9);
-
-      const desiredY = hudH + viewH * 0.62;
-      const rawCamY = (player.y + player.h / 2) - desiredY;
-      const minCamY = Math.min(0, canvas.height - WORLD_HEIGHT);
-      cameraY += (Math.max(minCamY, Math.min(120, rawCamY)) - cameraY) * Math.min(1, dt * 8);
-
-      autoSaveTimer += dt;
-      if (autoSaveTimer >= 30) { autoSaveTimer = 0; saveCloud(); }
-
-      if (isAdmin) {
-        const dbg = document.getElementById("admin-debug-info");
-        if (dbg) dbg.textContent = `X:${Math.round(player.x)} Y:${Math.round(player.y)} | Climb:${player.climbing ? "Y" : "N"} | Target:${targetMob ? targetMob.id : "-"}`;
-      }
+$("sendSlip").onclick=async()=>{
+  try{
+    const ref=$("slipRef").value.trim();
+    if(!slipHash&&!ref)throw Error("กรุณาแนบรูปสลิปหรือกรอกเลขอ้างอิง");
+    if(!useDirectDb){
+      try{await call("submitSlip")({refCode:ref,fileHash:slipHash,amount:49});$("slipStatus").textContent="ส่งหลักฐานแล้ว รอแอดมินตรวจสอบ";resetSlipForm();return}catch(_){useDirectDb=true}
     }
+    const id=slipHash?`hash_${slipHash.slice(0,24)}`:`ref_${ref.replace(/[^a-zA-Z0-9_-]/g,"_")}`;
+    await setDoc(doc(db,"slip_submissions",id),{uid:user.uid,email:user.email||"",refCode:ref,fileHash:slipHash,amount:49,status:"pending",createdAt:serverTimestamp()});
+    $("slipStatus").textContent="ส่งหลักฐานแล้ว รอแอดมินตรวจสอบ";resetSlipForm();
+  }catch(e){$("slipStatus").textContent="ส่งไม่สำเร็จ: "+e.message}
+};
 
-    function draw() {
-      const mCfg = maps[currentMapIndex] || maps[0];
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      skyGrad.addColorStop(0, mCfg.sky[0]); skyGrad.addColorStop(0.6, mCfg.sky[1]); skyGrad.addColorStop(1, mCfg.sky[2]);
-      ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+$("adminBtn").onclick=()=>{if(admin)$("adminModal").classList.remove("hidden")};
+$("closeAdmin").onclick=()=>$("adminModal").classList.add("hidden");
 
-      ctx.save(); ctx.translate(-cameraX, -cameraY);
+$("grantVip").onclick=async()=>{
+  try{
+    const uid=$("targetUid").value.trim()||user.uid;const plan=$("vipPlan").value;
+    if(!useDirectDb){try{await call("adminSetVip")({uid,plan});$("adminStatus").textContent="ดำเนินการแล้ว";await load();return}catch(_){useDirectDb=true}}
+    const nextVip=plan==="lifetime"?LIFETIME_TS:plan==="revoke"?0:Date.now()+Number(plan)*86400000;
+    await setDoc(doc(db,"users",uid),{vipUntil:nextVip,vipPlan:plan==="revoke"?"free":plan,vipUpdatedAt:serverTimestamp()},{merge:true});
+    $("adminStatus").textContent="อัปเดต VIP แล้ว";await load();
+  }catch(e){$("adminStatus").textContent=e.message}
+};
 
-      if (mCfg.isNight) {
-        ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(240, 120, 34, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = mCfg.sky[0]; ctx.beginPath(); ctx.arc(254, 112, 30, 0, Math.PI * 2); ctx.fill();
-      } else {
-        const sunGrad = ctx.createRadialGradient(240, 120, 18, 240, 120, 110);
-        sunGrad.addColorStop(0, "rgba(255,251,204,0.95)"); sunGrad.addColorStop(0.4, "rgba(253,224,71,0.35)"); sunGrad.addColorStop(1, "rgba(253,224,71,0)");
-        ctx.fillStyle = sunGrad; ctx.beginPath(); ctx.arc(240, 120, 110, 0, Math.PI * 2); ctx.fill();
-      }
-
-      clouds.forEach((c) => {
-        ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
-        ctx.fillStyle = mCfg.isNight ? "rgba(148,163,184,0.35)" : "rgba(255,255,255,0.84)";
-        ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.arc(28, -10, 32, 0, Math.PI * 2); ctx.arc(60, -2, 25, 0, Math.PI * 2); ctx.arc(32, 8, 24, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      });
-      ctx.fillStyle = mCfg.hillFar; ctx.beginPath(); ctx.moveTo(0, 680);
-      for (let x = 0; x <= WORLD_WIDTH; x += 260) ctx.quadraticCurveTo(x + 130, 420, x + 260, 680);
-      ctx.fill();
-      ctx.fillStyle = mCfg.hillNear; ctx.beginPath(); ctx.moveTo(0, 680);
-      for (let x = -80; x <= WORLD_WIDTH; x += 220) ctx.quadraticCurveTo(x + 110, 520, x + 220, 680);
-      ctx.fill();
-
-      trees.forEach((t) => {
-        ctx.save(); ctx.translate(t.x, t.y); ctx.scale(t.s, t.s);
-        ctx.fillStyle = "#78350f"; ctx.fillRect(-10, -85, 20, 85);
-        ctx.fillStyle = mCfg.isNight ? "#1e293b" : "#15803d";
-        ctx.beginPath(); ctx.arc(0, -105, 42, 0, Math.PI * 2); ctx.arc(-28, -82, 28, 0, Math.PI * 2); ctx.arc(28, -82, 28, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = mCfg.isNight ? "#334155" : "#22c55e"; ctx.beginPath(); ctx.arc(-6, -112, 28, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      });
-      flowers.forEach((fl) => {
-        ctx.fillStyle = "#16a34a"; ctx.fillRect(fl.x - 1, fl.y - 10, 2, 10);
-        ctx.fillStyle = fl.c; ctx.beginPath(); ctx.arc(fl.x, fl.y - 11, 4, 0, Math.PI * 2); ctx.fill();
-      });
-
-      ropes.forEach((r) => {
-        ctx.strokeStyle = "#92400e"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(r.x, r.topY); ctx.lineTo(r.x, r.bottomY); ctx.stroke();
-        ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 3; ctx.setLineDash([7, 7]); ctx.beginPath(); ctx.moveTo(r.x, r.topY); ctx.lineTo(r.x, r.bottomY); ctx.stroke(); ctx.setLineDash([]);
-      });
-      platforms.forEach((p) => {
-        ctx.fillStyle = mCfg.dirtMain; ctx.beginPath(); ctx.roundRect(p.x, p.y + 8, p.w, p.h - 8, [0, 0, 8, 8]); ctx.fill();
-        ctx.fillStyle = mCfg.groundTop; ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, 12, [6, 6, 4, 4]); ctx.fill();
-        ctx.fillStyle = mCfg.groundBorder; ctx.fillRect(p.x, p.y + 9, p.w, 4);
-      });
-
-      if (pendingNextMap && currentMapIndex + 1 < maps.length) {
-        const pulse = Math.sin(Date.now() * 0.008) * 6, px = portal.x + portal.w / 2, py = portal.y + portal.h / 2;
-        const g = ctx.createRadialGradient(px, py, 8, px, py, 50 + pulse);
-        g.addColorStop(0, "rgba(255,255,255,0.95)"); g.addColorStop(0.5, "rgba(56,189,248,0.85)"); g.addColorStop(1, "rgba(56,189,248,0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py, 34 + pulse * 0.4, 48 + pulse * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.font = "bold 13px Kanit, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fde047";
-        ctx.fillText(`วาร์ป: ${maps[currentMapIndex + 1].name}`, px, portal.y - 10);
-      }
-
-      drops.forEach((d) => {
-        if (d.type === "mesos") {
-          ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(d.x, d.y, 7, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = "#b45309"; ctx.lineWidth = 1.5; ctx.stroke();
-        } else {
-          ctx.fillStyle = d.type === "hp" ? "#f43f5e" : "#38bdf8";
-          ctx.beginPath(); ctx.roundRect(d.x - 6, d.y - 8, 12, 16, 4); ctx.fill();
-        }
-      });
-
-      monsters.forEach((m) => {
-        const bounce = Math.abs(Math.sin(Date.now() * 0.005 + m.x * 0.05)) * (m.type === "shadow_bat" || m.type === "ghost" || m.type === "baby_dragon" ? 7 : 4);
-        const mcx = m.x + m.w / 2, my = m.y - bounce;
-        ctx.fillStyle = "rgba(15,23,42,0.25)"; ctx.beginPath(); ctx.ellipse(mcx, m.y + m.h + 1, m.w * 0.45, 5, 0, 0, Math.PI * 2); ctx.fill();
-
-        if (autoFarm && m.id === autoTargetId) {
-          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(mcx, my - 22); ctx.lineTo(mcx - 6, my - 30); ctx.lineTo(mcx + 6, my - 30); ctx.closePath(); ctx.stroke();
-        }
-
-        if (m.flash > 0) {
-          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(m.x, my, m.w, m.h, 16); ctx.fill();
-        } else if (m.type.includes("slime")) {
-          const colors = { slime: "#4ade80", emerald_slime: "#10b981", sand_slime: "#fbbf24", fire_slime: "#f97316", ice_slime: "#38bdf8", magma_slime: "#ef4444" };
-          ctx.fillStyle = colors[m.type] || "#4ade80";
-          ctx.beginPath(); ctx.ellipse(mcx, my + m.h * 0.56, m.w * 0.52, m.h * 0.46, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.ellipse(mcx - 8, my + m.h * 0.36, 7, 4, -0.3, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(mcx - 7, my + m.h * 0.54, 3, 0, Math.PI * 2); ctx.arc(mcx + 7, my + m.h * 0.54, 3, 0, Math.PI * 2); ctx.fill();
-        } else if (m.type.includes("shroom") || m.type === "mushroom") {
-          const caps = { mushroom: "#f97316", poison_shroom: "#10b981", flame_shroom: "#ef4444", dark_shroom: "#7e22ce" };
-          ctx.fillStyle = "#fef3c7"; ctx.beginPath(); ctx.roundRect(mcx - 13, my + 22, 26, 22, 6); ctx.fill();
-          ctx.fillStyle = caps[m.type] || "#f97316"; ctx.beginPath(); ctx.arc(mcx, my + 23, m.w * 0.54, Math.PI, 0); ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(mcx - 7, my + 12, 4, 0, Math.PI * 2); ctx.arc(mcx + 8, my + 15, 3, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(mcx - 6, my + 31, 3, 0, Math.PI * 2); ctx.arc(mcx + 6, my + 31, 3, 0, Math.PI * 2); ctx.fill();
-        } else {
-          const body = { desert_scorpion: "#d97706", yeti: "#f8fafc", shadow_bat: "#312e81", ghost: "#e2e8f0", dark_knight: "#334155", baby_dragon: "#dc2626" };
-          ctx.fillStyle = body[m.type] || "#94a3b8"; ctx.beginPath(); ctx.roundRect(m.x + 2, my + 4, m.w - 4, m.h - 4, 12); ctx.fill();
-          ctx.fillStyle = m.type === "dark_knight" ? "#f43f5e" : "#0f172a";
-          ctx.beginPath(); ctx.arc(mcx - 6, my + m.h * 0.45, 3, 0, Math.PI * 2); ctx.arc(mcx + 6, my + m.h * 0.45, 3, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.fillStyle = "rgba(15,23,42,0.75)"; ctx.beginPath(); ctx.roundRect(m.x, my - 10, m.w, 6, 3); ctx.fill();
-        ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.roundRect(m.x + 1, my - 9, (m.w - 2) * Math.max(0, m.hp / m.maxHp), 4, 2); ctx.fill();
-      });
-
-      if (player) {
-        const pcx = player.x + player.w / 2, f = player.facing;
-        const legSwing = Math.abs(player.vx) > 20 || player.climbing ? Math.sin(player.walkTime) * 5.5 : 0;
-        ctx.save();
-        if (player.hurtTimer > 0 && Math.floor(Date.now() / 70) % 2 === 0) ctx.globalAlpha = 0.5;
-        ctx.fillStyle = "rgba(15,23,42,0.28)"; ctx.beginPath(); ctx.ellipse(pcx, player.y + player.h + 1, 17, 5, 0, 0, Math.PI * 2); ctx.fill();
-
-        const capeWave = Math.sin(Date.now() * 0.012) * 3 + (Math.abs(player.vx) > 20 ? 6 : 0);
-        ctx.fillStyle = "#dc2626";
-        ctx.beginPath(); ctx.moveTo(pcx - f * 4, player.y + 24); ctx.lineTo(pcx - f * (20 + capeWave), player.y + 44); ctx.lineTo(pcx + f * 2, player.y + 30); ctx.closePath(); ctx.fill();
-
-        ctx.fillStyle = "#334155";
-        ctx.beginPath(); ctx.roundRect(pcx - 10, player.y + 40 + legSwing * 0.45, 7, 12, 3); ctx.roundRect(pcx + 3, player.y + 40 - legSwing * 0.45, 7, 12, 3); ctx.fill();
-        ctx.fillStyle = "#0284c7"; ctx.beginPath(); ctx.roundRect(player.x + 6, player.y + 23, player.w - 12, 20, 6); ctx.fill();
-
-        ctx.save();
-        ctx.translate(pcx + f * 12, player.y + 32);
-        ctx.rotate(player.atkAnim > 0 ? f * (0.9 + (0.18 - player.atkAnim) * 5) : f * -0.45);
-        ctx.fillStyle = "#facc15"; ctx.fillRect(-6, -3, 12, 3);
-        ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.moveTo(-3, -3); ctx.lineTo(0, -26); ctx.lineTo(3, -3); ctx.closePath(); ctx.fill();
-        ctx.restore();
-
-        ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(pcx, player.y + 14, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#451a03"; ctx.beginPath(); ctx.arc(pcx, player.y + 10, 15.5, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "#ef4444"; ctx.fillRect(pcx - 14, player.y + 7, 28, 4);
-        ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(pcx + f * 5, player.y + 14, 2.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(pcx + f * 6, player.y + 13, 1, 0, Math.PI * 2); ctx.fill();
-
-        if (autoFarm) {
-          ctx.font = "bold 12px Kanit, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#4ade80";
-          ctx.fillText(player.climbing ? "AUTO ▲" : "AUTO", pcx, player.y - 12);
-        }
-
-        if (player.levelUpTimer > 0) {
-          const progress = 1 - (player.levelUpTimer / 1.4), alpha = Math.max(0, 1 - Math.pow(progress, 1.8)), spread = Math.min(1, progress * 3.5);
-          ctx.save(); ctx.globalAlpha = alpha; ctx.translate(pcx, player.y + 24);
-          const beam = ctx.createLinearGradient(0, 35, 0, -200);
-          beam.addColorStop(0, "rgba(254,240,138,0.85)"); beam.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = beam; ctx.fillRect(-28, -200, 56, 235);
-          for (const dir of [-1, 1]) {
-            ctx.save(); ctx.scale(dir * spread, spread); ctx.rotate(-0.2);
-            ctx.fillStyle = "#fef08a"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.moveTo(6, 4); ctx.quadraticCurveTo(38, -55, 86, -42); ctx.quadraticCurveTo(56, -8, 48, 28); ctx.quadraticCurveTo(22, 24, 6, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.restore();
-          }
-          ctx.restore();
-        }
-        ctx.restore();
-      }
-
-      slashWaves.forEach((w) => { ctx.fillStyle = "rgba(56,189,248,0.85)"; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 12); ctx.fill(); });
-      particles.forEach((pt) => { ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, pt.size, pt.size); });
-      ctx.globalAlpha = 1;
-      floatingTexts.forEach((ft) => { ctx.font = ft.big ? "bold 20px Kanit, sans-serif" : "bold 14px Kanit, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); });
-      ctx.restore();
+$("refreshSlips").onclick=async()=>{
+  try{
+    const box=$("slipQueue");box.replaceChildren();let items=[];
+    if(!useDirectDb){try{const r=await call("adminListSlips")();items=r.data.items||[]}catch(_){useDirectDb=true}}
+    if(useDirectDb){
+      const snap=await getDocs(query(collection(db,"slip_submissions"),where("status","==","pending"),limit(20)));
+      items=snap.docs.map(d=>({id:d.id,...d.data()}));
     }
-
-    function gameLoop(now) {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
-      if (gameStarted) update(dt);
-      draw();
-      requestAnimationFrame(gameLoop);
+    for(const s of items){
+      const row=document.createElement("div");row.className="rounded-lg bg-slate-900 p-2";
+      const label=document.createElement("div");label.textContent=`${s.uid} | ${s.refCode||"-"} | ${s.amount} บาท`;row.append(label);
+      for(const p of ["30","lifetime"]){
+        const b=document.createElement("button");b.className="bg-emerald-600 rounded px-2 py-1 mr-1 mt-1";
+        b.textContent=p==="30"?"30 วัน":"Lifetime";
+        b.onclick=async()=>{
+          if(!useDirectDb){try{await call("adminApproveSlip")({submissionId:s.id,uid:s.uid,plan:p});row.remove();return}catch(_){useDirectDb=true}}
+          const nextVip=p==="lifetime"?LIFETIME_TS:Date.now()+Number(p)*86400000;
+          await setDoc(doc(db,"users",s.uid),{vipUntil:nextVip,vipPlan:p,vipUpdatedAt:serverTimestamp()},{merge:true});
+          await updateDoc(doc(db,"slip_submissions",s.id),{status:"approved",reviewedAt:serverTimestamp()});
+          row.remove();
+        };
+        row.append(b);
+      }
+      box.append(row);
     }
+  }catch(e){$("adminStatus").textContent=e.message}
+};
 
-    player = createPlayer(); initMonsters(); requestAnimationFrame(gameLoop);
-  </script>
-</body>
-</html>
+$("hit").onclick=()=>attack(false);$("skill").onclick=()=>attack(true);$("pick").onclick=()=>{state.mesos+=drops.length*10;drops=[];ui()};
+for(const [id,k] of [["left","left"],["right","right"]]){const b=$(id);b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false}
+$("jump").onpointerdown=e=>{e.preventDefault();keys.jump=true;triggerJump()};
+$("jump").onpointerup=$("jump").onpointerleave=$("jump").onpointercancel=()=>keys.jump=false;
+addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;if(e.key==="ArrowRight"||e.key==="d")keys.right=true;if(e.key===" "||e.key==="ArrowUp"){keys.jump=true;triggerJump()}if(e.key.toLowerCase()==="z")attack(false);if(e.key.toLowerCase()==="x")attack(true)});
+addEventListener("keyup",e=>{if(["ArrowLeft","a"].includes(e.key))keys.left=false;if(["ArrowRight","d"].includes(e.key))keys.right=false;if([" ","ArrowUp"].includes(e.key))keys.jump=false});
+setInterval(()=>{if(user)save()},30000);
+</script>
+</body></html>
