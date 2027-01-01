@@ -523,6 +523,13 @@ function syncBossHudOffset(){
   if(toastEl)toastEl.style.top=(bottom+(bossHud&&!bossHud.classList.contains("hidden")?62:4))+"px";
 }
 
+function hideBossAlert(){
+  clearTimeout(bossAlertTimer);
+  bossAlertTimer=null;
+  const box=$("bossAlert");
+  if(box)box.classList.remove("show","hidden"),box.classList.add("hidden");
+}
+
 function showBossAlert(mob){
   if(!mob||(mob.rank!=="boss"&&mob.rank!=="mini"))return;
   const isBoss=mob.rank==="boss",el=ELEMENTS[mob.elem]||ELEMENTS.fire,box=$("bossAlert");
@@ -536,7 +543,7 @@ function showBossAlert(mob){
   box.classList.add("show");
   state.shake=Math.max(state.shake,isBoss?11:6);
   clearTimeout(bossAlertTimer);
-  bossAlertTimer=setTimeout(()=>box.classList.remove("show","hidden"),3100);
+  bossAlertTimer=setTimeout(()=>hideBossAlert(),3100);
 }
 
 function getPotionTierForLevel(lv=state.level){return lv>=96?"xl":lv>=71?"l":lv>=46?"m":"s"}
@@ -623,7 +630,6 @@ function rebuildBgCache(){
   sky.addColorStop(0,currentMap.sky1);sky.addColorStop(0.65,currentMap.sky2);sky.addColorStop(1,"#ffffff22");
   g.fillStyle=sky;g.fillRect(0,0,w,h);
 
-  // Sun / Moon / Dragon glow
   if(currentMap.prop==="snow"){
     g.fillStyle="rgba(240,249,255,0.9)";g.beginPath();g.arc(1240,105,36,0,7);g.fill();
   }else if(currentMap.prop==="dragon"){
@@ -636,19 +642,16 @@ function rebuildBgCache(){
     g.fillStyle=sg;g.beginPath();g.arc(280,95,120,0,7);g.fill();
   }
 
-  // Far mountains
   g.fillStyle=currentMap.hillFar;
   for(let i=0;i<9;i++){
     const bx=i*210-40,bh=95+(i%3)*34;
     g.beginPath();g.moveTo(bx,gY);g.lineTo(bx+105,gY-bh);g.lineTo(bx+215,gY);g.closePath();g.fill();
   }
-  // Near rolling hills
   g.fillStyle=currentMap.hillNear;
   for(let i=0;i<10;i++){
     g.beginPath();g.arc(i*190+30,gY+14,135,Math.PI,0);g.fill();
   }
 
-  // Map-specific landmarks
   for(let i=0;i<12;i++){
     const x=i*145+20;
     if(currentMap.prop==="forest"){
@@ -675,7 +678,6 @@ function rebuildBgCache(){
     }
   }
 
-  // Layered ground
   g.fillStyle=currentMap.soil;g.fillRect(0,gY+14,w,h-gY);
   g.fillStyle=currentMap.ground;g.fillRect(0,gY+4,w,16);
   g.fillStyle=currentMap.grass;g.fillRect(0,gY,w,6);
@@ -756,7 +758,7 @@ function applyMap(mapId,silent=false,forceGodWarp=false){
   else if(forceGodWarp&&canGod()){manualWarpMapId=target.id}
   const changed=currentMap.id!==m.id||mobs.length===0;
   currentMap=m;$("mapSelect").value=m.id;bgKey="";
-  if(changed){state.x=150;drops=[];particles=[];init()}
+  if(changed){hideBossAlert();state.x=150;drops=[];particles=[];init()}
   ui(true);if(!silent&&currentMap.id===target.id)toast("เข้าสู่ "+m.name);
 }
 function syncMapByLevel(announce=true){if(manualWarpMapId&&canGod())return;const rec=getRecommendedMapForLevel(state.level);if(currentMap.id!==rec.id){applyMap(rec.id,true);if(announce)toast(`เลื่อนแมพอัตโนมัติ: ${rec.name} (LV.${rec.minLv}+)`)}}
@@ -976,8 +978,8 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
         const gainExp=Math.max(1,Math.round(m.exp*lvGapBonus*expMult));
         if(state.level<MAX_LEVEL)state.exp+=gainExp;
         addText(m.x+m.w/2,m.y-34,`+${gainExp} EXP${is100?" x100":hasVip()?" x2":""}`,is100?"#34d399":"#fde047");
-        if(m.rank==="boss"){bossSpawnTimer=BOSS_RESPAWN_SEC;toast(`👑 ปราบ ${m.name} สำเร็จ! บอสจะเกิดใหม่ใน ${BOSS_RESPAWN_SEC}s`)}
-        else if(m.rank==="mini"){miniSpawnTimer=MINI_RESPAWN_SEC;toast(`⚔️ ปราบ ${m.name} สำเร็จ! มินิบอสจะเกิดใหม่ใน ${MINI_RESPAWN_SEC}s`)}
+        if(m.rank==="boss"){hideBossAlert();bossSpawnTimer=BOSS_RESPAWN_SEC;toast(`👑 ปราบ ${m.name} สำเร็จ! บอสจะเกิดใหม่ใน ${BOSS_RESPAWN_SEC}s`)}
+        else if(m.rank==="mini"){hideBossAlert();miniSpawnTimer=MINI_RESPAWN_SEC;toast(`⚔️ ปราบ ${m.name} สำเร็จ! มินิบอสจะเกิดใหม่ใน ${MINI_RESPAWN_SEC}s`)}
         spawnMobDrops(canGod()?{...m,meso:m.meso*5}:m);
         spawnBurst(m.x+m.w/2,m.y+m.h/2,m.rank==="boss"?"#fbbf24":"#fde047",m.rank==="boss"?24:m.rank==="mini"?14:7);
         while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){state.exp-=state.maxExp;state.level++;state.maxExp=Math.round(state.maxExp*1.11+state.level*24);state.maxHp+=55;state.hp=state.maxHp;state.maxMp+=12;state.mp=state.maxMp;state.atk+=18;leveledUp=true;toast("LEVEL UP! Lv."+state.level)}
@@ -1084,7 +1086,6 @@ function draw(){
   ctx.clearRect(-20,-20,innerWidth+40,innerHeight+40);
   ctx.drawImage(bgCanvas,-cam*0.85,0);
 
-  // Ambient weather/sparks
   ctx.save();
   for(const ap of ambientParticles){
     ctx.fillStyle=currentMap.prop==="snow"?"rgba(248,250,252,0.78)":currentMap.prop==="dragon"?"rgba(251,146,60,0.72)":"rgba(254,249,195,0.55)";
@@ -1154,7 +1155,7 @@ async function load(){
 getRedirectResult(auth).catch(e=>{if(e?.code)$("loginError").textContent=formatAuthError(e)});
 onAuthStateChanged(auth,async u=>{
   user=u;
-  if(!u){setAuthBusy(false);$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;exp100Mode=false;exp100Until=0;trialVipGranted=false;manualWarpMapId="";playerNickname="";syncAdminButton();ui(true);return}
+  if(!u){hideBossAlert();setAuthBusy(false);$("login").classList.remove("hidden");$("account").textContent="ยังไม่เข้าสู่ระบบ";auto=false;admin=false;godMode=false;exp100Mode=false;exp100Until=0;trialVipGranted=false;manualWarpMapId="";playerNickname="";syncAdminButton();ui(true);return}
   $("loginError").textContent="";$("login").classList.add("hidden");$("registerModal").classList.add("hidden");setAuthBusy(false);
   const grantedTrial=await load();
   const boss=mobs.find(m=>m.rank==="boss");if(boss)showBossAlert(boss);
