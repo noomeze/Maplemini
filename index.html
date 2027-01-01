@@ -76,7 +76,7 @@ button{touch-action:manipulation}
       <h2 class="font-extrabold text-amber-300 text-base">🔮 เลือกธาตุประจำตัว</h2>
       <button type="button" id="closeElemModal" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
     </div>
-    <p class="text-[11px] text-slate-300">ชนะธาตุ ดาเมจ ×1.5 • แพ้ธาตุ ดาเมจ ×0.7 • ออร่า LV.120 เปลี่ยนสีตามธาตุ</p>
+    <p class="text-[11px] text-slate-300">ชนะธาตุ ดาเมจ +15% • แพ้ธาตุ ดาเมจ -25% • ออร่า LV.120 เปลี่ยนสีตามธาตุ</p>
     <div id="elemList" class="grid grid-cols-2 gap-2 text-xs"></div>
   </div>
 </div>
@@ -340,8 +340,8 @@ $("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name} (LV.${m.
 function getElemMultiplier(atkElem,defElem){
   const e=ELEMENTS[atkElem];
   if(!e||!defElem)return 1;
-  if(e.beats===defElem)return 1.5;
-  if(e.weak===defElem)return 0.7;
+  if(e.beats===defElem)return 1.15;
+  if(e.weak===defElem)return 0.75;
   return 1;
 }
 
@@ -474,7 +474,7 @@ function renderElemModal(){
     const btn=document.createElement("button");
     btn.type="button";
     btn.className="rounded-xl p-2.5 border text-left space-y-0.5 "+(active?"bg-amber-500/20 border-amber-400 text-amber-200":"bg-slate-900/90 border-slate-700 hover:border-cyan-400 text-white");
-    btn.innerHTML=`<div class="font-bold text-sm">${e.icon} ${e.name}</div><div class="text-[10px] text-emerald-300">ชนะ ${ELEMENTS[e.beats].icon} ${ELEMENTS[e.beats].name}</div><div class="text-[10px] text-rose-300">แพ้ ${ELEMENTS[e.weak].icon} ${ELEMENTS[e.weak].name}</div>`;
+    btn.innerHTML=`<div class="font-bold text-sm">${e.icon} ${e.name}</div><div class="text-[10px] text-emerald-300">ชนะ ${ELEMENTS[e.beats].icon} ${ELEMENTS[e.beats].name} (+15%)</div><div class="text-[10px] text-rose-300">แพ้ ${ELEMENTS[e.weak].icon} ${ELEMENTS[e.weak].name} (-25%)</div>`;
     btn.onclick=async()=>{
       playerElem=e.id;
       ui();
@@ -731,7 +731,7 @@ function attack(skill=false){
       const elemMult=getElemMultiplier(playerElem,m.elem);
       const dmg=Math.max(1,Math.round(baseDmg*elemMult));
       m.hp-=dmg;hitAny=true;
-      const tag=elemMult>1?" ชนะ!":elemMult<1?" แพ้":"";
+      const tag=elemMult>1?" +15%!":elemMult<1?" -25%":"";
       const col=elemMult>1?"#4ade80":elemMult<1?"#94a3b8":canGod()?"#fef08a":skill?"#38bdf8":"#fde047";
       addText(m.x+m.w/2,m.y-14,(canGod()?"⚡":"")+(skill?"✦":"")+dmg+tag,col);
       if(m.hp<=0){
