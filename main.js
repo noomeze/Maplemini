@@ -496,7 +496,7 @@ async function refreshPlayersRoster(silent=true){
         const info=document.createElement("div");info.className="min-w-0";
         const heading=document.createElement("div");heading.className="font-bold text-white truncate flex items-center gap-1.5";
         const dot=document.createElement("span");dot.className="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]";
-        const rankEl=document.createElement("span");rankEl.className=r.isGM?"gm-rgb-badge font-black shrink-0":"font-black shrink-0";rankEl.style.color=r.isGM?"":"#FBBF24";rankEl.textContent=rank;
+        const rankEl=document.createElement("span");rankEl.className=r.isGM?"gm-rgb-badge font-black shrink-0":"font-black shrink-0";rankEl.style.color=r.isGM?"":rankColor;rankEl.textContent=rank;
         const nameEl=document.createElement("span");nameEl.className="truncate";nameEl.textContent=r.name;
         heading.append(dot,rankEl,nameEl);
         if(isMe){const me=document.createElement("span");me.className="text-[10px] text-amber-300";me.textContent="(คุณ)";heading.append(me)}
