@@ -111,11 +111,11 @@ syncAudioPopover();
 addEventListener("pointerdown",()=>audioFx.unlock(),{passive:true});
 addEventListener("keydown",()=>audioFx.unlock(),{passive:true});
 
-const getTitleBuyPool=()=>Math.max(0,(state.overExp||0)+(state.exp||0));
+const getTitleBuyPool=()=>Math.max(0,state.exp||0);
 const isTitleOwned=(id)=>id==="starter"||unlockedTitles.includes(id);
 const getActiveTitle=()=>TITLES.find(t=>t.id===state.titleId)||TITLES[0];
 const syncUnlockedTitle=()=>{if(!unlockedTitles.includes("starter"))unlockedTitles.unshift("starter");if(!isTitleOwned(state.titleId))state.titleId="starter"};
-function spendExpForTitle(cost){const pool=getTitleBuyPool();if(pool<cost)return false;let rem=cost;const fromOver=Math.min(state.overExp||0,rem);state.overExp=Math.max(0,(state.overExp||0)-fromOver);rem-=fromOver;if(rem>0)state.exp=Math.max(0,(state.exp||0)-rem);titleExpSpent=(titleExpSpent||0)+cost;return true}
+function spendExpForTitle(cost){const pool=getTitleBuyPool();if(pool<cost)return false;state.exp=Math.max(0,(state.exp||0)-cost);titleExpSpent=(titleExpSpent||0)+cost;return true}
 
 const getGearPlus=(id)=>Math.max(0,Math.min(ENHANCE_MAX,Number(gearEnhance?.[id])||0));
 const getEnhancedStats=(item)=>{
@@ -436,7 +436,7 @@ function ui(force=false){
   const hpText=god?"∞ HP":`${Math.ceil(state.hp)}/${state.maxHp} HP`,mpText=god?"∞ MP":`${Math.ceil(state.mp)}/${state.maxMp} MP`;
   const expPctNum=state.level>=MAX_LEVEL?100:Math.max(0,Math.min(100,(100*state.exp)/Math.max(1,state.maxExp)));
   const titlePool=getTitleBuyPool();
-  const expText=state.level>=MAX_LEVEL?`MAX LV.${MAX_LEVEL} • EXP สะสม ${titlePool.toLocaleString()}`:`${state.exp}/${state.maxExp} EXP (${expPctNum.toFixed(1)}%)`;
+  const expText=state.level>=MAX_LEVEL?`MAX LV.${MAX_LEVEL} • EXP ธนาคาร ${Number(state.overExp||0).toLocaleString()}`:`${state.exp}/${state.maxExp} EXP (${expPctNum.toFixed(1)}%)`;
   const hpPct=Math.max(0,Math.min(100,(100*state.hp)/state.maxHp)).toFixed(1),mpPct=Math.max(0,Math.min(100,(100*state.mp)/state.maxMp)).toFixed(1),expPct=expPctNum.toFixed(1);
   const mobMaxHp=Math.round((currentMap?.hpBase||60)+((currentMap?.maxLv||20)-(currentMap?.minLv||1))*(currentMap?.hpStep||8.4));
   const uidText="UID: "+(user?user.uid:"-"),hpPotCount=totalPotions(state.hpPotions),mpPotCount=totalPotions(state.mpPotions);
@@ -640,7 +640,7 @@ $("buyShieldBtn").onclick=async()=>{if(state.mesos<SHIELD_PRICE){$("enhanceStatu
 
 function renderTitleModal(){
   syncUnlockedTitle();const pool=getTitleBuyPool();
-  $("titleSummary").textContent=`EXP ใช้ซื้อได้: ${pool.toLocaleString()} (สะสม ${Number(state.overExp||0).toLocaleString()} + ปัจจุบัน ${Number(state.exp||0).toLocaleString()})`;
+  $("titleSummary").textContent=`EXP สำหรับซื้อฉายา: ${pool.toLocaleString()} (EXP อัปเลเวลที่ยังใช้ได้)`;
   const box=$("titleList");box.replaceChildren();
   for(const t of TITLES){
     const owned=isTitleOwned(t.id),active=state.titleId===t.id,canAfford=pool>=(t.costExp||0),btn=document.createElement("button");btn.type="button";
@@ -1027,14 +1027,14 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
         const lvGapBonus=1+Math.max(0,state.level-(currentMap?.minLv||1))*0.012,is100=canExp100()||hasExp100Gift();
         const vipExpMult=Number(perk.expMult||1);
         const gainExp=Math.max(1,Math.round(m.exp*lvGapBonus*(is100?100:vipExpMult)));
-        if(state.level<MAX_LEVEL){state.exp+=gainExp}else{state.overExp=(state.overExp||0)+gainExp;syncUnlockedTitle()}
+        if(state.level<MAX_LEVEL){state.exp+=gainExp}else{state.overExp=(state.overExp||0)+gainExp}
         pushFeed(`+${gainExp.toLocaleString()} ${state.level>=MAX_LEVEL?"สะสม":"EXP"}${is100?" x100":vipExpMult>1?` x${vipExpMult}`:""}`,is100?"#34d399":"#fde047","#22c55e");
         if(m.rank==="boss"){hideBossAlert();bossSpawnTimer=BOSS_RESPAWN_SEC;toast(`👑 ปราบ ${m.name} สำเร็จ!`)}
         else if(m.rank==="mini"){hideBossAlert();miniSpawnTimer=MINI_RESPAWN_SEC;toast(`⚔️ ปราบ ${m.name} สำเร็จ!`)}
         spawnMobDrops(canGod()?{...m,meso:m.meso*5}:m);
         spawnBurst(m.x+m.w/2,m.y+m.h/2,m.rank==="boss"?"#fbbf24":"#fde047",m.rank==="boss"?24:m.rank==="mini"?14:7);
         while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){state.exp-=state.maxExp;state.level++;const growth=state.level>120?1.045:1.11,step=state.level>120?18:24;state.maxExp=Math.round(state.maxExp*growth+state.level*step);state.maxHp+=55;state.hp=state.maxHp;state.maxMp+=12;state.mp=state.maxMp;state.atk+=18;leveledUp=true;toast("LEVEL UP! Lv."+state.level)}
-        if(state.level>=MAX_LEVEL){state.level=MAX_LEVEL;state.exp=state.maxExp}
+        if(state.level>=MAX_LEVEL){state.level=MAX_LEVEL;if(state.exp>state.maxExp)state.overExp=(state.overExp||0)+(state.exp-state.maxExp);state.exp=state.maxExp}
       }
     }
   }
@@ -1314,6 +1314,7 @@ async function loadUser(){
   state.atk=d.atk||26;state.def=Math.max(0,Number(d.def)||10);state.reflect=Math.min(0.65,Math.max(0,Number(d.reflect)||0));state.mesos=d.mesos||0;
   state.hpPotions=normalizePotions(d.hpPotions);state.mpPotions=normalizePotions(d.mpPotions);
   state.statUpgrades=normalizeUpgrades(d.statUpgrades);
+  if(state.level<MAX_LEVEL&&state.overExp>0){state.exp+=state.overExp;state.overExp=0;while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){state.exp-=state.maxExp;state.level++;const growth=state.level>120?1.045:1.11,step=state.level>120?18:24;state.maxExp=Math.round(state.maxExp*growth+state.level*step);state.maxHp+=55;state.hp=state.maxHp;state.maxMp+=12;state.mp=state.maxMp;state.atk+=18}if(state.level>=MAX_LEVEL){if(state.exp>state.maxExp)state.overExp+=state.exp-state.maxExp;state.exp=state.maxExp}}
   if(totalPotions(state.hpPotions)===0&&totalPotions(state.mpPotions)===0){state.hpPotions.s=5;state.mpPotions.s=5}
   vipUntil=d.vipUntil||0;vipTier=Math.max(0,Math.min(7,Number(d.vipTier)||(vipUntil>0?1:0)));trialVipGranted=Boolean(d.trialVipGranted);
   exp100Until=Number(d.exp100Until)||0;
@@ -1355,8 +1356,8 @@ $("godBtn").onclick=()=>{if(!admin)return;godMode=!godMode;if(godMode){state.hp=
 $("exp100Btn").onclick=()=>{if(!admin)return;exp100Mode=!exp100Mode;syncGodButton();ui(true);toast(exp100Mode?"เปิด EXP x100 แล้ว":"ปิด EXP x100 แล้ว")};
 $("cheatMeso1m").onclick=async()=>{if(!admin)return;state.mesos+=1000000;ui(true);await save(true);toast("+1,000,000 Meso")};
 $("cheatMeso50m").onclick=async()=>{if(!admin)return;state.mesos+=50000000;ui(true);await save(true);toast("+50,000,000 Meso")};
-$("cheatExp100k").onclick=async()=>{if(!admin)return;state.overExp=(state.overExp||0)+100000;syncUnlockedTitle();ui(true);await save(true);toast("+100,000 EXP สะสม")};
-$("cheatMaxLv").onclick=async()=>{if(!admin)return;state.level=MAX_LEVEL;state.exp=state.maxExp;state.maxHp=Math.max(state.maxHp,50000);state.maxMp=Math.max(state.maxMp,10000);state.hp=state.maxHp;state.mp=state.maxMp;state.atk=Math.max(state.atk,15000);ui(true);await save(true);toast("MAX LV.500 แล้ว")};
+$("cheatExp100k").onclick=async()=>{if(!admin)return;state.overExp=(state.overExp||0)+100000;ui(true);await save(true);toast("+100,000 EXP ธนาคารสำหรับอัปเลเวล")};
+$("cheatMaxLv").onclick=async()=>{if(!admin)return;state.level=MAX_LEVEL;state.exp=state.maxExp;state.maxHp=Math.max(state.maxHp,50000);state.maxMp=Math.max(state.maxMp,10000);state.hp=state.maxHp;state.mp=state.maxMp;state.atk=Math.max(state.atk,15000);ui(true);await save(true);toast(`MAX LV.${MAX_LEVEL} แล้ว`)};
 $("cheatPots").onclick=async()=>{if(!admin)return;for(const k of ["s","m","l","xl"]){state.hpPotions[k]=(state.hpPotions[k]||0)+100;state.mpPotions[k]=(state.mpPotions[k]||0)+100}ui(true);await save(true);toast("เติมยา HP/MP ไซส์ S–XL อย่างละ 100")};
 $("cheatSpawnBoss").onclick=()=>{if(!admin||currentMap?.isTown)return;mobs=mobs.filter(m=>m.rank!=="boss");const b=spawn("boss");mobs.push(b);showBossAlert(b);ui(true);toast("เสกบอสประจำแมพแล้ว")};
 $("cheatAllGear15").onclick=async()=>{if(!admin)return;ownedGear=Object.keys(GEAR_ITEMS);for(const id of ownedGear)gearEnhance[id]=ENHANCE_MAX;equippedGear={weapon:"rgb_blade",back:"rgb_wings",aura:"rgb_halo"};enhanceShields=Math.max(enhanceShields,99);state.maxHp=Math.max(state.maxHp,30000);state.maxMp=Math.max(state.maxMp,8000);state.hp=state.maxHp;state.mp=state.maxMp;spawnRgbEquipBurst(GEAR_ITEMS.rgb_halo);ui(true);await save(true);toast("ปลดล็อกของครบ +15 และกันแตก x99")};
