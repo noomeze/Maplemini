@@ -306,6 +306,13 @@
 
     <div class="space-y-2">
       <input id="regName" type="text" maxlength="20" placeholder="ชื่อตัวละคร (ไม่บังคับ)" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
+      <div class="space-y-1">
+        <div class="text-xs font-bold text-amber-300">เลือกเพศตัวละครสำหรับคำนำหน้ายศ</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-reg-gender="male" class="reg-gender rounded-xl p-2 border border-amber-400 bg-amber-500/20 font-bold text-amber-200">ชาย · Male</button>
+          <button type="button" data-reg-gender="female" class="reg-gender rounded-xl p-2 border border-slate-700 bg-slate-900 font-bold text-white">หญิง · Female</button>
+        </div>
+      </div>
       <input id="regEmail" type="email" autocomplete="email" placeholder="อีเมล" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
       <input id="regPassword" type="password" autocomplete="new-password" placeholder="รหัสผ่านอย่างน้อย 6 ตัว" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">
       <input id="regPasswordConfirm" type="password" autocomplete="new-password" placeholder="ยืนยันรหัสผ่านอีกครั้ง" class="w-full rounded-xl bg-slate-900 border border-slate-600 p-2 text-sm">

@@ -202,3 +202,28 @@ button:disabled{opacity:.55;cursor:not-allowed}
   #hudStats { bottom: 12px; left: 16px; }
   #hud > .glass:first-child { top: 12px; left: 16px; }
 }
+
+
+/* GM identity: animated RGB frame, independent of noble rank colors. */
+.gm-rgb-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #fff !important;
+  font-weight: 900;
+  background:
+    linear-gradient(rgba(15,23,42,.96), rgba(15,23,42,.96)) padding-box,
+    conic-gradient(from 0deg, #ff3b3b, #ffb52e, #faff38, #39ef79, #28d7ff, #7b5cff, #f34cff, #ff3b3b) border-box;
+  background-size: 100% 100%, 200% 200%;
+  animation: gm-rgb-border 3s linear infinite;
+  box-shadow: 0 0 8px rgba(80,190,255,.28);
+}
+@keyframes gm-rgb-border {
+  to { background-position: 0 0, 200% 200%; filter: hue-rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-rgb-badge { animation: none; }
+}

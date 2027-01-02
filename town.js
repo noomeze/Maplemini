@@ -273,6 +273,10 @@ export function createTownModule(deps) {
 
           name: data.nickname || (data.email ? data.email.split("@")[0] : `Guest-${d.id.slice(0, 5)}`),
 
+          gender: data.gender === "female" ? "female" : "male",
+
+          isGM: Boolean(data.isGM),
+
           level: Number(data.level) || 1,
 
           classId: data.classId || "warrior",
@@ -1224,9 +1228,13 @@ export function createTownModule(deps) {
 
       ctx.textAlign = "center";
 
-      const tag = `${cls.icon} ${p.name} • LV.${p.level}`;
-
-      const w = ctx.measureText(tag).width + 14;
+      const rank = p.isGM ? "👑 GM" : (p.level >= 900 ? (p.gender === "female" ? "Empress" : "Emperor") : p.level >= 700 ? (p.gender === "female" ? "Queen" : "King") : p.level >= 600 ? (p.gender === "female" ? "Princess" : "Prince") : p.level >= 500 ? (p.gender === "female" ? "Duchess" : "Duke") : p.level >= 400 ? (p.gender === "female" ? "Marchioness" : "Marquess") : p.level >= 300 ? (p.gender === "female" ? "Countess" : "Earl") : p.level >= 200 ? (p.gender === "female" ? "Viscountess" : "Viscount") : p.level >= 100 ? (p.gender === "female" ? "Baroness" : "Baron") : p.level >= 50 ? (p.gender === "female" ? "Lady" : "Lord") : (p.gender === "female" ? "Dame" : "Sir"));
+      const rankColor = p.isGM ? "#FBBF24" : (p.level >= 900 ? "#F87171" : p.level >= 700 ? "#FACC15" : p.level >= 600 ? "#22D3EE" : p.level >= 500 ? "#FB923C" : p.level >= 400 ? "#F472B6" : p.level >= 300 ? "#A78BFA" : p.level >= 200 ? "#60A5FA" : p.level >= 100 ? "#2DD4BF" : p.level >= 50 ? "#86EFAC" : "#CBD5E1");
+      const suffix = `  ${p.name} • LV.${p.level}`;
+      const rankWidth = ctx.measureText(rank).width;
+      const suffixWidth = ctx.measureText(suffix).width;
+      const gap = 0;
+      const w = rankWidth + suffixWidth + 14;
 
       ctx.fillStyle = "rgba(15,23,42,.88)";
 
@@ -1235,10 +1243,26 @@ export function createTownModule(deps) {
       roundRectPath(ctx, x + 20 - w / 2, y - 24, w, 18, 6);
 
       ctx.fill();
+      if (p.isGM) {
+        const hue = (Date.now() / 18) % 360;
+        const rgbBorder = ctx.createLinearGradient(x + 20 - w / 2, y - 24, x + 20 + w / 2, y - 6);
+        for (let i = 0; i <= 6; i++) rgbBorder.addColorStop(i / 6, `hsl(${(hue + i * 60) % 360}, 100%, 65%)`);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = rgbBorder;
+        ctx.shadowColor = `hsl(${hue}, 100%, 65%)`;
+        ctx.shadowBlur = 9;
+        roundRectPath(ctx, x + 20 - w / 2, y - 24, w, 18, 6);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
 
-      ctx.fillStyle = "#67e8f9";
-
-      ctx.fillText(tag, x + 20, y - 15);
+      const textLeft = x + 20 - (rankWidth + suffixWidth + gap) / 2;
+      ctx.textAlign = "left";
+      ctx.fillStyle = rankColor;
+      ctx.fillText(rank, textLeft, y - 15);
+      ctx.fillStyle = "#F8FAFC";
+      ctx.fillText(suffix, textLeft + rankWidth + gap, y - 15);
+      ctx.textAlign = "center";
 
       ctx.restore();
 
