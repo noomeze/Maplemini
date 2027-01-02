@@ -22,7 +22,7 @@ const call=(name)=>httpsCallable(functions,name);const $=id=>document.getElement
 if(/Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent))$("webviewHint").classList.remove("hidden");
 
 let user=null,admin=false,godMode=false,exp100Mode=false,exp100Until=0,vipUntil=0,vipTier=0,trialVipGranted=false,auto=false,autoLoot=true,hudCollapsed=true,slipHash="",authBusy=false;
-let currentMap=MAPS[1],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",regClass="warrior",regElem="fire",hitstop=0;
+let currentMap=MAPS[1],manualWarpMapId="",playerClass="warrior",playerElem="fire",playerNickname="",playerGender="male",regClass="warrior",regElem="fire",regGender="male",hitstop=0;
 let deathRespawnTimer=0,isRespawningFromDeath=false;
 let classLocked=false,elemLocked=false,elemSwapTokens=0,classSwapTokens=0,elemSwapCount=0,classSwapCount=0,shopTab="swap";
 let ownedGear=[],equippedGear={weapon:null,back:null,aura:null};
@@ -47,6 +47,19 @@ const getCurrentVipPerk=()=>getVipPerk({vipTier,vipUntil});
 const getPickupRadius=()=>AUTO_LOOT_RADIUS+Number(getCurrentVipPerk().pickupRadiusAdd||0);
 
 const getTownDisplayName=()=>playerNickname||(user?.isAnonymous?"Guest":(user?.email||"").split("@")[0]||"ผู้เล่น");
+function getNobleTitle(level,gender="male"){
+  const female=gender==="female",lv=Math.max(1,Number(level)||1);
+  if(lv>=900)return female?"Empress":"Emperor";
+  if(lv>=700)return female?"Queen":"King";
+  if(lv>=600)return female?"Princess":"Prince";
+  if(lv>=500)return female?"Duchess":"Duke";
+  if(lv>=400)return female?"Marchioness":"Marquess";
+  if(lv>=300)return female?"Countess":"Earl";
+  if(lv>=200)return female?"Viscountess":"Viscount";
+  if(lv>=100)return female?"Baroness":"Baron";
+  if(lv>=50)return female?"Lady":"Lord";
+  return female?"Dame":"Sir";
+}
 const town=createTownModule({
   db,ctx,groundY,classes:CLASSES,elements:ELEMENTS,maxLevel:MAX_LEVEL,
   getUser:()=>user,
@@ -243,7 +256,7 @@ async function claimPendingGifts(){
 async function touchPresence(online=true){
   if(!user)return;
   const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
-  try{await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,online:Boolean(online),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}catch(_){}
+  try{await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),gender:playerGender,classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,online:Boolean(online),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}catch(_){}
 }
 function startPresenceLoop(){stopPresenceLoop();touchPresence(true);presenceTimer=setInterval(()=>{if(user&&!document.hidden){touchPresence(true);refreshPlayersRoster(true)}},45000)}
 function stopPresenceLoop(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}}
@@ -259,7 +272,7 @@ async function refreshPlayersRoster(silent=true){
       const data=d.data()||{},seenMs=toMillis(data.lastSeen)||toMillis(data.updatedAt),createdMs=toMillis(data.createdAt);
       const isOnline=Boolean(data.online)&&(now-seenMs<ONLINE_WINDOW_MS);
       const isNew=createdMs>0&&(now-createdMs<NEW_PLAYER_WINDOW_MS);
-      rows.push({uid:d.id,name:data.nickname||(data.email?data.email.split("@")[0]:`Guest-${d.id.slice(0,5)}`),isGM:Boolean(data.isGM),level:Number(data.level)||1,classId:data.classId||"warrior",element:data.element||"fire",mapId:data.mapId||"henesys",seenMs,isOnline,isNew});
+      rows.push({uid:d.id,name:data.nickname||(data.email?data.email.split("@")[0]:`Guest-${d.id.slice(0,5)}`),gender:data.gender==="female"?"female":"male",isGM:Boolean(data.isGM),level:Number(data.level)||1,classId:data.classId||"warrior",element:data.element||"fire",mapId:data.mapId||"henesys",seenMs,isOnline,isNew});
     }
     const currentIds=new Set(rows.map(r=>r.uid));
     if(!firstRosterFetch)for(const r of rows)if(r.uid!==user.uid&&!knownPlayerIds.has(r.uid)&&r.isNew)pushFeed(`🆕 ผู้เล่นใหม่ ${r.name} (LV.${r.level})`,"#67e8f9","#06b6d4");
@@ -274,7 +287,8 @@ async function refreshPlayersRoster(silent=true){
       else for(const r of onlineRows){
         const cls=CLASSES[r.classId]||CLASSES.warrior,el=ELEMENTS[r.element]||ELEMENTS.fire,mp=MAPS.find(m=>m.id===r.mapId)||MAPS[1],isMe=r.uid===user.uid;
         const card=document.createElement("div");card.className="rounded-xl bg-slate-900/90 border border-slate-700/80 px-3 py-2.5 flex items-center justify-between gap-2";
-        card.innerHTML=`<div class="min-w-0"><div class="font-bold text-white truncate flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>${r.isGM?'<span class="text-amber-300 font-black shrink-0">👑 GM</span>':""}<span class="truncate">${r.name}${isMe?' <span class="text-[10px] text-amber-300">(คุณ)</span>':""}</span>${r.isNew?'<span class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0">ใหม่</span>':""}</div><div class="text-[10px] text-slate-300 truncate">${cls.icon} ${cls.short} • ${el.icon} ${el.name} • ${mp.name} • LV.${r.level}</div></div>`;
+        const rank=r.isGM?"👑 GM":getNobleTitle(r.level,r.gender);
+        card.innerHTML=`<div class="min-w-0"><div class="font-bold text-white truncate flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span><span class="text-amber-300 font-black shrink-0">${rank}</span><span class="truncate">${r.name}${isMe?' <span class="text-[10px] text-amber-300">(คุณ)</span>':""}</span>${r.isNew?'<span class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0">ใหม่</span>':""}</div><div class="text-[10px] text-slate-300 truncate">${cls.icon} ${cls.short} • ${el.icon} ${el.name} • ${mp.name} • LV.${r.level}</div></div>`;
         const right=document.createElement("div");right.className="flex items-center gap-2 shrink-0";
         right.innerHTML='<div class="text-[10px] font-bold text-emerald-300">ONLINE</div>';
         const giftBtn=document.createElement("button");giftBtn.type="button";giftBtn.className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shrink-0";giftBtn.textContent="🎁 ส่งของขวัญ";giftBtn.onclick=()=>openGiftModal(r);
@@ -1282,7 +1296,7 @@ async function save(force=false){
   if(!user||saving)return;saving=true;
   try{
     const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
-    await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked,elemLocked,classSwapTokens,elemSwapTokens,classSwapCount,elemSwapCount,titleId:state.titleId,unlockedTitles,titleExpSpent,ownedGear,equippedGear,gearEnhance,enhanceShields,useEnhanceShield,level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,overExp:state.overExp||0,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,def:state.def||0,reflect:state.reflect||0,mesos:state.mesos,hpPotions:state.hpPotions,mpPotions:state.mpPotions,statUpgrades:state.statUpgrades,mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,vipTier,vipUntil,trialVipGranted,online:true,lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+    await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),gender:playerGender,email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked,elemLocked,classSwapTokens,elemSwapTokens,classSwapCount,elemSwapCount,titleId:state.titleId,unlockedTitles,titleExpSpent,ownedGear,equippedGear,gearEnhance,enhanceShields,useEnhanceShield,level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,overExp:state.overExp||0,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,def:state.def||0,reflect:state.reflect||0,mesos:state.mesos,hpPotions:state.hpPotions,mpPotions:state.mpPotions,statUpgrades:state.statUpgrades,mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,vipTier,vipUntil,trialVipGranted,online:true,lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
     if(force)toast("บันทึกแล้ว");
   }catch(e){if(force)toast("บันทึกไม่สำเร็จ: "+(e?.message||e))}finally{saving=false}
 }
@@ -1291,11 +1305,11 @@ async function loadUser(){
   if(!user)return;const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);
   if(!snap.exists()){
     const trialUntil=Date.now()+TRIAL_VIP_MS;
-    await setDoc(ref,{nickname:playerNickname||(user.email?user.email.split("@")[0]:"Guest"),email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked:true,elemLocked:true,classSwapTokens:0,elemSwapTokens:0,classSwapCount:0,elemSwapCount:0,titleId:"starter",unlockedTitles:["starter"],titleExpSpent:0,ownedGear:[],equippedGear:{weapon:null,back:null,aura:null},gearEnhance:{},enhanceShields:0,useEnhanceShield:true,level:1,exp:0,maxExp:180,overExp:0,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,def:10,reflect:0,mesos:2500,hpPotions:{s:5,m:0,l:0,xl:0},mpPotions:{s:5,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0,def:0,reflect:0},mapId:"henesys",townX:1450,townFace:1,townOffsetY:0,vipTier:1,vipUntil:trialUntil,trialVipGranted:true,exp100Until:0,online:true,lastSeen:serverTimestamp(),createdAt:serverTimestamp()},{merge:true});
+    await setDoc(ref,{nickname:playerNickname||(user.email?user.email.split("@")[0]:"Guest"),gender:playerGender,email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked:true,elemLocked:true,classSwapTokens:0,elemSwapTokens:0,classSwapCount:0,elemSwapCount:0,titleId:"starter",unlockedTitles:["starter"],titleExpSpent:0,ownedGear:[],equippedGear:{weapon:null,back:null,aura:null},gearEnhance:{},enhanceShields:0,useEnhanceShield:true,level:1,exp:0,maxExp:180,overExp:0,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,def:10,reflect:0,mesos:2500,hpPotions:{s:5,m:0,l:0,xl:0},mpPotions:{s:5,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0,def:0,reflect:0},mapId:"henesys",townX:1450,townFace:1,townOffsetY:0,vipTier:1,vipUntil:trialUntil,trialVipGranted:true,exp100Until:0,online:true,lastSeen:serverTimestamp(),createdAt:serverTimestamp()},{merge:true});
     snap=await getDoc(ref);
   }
   const d=snap.data()||{};
-  playerNickname=d.nickname||playerNickname||(user.email?user.email.split("@")[0]:"Guest");
+  playerNickname=d.nickname||playerNickname||(user.email?user.email.split("@")[0]:"Guest");playerGender=d.gender==="female"?"female":"male";
   playerClass=CLASSES[d.classId]?d.classId:playerClass;playerElem=ELEMENTS[d.element]?d.element:playerElem;
   classLocked=d.classLocked!==false;elemLocked=d.elemLocked!==false;
   classSwapTokens=Math.max(0,Number(d.classSwapTokens)||0);elemSwapTokens=Math.max(0,Number(d.elemSwapTokens)||0);
@@ -1473,12 +1487,13 @@ async function loadSlips(){
 }
 $("refreshSlips").onclick=loadSlips;
 
-function setRegChoice(kind,val){if(kind==="class"){regClass=val;document.querySelectorAll(".reg-class").forEach(b=>{const on=b.dataset.regClass===val;b.className="reg-class rounded-xl p-2 border font-bold "+(on?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900 text-white")})}else{regElem=val;document.querySelectorAll(".reg-elem").forEach(b=>{const on=b.dataset.regElem===val;b.className="reg-elem rounded-xl p-2 border font-bold "+(on?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900 text-white")})}}
+function setRegChoice(kind,val){if(kind==="class"){regClass=val;document.querySelectorAll(".reg-class").forEach(b=>{const on=b.dataset.regClass===val;b.className="reg-class rounded-xl p-2 border font-bold "+(on?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900 text-white")})}else if(kind==="elem"){regElem=val;document.querySelectorAll(".reg-elem").forEach(b=>{const on=b.dataset.regElem===val;b.className="reg-elem rounded-xl p-2 border font-bold "+(on?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900 text-white")})}else{regGender=val;document.querySelectorAll(".reg-gender").forEach(b=>{const on=b.dataset.regGender===val;b.className="reg-gender rounded-xl p-2 border font-bold "+(on?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900 text-white")})}}
 document.querySelectorAll(".reg-class").forEach(b=>b.onclick=()=>setRegChoice("class",b.dataset.regClass));
 document.querySelectorAll(".reg-elem").forEach(b=>b.onclick=()=>setRegChoice("elem",b.dataset.regElem));
-function openRegisterModal(){$("regError").textContent="";$("regEmail").value=$("email").value.trim();$("regPassword").value=$("password").value;$("regPasswordConfirm").value=$("password").value;setRegChoice("class",regClass);setRegChoice("elem",regElem);$("registerModal").classList.remove("hidden")}
+document.querySelectorAll(".reg-gender").forEach(b=>b.onclick=()=>setRegChoice("gender",b.dataset.regGender));
+function openRegisterModal(){$("regError").textContent="";$("regEmail").value=$("email").value.trim();$("regPassword").value=$("password").value;$("regPasswordConfirm").value=$("password").value;setRegChoice("class",regClass);setRegChoice("elem",regElem);setRegChoice("gender",regGender);$("registerModal").classList.remove("hidden")}
 $("register").onclick=openRegisterModal;$("closeRegisterModal").onclick=()=>$("registerModal").classList.add("hidden");$("backToLogin").onclick=()=>$("registerModal").classList.add("hidden");
-$("submitRegister").onclick=async()=>{if(authBusy)return;const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPasswordConfirm").value;if(!email||!pw){$("regError").textContent="กรอกอีเมลและรหัสผ่านก่อน";return}if(pw.length<6){$("regError").textContent="รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร";return}if(pw!==pw2){$("regError").textContent="รหัสผ่านทั้งสองช่องไม่ตรงกัน";return}setAuthBusy(true);$("regError").textContent="กำลังสมัครสมาชิก...";try{const cred=await createUserWithEmailAndPassword(auth,email,pw);const trialUntil=Date.now()+TRIAL_VIP_MS;const clsBonus=CLASSES[regClass]||CLASSES.warrior;await setDoc(doc(db,"users",cred.user.uid),{nickname:name||email.split("@")[0],email,isAnonymous:false,classId:regClass,element:regElem,classLocked:true,elemLocked:true,classSwapTokens:0,elemSwapTokens:0,classSwapCount:0,elemSwapCount:0,titleId:"starter",unlockedTitles:["starter"],titleExpSpent:0,ownedGear:[],equippedGear:{weapon:null,back:null,aura:null},gearEnhance:{},enhanceShields:0,useEnhanceShield:true,level:1,exp:0,maxExp:180,overExp:0,hp:150+clsBonus.hpBonus,maxHp:150+clsBonus.hpBonus,mp:80+clsBonus.mpBonus,maxMp:80+clsBonus.mpBonus,atk:26+clsBonus.atkBonus,def:10,reflect:0,mesos:2500,hpPotions:{s:5,m:0,l:0,xl:0},mpPotions:{s:5,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0,def:0,reflect:0},mapId:"henesys",townX:1450,townFace:1,townOffsetY:0,vipTier:1,vipUntil:trialUntil,trialVipGranted:true,exp100Until:0,online:true,lastSeen:serverTimestamp(),createdAt:serverTimestamp()},{merge:true});playerNickname=name||email.split("@")[0];playerClass=regClass;playerElem=regElem;classLocked=true;elemLocked=true;$("registerModal").classList.add("hidden");setAuthBusy(false);toast("สมัครสมาชิกสำเร็จ! ได้รับ VIP ทดลอง 24 ชม.")}catch(e){setAuthBusy(false);$("regError").textContent=formatAuthError(e)}};
+$("submitRegister").onclick=async()=>{if(authBusy)return;const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPasswordConfirm").value;if(!email||!pw){$("regError").textContent="กรอกอีเมลและรหัสผ่านก่อน";return}if(pw.length<6){$("regError").textContent="รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร";return}if(pw!==pw2){$("regError").textContent="รหัสผ่านทั้งสองช่องไม่ตรงกัน";return}setAuthBusy(true);$("regError").textContent="กำลังสมัครสมาชิก...";try{const cred=await createUserWithEmailAndPassword(auth,email,pw);const trialUntil=Date.now()+TRIAL_VIP_MS;const clsBonus=CLASSES[regClass]||CLASSES.warrior;await setDoc(doc(db,"users",cred.user.uid),{nickname:name||email.split("@")[0],gender:regGender,email,isAnonymous:false,classId:regClass,element:regElem,classLocked:true,elemLocked:true,classSwapTokens:0,elemSwapTokens:0,classSwapCount:0,elemSwapCount:0,titleId:"starter",unlockedTitles:["starter"],titleExpSpent:0,ownedGear:[],equippedGear:{weapon:null,back:null,aura:null},gearEnhance:{},enhanceShields:0,useEnhanceShield:true,level:1,exp:0,maxExp:180,overExp:0,hp:150+clsBonus.hpBonus,maxHp:150+clsBonus.hpBonus,mp:80+clsBonus.mpBonus,maxMp:80+clsBonus.mpBonus,atk:26+clsBonus.atkBonus,def:10,reflect:0,mesos:2500,hpPotions:{s:5,m:0,l:0,xl:0},mpPotions:{s:5,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0,def:0,reflect:0},mapId:"henesys",townX:1450,townFace:1,townOffsetY:0,vipTier:1,vipUntil:trialUntil,trialVipGranted:true,exp100Until:0,online:true,lastSeen:serverTimestamp(),createdAt:serverTimestamp()},{merge:true});playerNickname=name||email.split("@")[0];playerGender=regGender;playerClass=regClass;playerElem=regElem;classLocked=true;elemLocked=true;$("registerModal").classList.add("hidden");setAuthBusy(false);toast("สมัครสมาชิกสำเร็จ! ได้รับ VIP ทดลอง 24 ชม.")}catch(e){setAuthBusy(false);$("regError").textContent=formatAuthError(e)}};
 
 async function signInWithSocial(provider,label){if(authBusy)return;setAuthBusy(true,`กำลังเข้าสู่ระบบด้วย ${label}...`);try{await signInWithPopup(auth,provider)}catch(e){if(e?.code==="auth/popup-blocked"||e?.code==="auth/operation-not-supported-in-this-environment"){try{await signInWithRedirect(auth,provider);return}catch(e2){setAuthBusy(false,formatAuthError(e2))}}else{setAuthBusy(false,formatAuthError(e))}}}
 $("google").onclick=()=>signInWithSocial(new GoogleAuthProvider(),"Google");
