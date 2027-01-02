@@ -72,12 +72,50 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if isSignedIn();
+      allow read: if isAdmin() || isOwner(userId);
 
       allow create: if (isAdmin() && isOwner(userId))
         || (isOwner(userId) && validNewPlayerDefaults());
 
       allow update: if (isAdmin() || (isOwner(userId) && sanePlayerUpdate()));
+      allow delete: if isAdmin();
+    }
+
+    // Public roster contains display-only fields; private player documents stay private.
+    function validPublicPlayerData() {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'nickname', 'gender', 'classId', 'element', 'level', 'mapId',
+          'online', 'isGM', 'lastSeen', 'updatedAt', 'createdAt'
+        ])
+        && data.nickname is string && data.nickname.size() <= 24
+        && data.gender in ['male', 'female']
+        && data.classId in ['warrior', 'archer', 'mage']
+        && data.element in ['fire', 'water', 'nature', 'lightning']
+        && data.level is number && data.level >= 1 && data.level <= 999
+        && data.mapId is string && data.mapId.size() <= 40
+        && data.online is bool
+        && data.isGM is bool
+        && data.lastSeen is timestamp
+        && data.updatedAt is timestamp
+        && (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    match /public_players/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() || (
+        isOwner(userId)
+        && validPublicPlayerData()
+        && request.resource.data.isGM == false
+      );
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && validPublicPlayerData()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'nickname', 'gender', 'classId', 'element', 'level', 'mapId',
+          'online', 'lastSeen', 'updatedAt'
+        ])
+      );
       allow delete: if isAdmin();
     }
 
