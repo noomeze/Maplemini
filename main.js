@@ -992,7 +992,7 @@ function drawOwnNameplate(px,py,now){
   const suffixWidth=ctx.measureText(suffix).width;
   const w=rankWidth+suffixWidth+18,h=19,left=cx-w/2,top=y-10;
   ctx.fillStyle="rgba(15,23,42,.94)";
-  ctx.beginPath();roundRectPath(ctx,left,top,w,h,6);ctx.fill();
+  ctx.beginPath();ctx.roundRect(left,top,w,h,6);ctx.fill();
   if(isGM){
     const hue=(now/18)%360;
     const border=ctx.createLinearGradient(left,top,left+w,top+h);
@@ -1001,7 +1001,7 @@ function drawOwnNameplate(px,py,now){
   }else{
     ctx.strokeStyle=rankColor;ctx.lineWidth=1.4;ctx.shadowColor=rankColor;ctx.shadowBlur=5;
   }
-  ctx.beginPath();roundRectPath(ctx,left,top,w,h,6);ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.roundRect(left,top,w,h,6);ctx.stroke();ctx.shadowBlur=0;
   const textX=cx-(rankWidth+suffixWidth)/2;
   ctx.textBaseline="middle";ctx.fillStyle=rankColor;ctx.fillText(rank,textX,y);
   ctx.fillStyle="#F8FAFC";ctx.fillText(suffix,textX+rankWidth,y);
