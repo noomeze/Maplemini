@@ -123,6 +123,15 @@ test("only the verified GM can issue gifts", async () => {
     fromUid: "player-a"
   }));
   await assertSucceeds(setDoc(doc(gmDb, "gifts", "player-a", "items", "real"), gift));
+  await assertFails(setDoc(doc(gmDb, "gifts", "player-a", "items", "extra-field"), {
+    ...gift, email: "leak@example.com"
+  }));
+  await assertFails(setDoc(doc(gmDb, "gifts", "player-a", "items", "fractional"), {
+    ...gift, amount: 1.5
+  }));
+  await assertFails(setDoc(doc(gmDb, "gifts", "player-a", "items", "missing-time"), {
+    ...gift, createdAt: "not-a-timestamp"
+  }));
 
   const unverifiedGmDb = env.authenticatedContext("unverified-gm", {
     email: "noom.eze@gmail.com",
