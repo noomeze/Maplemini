@@ -18,7 +18,7 @@ Browser-based MapleStory-inspired mini game. Serve it over HTTP/HTTPS (GitHub Pa
 
 The front end uses Firebase Authentication and Firestore. It also calls the existing callable functions `submitVipSlip` and `adminGrantVip`. Their deployed Cloud Functions source is not included in this repository, so their implementation and server-side authorization cannot be audited here.
 
-The tracked `firestore.rules` file is the rules source available for review. Confirm that the exact same rules are deployed in Firebase Console before relying on them. Firestore Rules are not deployed by GitHub Pages.
+The tracked `firestore.rules` file is the rules source available for review. Player-private documents are readable only by their owner and the GM; the public player roster is stored separately in `public_players` with display-only fields. Confirm that the exact same rules are deployed in Firebase Console before relying on them. Firestore Rules are not deployed by GitHub Pages.
 
 Gift policy: only the verified GM account can issue gifts to a recipient UID. Players can receive and claim gifts addressed to their own UID; there is no player-to-player gifting or trading feature.
 
