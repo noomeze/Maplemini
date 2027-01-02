@@ -273,6 +273,8 @@ export function createTownModule(deps) {
 
           name: data.nickname || (data.email ? data.email.split("@")[0] : `Guest-${d.id.slice(0, 5)}`),
 
+          isGM: Boolean(data.isGM),
+
           level: Number(data.level) || 1,
 
           classId: data.classId || "warrior",
@@ -1224,7 +1226,7 @@ export function createTownModule(deps) {
 
       ctx.textAlign = "center";
 
-      const tag = `${cls.icon} ${p.name} • LV.${p.level}`;
+      const tag = `${p.isGM ? "👑 GM  " : ""}${cls.icon} ${p.name} • LV.${p.level}`;
 
       const w = ctx.measureText(tag).width + 14;
 
