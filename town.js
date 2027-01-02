@@ -241,7 +241,7 @@ export function createTownModule(deps) {
 
           where("mapId", "==", TOWN_MAP_ID),
 
-          limit(30)
+          limit(100)
 
         )
 
@@ -323,7 +323,7 @@ export function createTownModule(deps) {
 
     clearInterval(pollTimer);
 
-    pollTimer = setInterval(fetchPeers, 7000);
+    pollTimer = setInterval(fetchPeers, 5000);
 
   }
 
@@ -359,7 +359,7 @@ export function createTownModule(deps) {
 
       fetchPeers();
 
-      pollTimer = setInterval(fetchPeers, 7000);
+      pollTimer = setInterval(fetchPeers, 5000);
 
     }
 
