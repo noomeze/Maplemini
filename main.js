@@ -243,7 +243,7 @@ async function claimPendingGifts(){
 async function touchPresence(online=true){
   if(!user)return;
   const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
-  try{await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,online:Boolean(online),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}catch(_){}
+  try{await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),isGM:Boolean(admin),classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,online:Boolean(online),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}catch(_){}
 }
 function startPresenceLoop(){stopPresenceLoop();touchPresence(true);presenceTimer=setInterval(()=>{if(user&&!document.hidden){touchPresence(true);refreshPlayersRoster(true)}},45000)}
 function stopPresenceLoop(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}}
@@ -259,7 +259,7 @@ async function refreshPlayersRoster(silent=true){
       const data=d.data()||{},seenMs=toMillis(data.lastSeen)||toMillis(data.updatedAt),createdMs=toMillis(data.createdAt);
       const isOnline=Boolean(data.online)&&(now-seenMs<ONLINE_WINDOW_MS);
       const isNew=createdMs>0&&(now-createdMs<NEW_PLAYER_WINDOW_MS);
-      rows.push({uid:d.id,name:data.nickname||(data.email?data.email.split("@")[0]:`Guest-${d.id.slice(0,5)}`),level:Number(data.level)||1,classId:data.classId||"warrior",element:data.element||"fire",mapId:data.mapId||"henesys",seenMs,isOnline,isNew});
+      rows.push({uid:d.id,name:data.nickname||(data.email?data.email.split("@")[0]:`Guest-${d.id.slice(0,5)}`),isGM:Boolean(data.isGM),level:Number(data.level)||1,classId:data.classId||"warrior",element:data.element||"fire",mapId:data.mapId||"henesys",seenMs,isOnline,isNew});
     }
     const currentIds=new Set(rows.map(r=>r.uid));
     if(!firstRosterFetch)for(const r of rows)if(r.uid!==user.uid&&!knownPlayerIds.has(r.uid)&&r.isNew)pushFeed(`🆕 ผู้เล่นใหม่ ${r.name} (LV.${r.level})`,"#67e8f9","#06b6d4");
@@ -274,7 +274,7 @@ async function refreshPlayersRoster(silent=true){
       else for(const r of onlineRows){
         const cls=CLASSES[r.classId]||CLASSES.warrior,el=ELEMENTS[r.element]||ELEMENTS.fire,mp=MAPS.find(m=>m.id===r.mapId)||MAPS[1],isMe=r.uid===user.uid;
         const card=document.createElement("div");card.className="rounded-xl bg-slate-900/90 border border-slate-700/80 px-3 py-2.5 flex items-center justify-between gap-2";
-        card.innerHTML=`<div class="min-w-0"><div class="font-bold text-white truncate flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span><span class="truncate">${r.name}${isMe?' <span class="text-[10px] text-amber-300">(คุณ)</span>':""}</span>${r.isNew?'<span class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0">ใหม่</span>':""}</div><div class="text-[10px] text-slate-300 truncate">${cls.icon} ${cls.short} • ${el.icon} ${el.name} • ${mp.name} • LV.${r.level}</div></div>`;
+        card.innerHTML=`<div class="min-w-0"><div class="font-bold text-white truncate flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span><span class="truncate">${r.name}${isMe?' <span class="text-[10px] text-amber-300">(คุณ)</span>':""}</span>${r.isGM?'<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-300/60 text-[9px] font-black shrink-0">👑 GM</span>':''}${r.isNew?'<span class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0">ใหม่</span>':""}</div><div class="text-[10px] text-slate-300 truncate">${cls.icon} ${cls.short} • ${el.icon} ${el.name} • ${mp.name} • LV.${r.level}</div></div>`;
         const right=document.createElement("div");right.className="flex items-center gap-2 shrink-0";
         right.innerHTML='<div class="text-[10px] font-bold text-emerald-300">ONLINE</div>';
         const giftBtn=document.createElement("button");giftBtn.type="button";giftBtn.className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shrink-0";giftBtn.textContent="🎁 ส่งของขวัญ";giftBtn.onclick=()=>openGiftModal(r);
