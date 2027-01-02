@@ -760,17 +760,65 @@ function traceCyberInnerPath(cx,cy,hw,hh,cut){ctx.beginPath();ctx.moveTo(cx-hw+c
 
 function drawTitleTag(px,py,now){
   const t=getActiveTitle();if(!t)return;
-  const tier=t.tier||0,cx=px+20,y=py-42,hue=(now*0.28)%360,rgbGrad=ctx.createLinearGradient(cx-135,y,cx+135,y);
-  for(let i=0;i<=4;i++)rgbGrad.addColorStop(i/4,`hsl(${((hue+i*90)%360).toFixed(0)},100%,62%)`);
-  ctx.save();const fontPx=tier>=7?15.5:tier>=4?14.5:13.5;ctx.font=`800 ${fontPx}px Kanit`;
-  const label=`🏅 ${t.name}`,padX=22+Math.min(12,tier*1.1),w=Math.max(114,ctx.measureText(label).width+padX*2),hw=w/2,hh=15+(tier>=6?1.5:0),wing=14+Math.min(10,tier*0.9),tilt=3.5;
-  if(tier>=2){const rad=ctx.createRadialGradient(cx,y,6,cx,y,hw+28);rad.addColorStop(0,t.rgb?`hsla(${hue.toFixed(0)},100%,62%,0.48)`:"rgba(251,191,36,0.28)");rad.addColorStop(1,"rgba(15,23,42,0)");ctx.fillStyle=rad;ctx.beginPath();ctx.arc(cx,y,hw+28,0,Math.PI*2);ctx.fill()}
-  if(tier>=4){const dashShift=(now*0.08)%28;ctx.save();ctx.strokeStyle=rgbGrad;ctx.lineWidth=3.6;ctx.lineDashOffset=-dashShift;ctx.setLineDash([14,8]);traceCyberWingPath(cx,y,hw+6,hh+5,wing+8,tilt);ctx.stroke();ctx.strokeStyle=`hsla(${((hue+180)%360).toFixed(0)},100%,72%,0.92)`;ctx.lineWidth=2.6;ctx.lineDashOffset=dashShift*1.25;ctx.setLineDash([9,10]);traceCyberWingPath(cx,y,hw+13,hh+11,wing+15,tilt);ctx.stroke();ctx.restore()}
-  ctx.shadowColor=t.rgb?`hsl(${hue.toFixed(0)},100%,58%)`:t.border;ctx.shadowBlur=14+tier*3.2;ctx.fillStyle="rgba(15,23,42,0.96)";ctx.strokeStyle=t.rgb?rgbGrad:t.border;ctx.lineWidth=t.rgb?5.2:3.2;traceCyberWingPath(cx,y,hw,hh,wing,tilt);ctx.fill();ctx.stroke();
-  ctx.shadowBlur=0;ctx.fillStyle="rgba(9,13,30,0.98)";ctx.strokeStyle=t.rgb?rgbGrad:t.border;ctx.lineWidth=t.rgb?3.6:2.2;traceCyberInnerPath(cx,y,hw-8,hh-3.5,14);ctx.fill();ctx.stroke();
-  ctx.lineWidth=3.8;ctx.strokeStyle="rgba(2,6,23,0.96)";ctx.textAlign="center";ctx.textBaseline="middle";ctx.strokeText(label,cx,y+0.8);ctx.fillStyle=t.rgb?`hsl(${((hue+50)%360).toFixed(0)},100%,93%)`:t.text;ctx.fillText(label,cx,y+0.8);ctx.restore();
+  const tier=t.tier||0,isRgb=Boolean(t.rgb),cx=px+20,y=py-42;
+  const hue=(now*0.28)%360;
+  const rgbGrad=ctx.createLinearGradient(cx-150,y,cx+150,y);
+  for(let i=0;i<=6;i++)rgbGrad.addColorStop(i/6,`hsl(${((hue+i*60)%360).toFixed(0)},100%,${i%2?68:58}%)`);
+  ctx.save();
+  const fontPx=tier>=7?15.5:tier>=4?14.5:13.5;
+  ctx.font=`800 ${fontPx}px Kanit`;
+  const label=`🏅 ${t.name}`;
+  const padX=22+Math.min(12,tier*1.1);
+  const w=Math.max(114,ctx.measureText(label).width+padX*2),hw=w/2,hh=16;
+  const wing=12+Math.min(9,tier*0.8),pulse=0.82+0.18*Math.sin(now/170);
+  const frameStroke=isRgb?rgbGrad:(t.border||"#fbbf24");
+  const dark="rgba(7,12,30,0.97)";
+  // Soft RGB halo, kept tight so the title remains readable over busy scenes.
+  if(isRgb){
+    const halo=ctx.createRadialGradient(cx,y,8,cx,y,hw+34);
+    halo.addColorStop(0,`hsla(${hue.toFixed(0)},100%,60%,0.34)`);
+    halo.addColorStop(1,"rgba(15,23,42,0)");
+    ctx.fillStyle=halo;ctx.beginPath();ctx.ellipse(cx,y,hw+34,31,0,0,Math.PI*2);ctx.fill();
+  }
+  // Fine animated side ornaments.
+  ctx.save();
+  ctx.strokeStyle=frameStroke;ctx.globalAlpha=isRgb?0.9:0.72;ctx.lineWidth=2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx-hw-5,y-5);ctx.lineTo(cx-hw-wing-9,y-10);ctx.lineTo(cx-hw-wing-2,y);ctx.lineTo(cx-hw-wing-9,y+10);ctx.lineTo(cx-hw-5,y+5);
+  ctx.moveTo(cx+hw+5,y-5);ctx.lineTo(cx+hw+wing+9,y-10);ctx.lineTo(cx+hw+wing+2,y);ctx.lineTo(cx+hw+wing+9,y+10);ctx.lineTo(cx+hw+5,y+5);
+  ctx.stroke();ctx.restore();
+  // Main plaque with clipped corners and a double metallic rim.
+  ctx.shadowColor=isRgb?`hsl(${hue.toFixed(0)},100%,60%)`:(t.border||"#fbbf24");
+  ctx.shadowBlur=isRgb?13+5*pulse:8;
+  ctx.fillStyle=dark;ctx.strokeStyle=frameStroke;ctx.lineWidth=isRgb?3.8:3;
+  traceCyberWingPath(cx,y,hw,hh,wing,2.6);ctx.fill();ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle=isRgb?`hsla(${((hue+155)%360).toFixed(0)},100%,78%,0.95)`:"rgba(255,235,170,0.78)";
+  ctx.lineWidth=1.15;traceCyberWingPath(cx,y,hw-5,hh-4,Math.max(5,wing-5),1.5);ctx.stroke();
+  // Small jewel-like end caps and central top glint.
+  for(const side of [-1,1]){
+    const gx=cx+side*(hw+wing-1);
+    ctx.fillStyle=isRgb?`hsl(${((hue+side*55+360)%360).toFixed(0)},100%,72%)`:"#f8d477";
+    ctx.beginPath();ctx.moveTo(gx,y-4);ctx.lineTo(gx+side*4,y);ctx.lineTo(gx,y+4);ctx.lineTo(gx-side*4,y);ctx.closePath();ctx.fill();
+  }
+  ctx.fillStyle=isRgb?`hsla(${((hue+190)%360).toFixed(0)},100%,88%,0.95)`:"#fff0bd";
+  ctx.beginPath();ctx.moveTo(cx,y-hh-2);ctx.lineTo(cx+3.5,y-hh+2);ctx.lineTo(cx,y-hh+6);ctx.lineTo(cx-3.5,y-hh+2);ctx.closePath();ctx.fill();
+  // Keep the title text crisp against the animated frame.
+  ctx.lineWidth=3.8;ctx.strokeStyle="rgba(1,5,18,0.98)";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.strokeText(label,cx,y+1);
+  ctx.fillStyle=isRgb?`hsl(${((hue+45)%360).toFixed(0)},100%,96%)`:(t.text||"#fff");
+  ctx.fillText(label,cx,y+1);
+  // A few restrained moving sparkles, not a large particle effect.
+  if(isRgb){
+    for(let i=0;i<3;i++){
+      const phase=(now/420+i*2.1)%6.28;
+      const sx=cx+Math.cos(phase)*(hw+wing+8),sy=y+Math.sin(phase)*11;
+      ctx.globalAlpha=0.45+0.45*Math.sin(phase*2);
+      ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(sx,sy,1.15+(i%2)*0.45,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
 }
-
 function drawVipTag(px,py,now){
   const tier=activeVipTier();
   if(tier<=0)return;
