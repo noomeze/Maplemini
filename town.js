@@ -182,12 +182,30 @@ export function createTownModule(deps) {
   let splashParticles = [];
   let cyberBackgroundImage = null;
   let cyberBackgroundRequested = false;
+  let cyberBackgroundRetryAt = 0;
 
   function drawCyberBackground(baseY, cam) {
-    if (!cyberBackgroundRequested && typeof Image !== "undefined") {
+    // Load the optional artwork lazily. If the asset is temporarily unavailable,
+    // retry after a short delay; the procedural skyline remains as a fallback.
+    if (
+      !cyberBackgroundRequested &&
+      typeof Image !== "undefined" &&
+      Date.now() >= cyberBackgroundRetryAt
+    ) {
       cyberBackgroundRequested = true;
-      cyberBackgroundImage = new Image();
-      cyberBackgroundImage.src = "./assets/henesys-cyberpunk-bg.svg";
+      const image = new Image();
+      cyberBackgroundImage = image;
+      image.onload = () => {
+        if (cyberBackgroundImage === image) cyberBackgroundImage = image;
+      };
+      image.onerror = () => {
+        if (cyberBackgroundImage === image) {
+          cyberBackgroundImage = null;
+          cyberBackgroundRequested = false;
+          cyberBackgroundRetryAt = Date.now() + 5000;
+        }
+      };
+      image.src = "./assets/henesys-cyberpunk-bg.svg";
     }
     if (!cyberBackgroundImage?.complete || !cyberBackgroundImage.naturalWidth) return;
     const parallaxX = -cam * 0.22;
