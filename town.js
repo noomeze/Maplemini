@@ -273,6 +273,8 @@ export function createTownModule(deps) {
 
           name: data.nickname || (data.email ? data.email.split("@")[0] : `Guest-${d.id.slice(0, 5)}`),
 
+          gender: data.gender === "female" ? "female" : "male",
+
           isGM: Boolean(data.isGM),
 
           level: Number(data.level) || 1,
@@ -1226,7 +1228,8 @@ export function createTownModule(deps) {
 
       ctx.textAlign = "center";
 
-      const tag = `${p.isGM ? "👑 GM  " : ""}${p.name} • LV.${p.level}`;
+      const rank = p.isGM ? "👑 GM" : (p.level >= 900 ? (p.gender === "female" ? "Empress" : "Emperor") : p.level >= 700 ? (p.gender === "female" ? "Queen" : "King") : p.level >= 600 ? (p.gender === "female" ? "Princess" : "Prince") : p.level >= 500 ? (p.gender === "female" ? "Duchess" : "Duke") : p.level >= 400 ? (p.gender === "female" ? "Marchioness" : "Marquess") : p.level >= 300 ? (p.gender === "female" ? "Countess" : "Earl") : p.level >= 200 ? (p.gender === "female" ? "Viscountess" : "Viscount") : p.level >= 100 ? (p.gender === "female" ? "Baroness" : "Baron") : p.level >= 50 ? (p.gender === "female" ? "Lady" : "Lord") : (p.gender === "female" ? "Dame" : "Sir"));
+      const tag = `${rank}  ${p.name} • LV.${p.level}`;
 
       const w = ctx.measureText(tag).width + 14;
 
