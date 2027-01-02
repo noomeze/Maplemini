@@ -96,6 +96,7 @@ function syncMobileControls(){
   const isTown=Boolean(currentMap?.isTown);
   if($("mobileCombatPad"))$("mobileCombatPad").classList.toggle("hidden",isTown);
   if($("down"))$("down").classList.toggle("hidden",!isTown);
+  if($("townInteract"))$("townInteract").classList.toggle("hidden",!isTown);
 }
 
 function triggerPlayerDeathRespawn(){
@@ -1453,6 +1454,7 @@ async function loadUser(){
 
 const bindHold=(id,k)=>{const el=$(id);el.onpointerdown=e=>{e.preventDefault();keys[k]=true};el.onpointerup=el.onpointercancel=el.onpointerleave=()=>{keys[k]=false}};
 bindHold("left","left");bindHold("right","right");bindHold("down","down");bindHold("jump","jump");
+if($("townInteract"))$("townInteract").onclick=()=>town.interact();
 $("hit").onclick=()=>attack(false);$("skill").onclick=()=>attack(true);$("ulti").onclick=castUlti;$("heal").onclick=useHealPotion;
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(k==="arrowleft"||k==="a")keys.left=true;if(k==="arrowright"||k==="d")keys.right=true;if(k==="arrowdown"||k==="s")keys.down=true;if(k===" "||k==="arrowup"||k==="w")keys.jump=true;if(k==="z"||k==="j")attack(false);if(k==="x"||k==="k")attack(true);if(k==="r"||k==="q")castUlti();if(k==="h"||k==="c")useHealPotion();if(k==="e"&&currentMap?.isTown)town.interact()});
 addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="arrowleft"||k==="a")keys.left=false;if(k==="arrowright"||k==="d")keys.right=false;if(k==="arrowdown"||k==="s")keys.down=false;if(k===" "||k==="arrowup"||k==="w")keys.jump=false});
