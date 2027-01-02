@@ -243,7 +243,7 @@ async function claimPendingGifts(){
 async function touchPresence(online=true){
   if(!user)return;
   const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
-  try{await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),isGM:Boolean(admin),classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,online:Boolean(online),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}catch(_){}
+  try{await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,online:Boolean(online),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}catch(_){}
 }
 function startPresenceLoop(){stopPresenceLoop();touchPresence(true);presenceTimer=setInterval(()=>{if(user&&!document.hidden){touchPresence(true);refreshPlayersRoster(true)}},45000)}
 function stopPresenceLoop(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}}
@@ -1320,7 +1320,7 @@ async function loadUser(){
   exp100Until=Number(d.exp100Until)||0;
   const isAdminEmail=!user.isAnonymous&&(user.email||"").toLowerCase()===ADMIN_EMAIL;
   let isAdminClaim=false;try{const tok=await user.getIdTokenResult();isAdminClaim=Boolean(tok.claims?.admin)}catch(_){}
-  admin=isAdminEmail||isAdminClaim;$("adminBtn").classList.toggle("hidden",!admin);
+  admin=isAdminEmail||isAdminClaim;if(admin){try{await setDoc(doc(db,"users",user.uid),{isGM:true},{merge:true})}catch(e){console.warn("GM badge sync failed:",e?.code||e?.message||e)}}$("adminBtn").classList.toggle("hidden",!admin);
   if(!admin){godMode=false;exp100Mode=false;manualWarpMapId=""}syncGodButton();
   const savedMap=d.mapId||"henesys",targetMapId=initMapParam||savedMap;
   if(targetMapId===TOWN_MAP_ID){applyMap(TOWN_MAP_ID,true,true);if(typeof d.townX==="number")state.x=Math.max(120,Math.min(TOWN_WIDTH-120,d.townX));if(d.townFace===1||d.townFace===-1)state.face=d.townFace;if(typeof d.townOffsetY==="number")town.setSpawnOffsetY(d.townOffsetY)}  
