@@ -1053,17 +1053,22 @@ export function createTownModule(deps) {
 
 
 
-    ctx.fillStyle = "#475569";
+    drawCyberSkyline(baseY, cam);
 
-    ctx.fillRect(-cam, baseY - 2, TOWN_WIDTH, 18);
-
-    ctx.fillStyle = "#94a3b8";
-
-    for (let sx = 0; sx < TOWN_WIDTH; sx += 44) {
-
-      ctx.fillRect(sx - cam + 4, baseY + 3, 30, 5);
-
+    // Polished obsidian boulevard with animated neon lane markings.
+    ctx.fillStyle = "#101a35";
+    ctx.fillRect(-cam, baseY - 2, TOWN_WIDTH, 20);
+    ctx.fillStyle = "rgba(53,231,255,.72)";
+    ctx.fillRect(-cam, baseY - 2, TOWN_WIDTH, 2);
+    ctx.fillStyle = "rgba(255,79,216,.48)";
+    for (let sx = 0; sx < TOWN_WIDTH; sx += 88) {
+      ctx.fillRect(sx - cam + 8, baseY + 5, 48, 3);
     }
+    const roadGlow = ctx.createLinearGradient(0, baseY - 8, 0, baseY + 20);
+    roadGlow.addColorStop(0, "rgba(53,231,255,.16)");
+    roadGlow.addColorStop(1, "rgba(255,79,216,0)");
+    ctx.fillStyle = roadGlow;
+    ctx.fillRect(-cam, baseY - 8, TOWN_WIDTH, 28);
 
 
 
@@ -1087,17 +1092,13 @@ export function createTownModule(deps) {
 
       const x = lx - cam;
 
-      ctx.fillStyle = "#1e293b";
-
+      ctx.fillStyle = "#101a35";
       ctx.fillRect(x - 3, baseY - 82, 6, 82);
-
-      const pulse = 0.25 + 0.12 * Math.sin(time * 3 + lx);
-
+      const pulse = 0.35 + 0.2 * Math.sin(time * 3 + lx);
+      const rgb = Math.floor(lx / 280) % 2 ? "53,231,255" : "255,79,216";
       const grad = ctx.createRadialGradient(x, baseY - 86, 2, x, baseY - 86, 48);
-
-      grad.addColorStop(0, `rgba(253,224,71,${pulse + 0.45})`);
-
-      grad.addColorStop(1, "rgba(253,224,71,0)");
+      grad.addColorStop(0, `rgba(${rgb},${pulse + 0.4})`);
+      grad.addColorStop(1, `rgba(${rgb},0)`);
 
       ctx.fillStyle = grad;
 
