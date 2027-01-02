@@ -241,7 +241,7 @@ export function createTownModule(deps) {
 
           where("mapId", "==", TOWN_MAP_ID),
 
-          limit(30)
+          limit(100)
 
         )
 
@@ -297,9 +297,9 @@ export function createTownModule(deps) {
 
       onPeersChange?.(peers.length + 1);
 
-    } catch (_) {
+    } catch (error) {
 
-      // เงียบไว้หากกฎ Firestore ปฏิเสธการอ่านรายชื่อเพื่อน
+      console.warn("Town multiplayer fetch failed:", error?.code || error?.message || error);
 
     } finally {
 
@@ -323,7 +323,7 @@ export function createTownModule(deps) {
 
     clearInterval(pollTimer);
 
-    pollTimer = setInterval(fetchPeers, 7000);
+    pollTimer = setInterval(fetchPeers, 5000);
 
   }
 
@@ -359,7 +359,7 @@ export function createTownModule(deps) {
 
       fetchPeers();
 
-      pollTimer = setInterval(fetchPeers, 7000);
+      pollTimer = setInterval(fetchPeers, 5000);
 
     }
 

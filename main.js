@@ -65,6 +65,24 @@ const town=createTownModule({
 });
 if($("townBtn"))$("townBtn").onclick=()=>town.warpToTown(false);
 
+if($("copyUidBtn"))$("copyUidBtn").onclick=async()=>{
+  if(!user?.uid){toast("ยังไม่พบ UID ของบัญชี");return}
+  try{
+    await navigator.clipboard.writeText(user.uid);
+    $("copyUidBtn").textContent="✓ คัดลอกแล้ว";
+    toast("คัดลอก UID แล้ว");
+    setTimeout(()=>{if($("copyUidBtn"))$("copyUidBtn").textContent="คัดลอก UID"},1800);
+  }catch(e){
+    const field=document.createElement("textarea");
+    field.value=user.uid;field.style.position="fixed";field.style.opacity="0";
+    document.body.append(field);field.select();
+    const ok=document.execCommand("copy");field.remove();
+    if(ok){$("copyUidBtn").textContent="✓ คัดลอกแล้ว";toast("คัดลอก UID แล้ว");setTimeout(()=>{if($("copyUidBtn"))$("copyUidBtn").textContent="คัดลอก UID"},1800)}
+    else toast("คัดลอกไม่ได้ กรุณาเลือก UID ด้วยตนเอง");
+  }
+};
+
+
 function syncMobileControls(){
   const isTown=Boolean(currentMap?.isTown);
   if($("mobileCombatPad"))$("mobileCombatPad").classList.toggle("hidden",isTown);
@@ -243,9 +261,9 @@ async function claimPendingGifts(){
 async function touchPresence(online=true){
   if(!user)return;
   const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
-  try{await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,online:Boolean(online),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}catch(_){}
+  try{await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,online:Boolean(online),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("presence update failed:",e?.code||e?.message||e)}
 }
-function startPresenceLoop(){stopPresenceLoop();touchPresence(true);presenceTimer=setInterval(()=>{if(user&&!document.hidden){touchPresence(true);refreshPlayersRoster(true)}},45000)}
+function startPresenceLoop(){stopPresenceLoop();touchPresence(true);presenceTimer=setInterval(()=>{if(user&&!document.hidden){touchPresence(true);refreshPlayersRoster(true)}},15000)}
 function stopPresenceLoop(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}}
 
 async function refreshPlayersRoster(silent=true){
