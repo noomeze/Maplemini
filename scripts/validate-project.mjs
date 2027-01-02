@@ -19,9 +19,14 @@ assert.match(main, /claimed:false/, "New GM gifts must start unclaimed");
 assert.match(main, /Number\.isSafeInteger\(amount\)/, "Gift amount validation is missing");
 assert.match(main, /inventoryBefore/, "GM gift rollback snapshot is missing");
 assert.doesNotMatch(main, /sendPlayerGift/, "Player-to-player gift sending must remain disabled");
+assert.match(main, /async function syncPublicPlayerProfile\(online=true\)/, "Public roster sync helper is missing");
+assert.match(main, /collection\(db,"public_players"\)/, "Roster must read from public profile documents");
+assert.doesNotMatch(main, /collection\(db,"users"\),orderBy\("lastSeen"/, "Roster must not read private user documents");
 
 assert.match(rules, /request\.auth\.token\.email == 'noom\.eze@gmail\.com'/, "Rules must identify the verified GM account");
 assert.ok(rules.includes("match /gifts/{userId}/items/{giftId}"), "Gift rules path is missing");
+assert.match(rules, /match \/public_players\/{userId}/, "Public roster rules are missing");
+assert.match(rules, /allow read: if isAdmin\(\) \|\| isOwner\(userId\)/, "Private player records must not be readable by every signed-in user");
 assert.match(rules, /allow create: if isAdmin\(\)/, "Only GM should be allowed to create gift records");
 assert.match(rules, /hasOnly\(\['claimed', 'claimedAt'\]\)/, "Recipient claim updates must be limited to claim fields");
 
