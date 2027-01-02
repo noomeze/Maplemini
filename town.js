@@ -1099,8 +1099,21 @@ export function createTownModule(deps) {
     drawFantasySkyline(baseY, cam);
 
     ctx.fillStyle = "#475569";
-
     ctx.fillRect(-cam, baseY - 2, TOWN_WIDTH, 18);
+
+    // Royal plaza paving: alternating stone panels with fine gold seams.
+    for (let tileX = 0; tileX < TOWN_WIDTH; tileX += 88) {
+      const sx = tileX - cam;
+      ctx.fillStyle = tileX % 176 === 0 ? "#64748b" : "#526176";
+      ctx.fillRect(sx + 2, baseY + 18, 84, 13);
+      ctx.fillStyle = "rgba(250,204,21,.48)";
+      ctx.fillRect(sx + 2, baseY + 18, 84, 1.5);
+      ctx.fillRect(sx + 2, baseY + 30, 84, 1);
+    }
+
+    // Decorative gold inlay along the plaza edge.
+    ctx.fillStyle = "rgba(250,204,21,.72)";
+    ctx.fillRect(-cam, baseY + 15, TOWN_WIDTH, 2);
 
     ctx.fillStyle = "#94a3b8";
 
