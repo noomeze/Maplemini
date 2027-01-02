@@ -448,7 +448,7 @@ function rebuildBgCache(){
   if(key===bgKey)return;
   bgKey=key;bgCanvas.width=w;bgCanvas.height=h;
   const g=bgCtx,sky=g.createLinearGradient(0,0,0,gY);
-  if(currentMap.prop==="forest"){
+  if(currentMap.id==="ellinia" && currentMap.prop==="forest"){
     sky.addColorStop(0,"#07152a");sky.addColorStop(0.48,"#123b4a");sky.addColorStop(1,"#4b8b78");
   }else{
     sky.addColorStop(0,currentMap.sky1);sky.addColorStop(0.65,currentMap.sky2);sky.addColorStop(1,"#ffffff22");
@@ -520,6 +520,46 @@ function rebuildBgCache(){
       g.fillStyle=i%3===0?"rgba(251,191,36,.7)":i%3===1?"rgba(244,114,182,.62)":"rgba(255,255,255,.68)";
       g.beginPath();g.arc(x,y,2.2+(i%2),0,Math.PI*2);g.fill();
     }
+  }else if(currentMap.id==="perion"){
+    // Sun-baked mesas, canyon strata and ancient sandstone pillars.
+    const sun=g.createRadialGradient(1180,105,8,1180,105,250);sun.addColorStop(0,"rgba(255,239,170,.88)");sun.addColorStop(.4,"rgba(251,146,60,.28)");sun.addColorStop(1,"rgba(251,146,60,0)");g.fillStyle=sun;g.fillRect(900,-100,520,430);g.fillStyle="#fff1be";g.beginPath();g.arc(1180,105,29,0,7);g.fill();
+    for(let i=0;i<8;i++){const x=i*220-25,top=145+(i%3)*34;g.fillStyle=i%2?"#7c2d12":"#9a3412";g.beginPath();g.moveTo(x,gY);g.lineTo(x+30,top+65);g.lineTo(x+95,top);g.lineTo(x+165,top+22);g.lineTo(x+215,gY);g.closePath();g.fill();g.fillStyle="rgba(251,191,36,.22)";g.fillRect(x+95,top+8,72,5)}
+    for(const x of [260,650,1040,1430]){g.fillStyle="#5b2b18";g.fillRect(x,gY-145,24,145);g.fillStyle="#b45309";g.fillRect(x-8,gY-151,40,15);g.fillStyle="rgba(253,186,116,.45)";g.fillRect(x+5,gY-132,4,115)}
+    for(let i=0;i<30;i++){const x=(i*113+37)%w,y=90+(i*47)%(gY-110);g.fillStyle="rgba(255,226,173,.18)";g.fillRect(x,y,25+(i%4)*8,2)}
+  }else if(currentMap.id==="elnath"){
+    // Icy peaks, aurora ribbons and drifting snow.
+    const aur=g.createLinearGradient(0,25,w,230);aur.addColorStop(0,"rgba(34,211,238,0)");aur.addColorStop(.4,"rgba(103,232,249,.4)");aur.addColorStop(.75,"rgba(167,243,208,.24)");aur.addColorStop(1,"rgba(34,211,238,0)");g.fillStyle=aur;g.beginPath();g.moveTo(0,110);g.quadraticCurveTo(430,5,820,130);g.quadraticCurveTo(1200,220,w,65);g.lineTo(w,155);g.quadraticCurveTo(1200,300,820,205);g.quadraticCurveTo(430,85,0,180);g.closePath();g.fill();
+    for(let i=0;i<9;i++){const x=i*205-35,peak=90+(i%4)*28,wide=145+(i%3)*22;g.fillStyle=i%2?"#64748b":"#94a3b8";g.beginPath();g.moveTo(x,gY);g.lineTo(x+wide/2,peak);g.lineTo(x+wide,gY);g.closePath();g.fill();g.fillStyle="#f0f9ff";g.beginPath();g.moveTo(x+wide/2,peak);g.lineTo(x+wide*.36,peak+wide*.28);g.lineTo(x+wide*.53,peak+wide*.21);g.lineTo(x+wide*.68,peak+wide*.34);g.closePath();g.fill()}
+    g.fillStyle="rgba(224,242,254,.78)";for(let i=0;i<45;i++){const x=(i*71+19)%w,y=(i*43+30)%(gY-35);g.beginPath();g.arc(x,y,1.2+(i%3),0,7);g.fill()}
+  }else if(currentMap.id==="leafre"){
+    // Ember-lit dragon highlands and jagged volcanic ridges.
+    const em=g.createRadialGradient(1180,120,5,1180,120,245);em.addColorStop(0,"rgba(255,196,110,.9)");em.addColorStop(.3,"rgba(249,115,22,.38)");em.addColorStop(1,"rgba(127,29,29,0)");g.fillStyle=em;g.fillRect(900,-100,500,450);g.fillStyle="#fed7aa";g.beginPath();g.arc(1180,120,31,0,7);g.fill();
+    for(let i=0;i<8;i++){const x=i*210-30,peak=115+(i%3)*32;g.fillStyle=i%2?"#450a0a":"#7f1d1d";g.beginPath();g.moveTo(x,gY);g.lineTo(x+55,peak+50);g.lineTo(x+105,peak);g.lineTo(x+145,peak+43);g.lineTo(x+190,gY);g.closePath();g.fill();g.fillStyle="rgba(251,146,60,.42)";g.beginPath();g.moveTo(x+105,peak);g.lineTo(x+145,peak+43);g.lineTo(x+124,peak+34);g.closePath();g.fill()}
+    for(let i=0;i<28;i++){const x=(i*97+20)%w,y=80+(i*59)%(gY-100);g.fillStyle="rgba(251,146,60,.38)";g.beginPath();g.arc(x,y,1.5+(i%3),0,7);g.fill()}
+  }else if(currentMap.id==="arcane"){
+    // Floating violet citadel, crystal spires and orbiting magic rings.
+    const neb=g.createRadialGradient(820,150,12,820,150,440);neb.addColorStop(0,"rgba(196,181,253,.4)");neb.addColorStop(.55,"rgba(109,40,217,.2)");neb.addColorStop(1,"rgba(76,29,149,0)");g.fillStyle=neb;g.fillRect(350,-180,900,600);
+    for(let i=0;i<7;i++){const x=90+i*235,base=235+(i%3)*24;g.fillStyle="rgba(30,27,75,.9)";g.fillRect(x,base,48,gY-base);g.fillStyle="#7c3aed";g.beginPath();g.moveTo(x-18,base);g.lineTo(x+24,base-95-(i%2)*30);g.lineTo(x+66,base);g.closePath();g.fill();g.fillStyle="rgba(196,181,253,.7)";g.fillRect(x+20,base+24,5,52)}
+    g.strokeStyle="rgba(196,181,253,.4)";g.lineWidth=3;for(let i=0;i<3;i++){g.beginPath();g.ellipse(820,175,115+i*42,28+i*13,-.18,0,7);g.stroke()}
+    for(let i=0;i<24;i++){const x=(i*131+27)%w,y=55+(i*67)%(gY-90);g.fillStyle=i%2?"#c4b5fd":"#67e8f9";g.shadowColor=g.fillStyle;g.shadowBlur=9;g.beginPath();g.arc(x,y,2+(i%3),0,7);g.fill()}g.shadowBlur=0;
+  }else if(currentMap.id==="stormspire"){
+    // Thunder pass, layered storm clouds and branching lightning.
+    const st=g.createLinearGradient(0,0,0,gY);st.addColorStop(0,"rgba(2,6,23,.3)");st.addColorStop(.55,"rgba(30,64,175,.18)");st.addColorStop(1,"rgba(14,116,144,.08)");g.fillStyle=st;g.fillRect(0,0,w,gY);
+    for(let i=0;i<6;i++){const x=i*290-60,y=75+(i%3)*45;g.fillStyle="rgba(15,23,42,.65)";g.beginPath();g.ellipse(x+130,y,180,38,0,0,7);g.fill()}
+    for(let i=0;i<7;i++){const x=i*235-40,peak=110+(i%4)*35;g.fillStyle="#172554";g.beginPath();g.moveTo(x,gY);g.lineTo(x+105,peak);g.lineTo(x+210,gY);g.closePath();g.fill();g.fillStyle="#1d4ed8";g.beginPath();g.moveTo(x+105,peak);g.lineTo(x+90,peak+55);g.lineTo(x+120,peak+43);g.closePath();g.fill()}
+    g.strokeStyle="rgba(125,211,252,.95)";g.lineWidth=4;for(const x of [330,920,1370]){g.beginPath();g.moveTo(x,35);g.lineTo(x-22,95);g.lineTo(x+12,112);g.lineTo(x-18,178);g.stroke()}
+    g.fillStyle="rgba(186,230,253,.65)";for(let i=0;i<30;i++){const x=(i*83+15)%w,y=180+(i*31)%(gY-190);g.fillRect(x,y,2,10)}
+  }else if(currentMap.id==="stargrave"){
+    // Cursed star cemetery, crimson eclipse and broken monoliths.
+    const ec=g.createRadialGradient(1190,118,8,1190,118,220);ec.addColorStop(0,"rgba(251,113,133,.6)");ec.addColorStop(.48,"rgba(190,24,93,.24)");ec.addColorStop(1,"rgba(76,29,149,0)");g.fillStyle=ec;g.fillRect(940,-100,500,440);g.fillStyle="#1e102e";g.beginPath();g.arc(1190,118,44,0,7);g.fill();g.strokeStyle="rgba(251,113,133,.8)";g.lineWidth=5;g.beginPath();g.arc(1190,118,54,0,7);g.stroke();
+    for(let i=0;i<8;i++){const x=i*205+15,top=165+(i%4)*24;g.fillStyle="#312e81";g.beginPath();g.moveTo(x,gY);g.lineTo(x+8,top+20);g.lineTo(x+34,top);g.lineTo(x+61,top+20);g.lineTo(x+70,gY);g.closePath();g.fill();g.fillStyle="rgba(251,113,133,.35)";g.fillRect(x+30,top+35,5,55)}
+    for(let i=0;i<42;i++){const x=(i*89+11)%w,y=20+(i*53)%(gY-40);g.fillStyle=i%3===0?"#fda4af":"#c4b5fd";g.globalAlpha=.45+(i%4)*.12;g.beginPath();g.arc(x,y,1+(i%2),0,7);g.fill()}g.globalAlpha=1;
+  }else if(currentMap.id==="eternity"){
+    // Golden cosmic throne, monumental columns and celestial rings.
+    const co=g.createRadialGradient(800,110,5,800,110,330);co.addColorStop(0,"rgba(253,224,71,.6)");co.addColorStop(.35,"rgba(217,119,6,.24)");co.addColorStop(1,"rgba(30,27,75,0)");g.fillStyle=co;g.fillRect(420,-220,760,620);
+    for(let i=0;i<9;i++){const x=i*190-20,base=255+(i%3)*18,ht=115+(i%4)*22;g.fillStyle=i%2?"#451a03":"#78350f";g.fillRect(x,base-ht,34,ht+gY-base);g.fillStyle="#fbbf24";g.fillRect(x-9,base-ht-12,52,14);g.fillStyle="rgba(253,224,71,.35)";g.fillRect(x+9,base-ht+12,5,ht-8)}
+    g.strokeStyle="rgba(253,224,71,.58)";g.lineWidth=5;for(let i=0;i<4;i++){g.beginPath();g.ellipse(800,145,105+i*55,32+i*13,.08,0,7);g.stroke()}g.fillStyle="#fef3c7";g.beginPath();g.arc(800,145,18,0,7);g.fill();
+    for(let i=0;i<34;i++){const x=(i*107+31)%w,y=35+(i*61)%(gY-75);g.fillStyle=i%2?"#fde68a":"#f0abfc";g.globalAlpha=.5+(i%3)*.15;g.beginPath();g.arc(x,y,1.5+(i%2),0,7);g.fill()}g.globalAlpha=1;
   }else if(currentMap.prop==="snow"){
     g.fillStyle="rgba(240,249,255,0.9)";g.beginPath();g.arc(1240,105,36,0,7);g.fill();
   }else if(currentMap.prop==="dragon"){
