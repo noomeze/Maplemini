@@ -1226,7 +1226,7 @@ export function createTownModule(deps) {
 
       ctx.textAlign = "center";
 
-      const tag = `${p.isGM ? "👑 GM  " : ""}${cls.icon} ${p.name} • LV.${p.level}`;
+      const tag = `${p.isGM ? "👑 GM  " : ""}${p.name} • LV.${p.level}`;
 
       const w = ctx.measureText(tag).width + 14;
 
