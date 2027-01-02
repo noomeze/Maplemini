@@ -60,6 +60,20 @@ function getNobleTitle(level,gender="male"){
   if(lv>=50)return female?"Lady":"Lord";
   return female?"Dame":"Sir";
 }
+function getNobleColor(level,isGM=false){
+  if(isGM)return "#FBBF24";
+  const lv=Math.max(1,Number(level)||1);
+  if(lv>=900)return "#F87171";
+  if(lv>=700)return "#FACC15";
+  if(lv>=600)return "#22D3EE";
+  if(lv>=500)return "#FB923C";
+  if(lv>=400)return "#F472B6";
+  if(lv>=300)return "#A78BFA";
+  if(lv>=200)return "#60A5FA";
+  if(lv>=100)return "#2DD4BF";
+  if(lv>=50)return "#86EFAC";
+  return "#CBD5E1";
+}
 const town=createTownModule({
   db,ctx,groundY,classes:CLASSES,elements:ELEMENTS,maxLevel:MAX_LEVEL,
   getUser:()=>user,
@@ -287,7 +301,8 @@ async function refreshPlayersRoster(silent=true){
       else for(const r of onlineRows){
         const cls=CLASSES[r.classId]||CLASSES.warrior,el=ELEMENTS[r.element]||ELEMENTS.fire,mp=MAPS.find(m=>m.id===r.mapId)||MAPS[1],isMe=r.uid===user.uid;
         const card=document.createElement("div");card.className="rounded-xl bg-slate-900/90 border border-slate-700/80 px-3 py-2.5 flex items-center justify-between gap-2";
-        const rank=r.isGM?"👑 GM":getNobleTitle(r.level,r.gender);
+        const rank=r.isGM?"👑 GM":getNobleTitle(r.level,r.gender),rankColor=getNobleColor(r.level,r.isGM);
+        card.innerHTML=`<div class="min-w-0"><div class="font-bold text-white truncate flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span><span class="font-black shrink-0" style="color:${rankColor}">${rank}</span><span class="truncate">${r.name}${isMe?' <span class="text-[10px] text-amber-300">(คุณ)</span>':""}</span>${r.isNew?'<span class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0">ใหม่</span>':""}</div><div class="text-[10px] text-slate-300 truncate">${cls.icon} ${cls.short} • ${el.icon} ${el.name} • ${mp.name} • LV.${r.level}</div></div>`;
         card.innerHTML=`<div class="min-w-0"><div class="font-bold text-white truncate flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span><span class="text-amber-300 font-black shrink-0">${rank}</span><span class="truncate">${r.name}${isMe?' <span class="text-[10px] text-amber-300">(คุณ)</span>':""}</span>${r.isNew?'<span class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0">ใหม่</span>':""}</div><div class="text-[10px] text-slate-300 truncate">${cls.icon} ${cls.short} • ${el.icon} ${el.name} • ${mp.name} • LV.${r.level}</div></div>`;
         const right=document.createElement("div");right.className="flex items-center gap-2 shrink-0";
         right.innerHTML='<div class="text-[10px] font-bold text-emerald-300">ONLINE</div>';
