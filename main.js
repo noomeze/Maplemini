@@ -40,6 +40,20 @@ const audioFx=createAudioEngine();
 const canvas=$("game"),ctx=canvas.getContext("2d");
 const bgCanvas=document.createElement("canvas"),bgCtx=bgCanvas.getContext("2d");
 let bgKey="";
+// Match the canvas drawing buffer to the visible viewport; CSS sizing alone
+// leaves the default 300x150 bitmap and clips the game world on mobile.
+function resizeGameCanvas(){
+  const width=Math.max(1,Math.floor(innerWidth));
+  const height=Math.max(1,Math.floor(innerHeight));
+  if(canvas.width!==width||canvas.height!==height){
+    canvas.width=width;
+    canvas.height=height;
+  }
+  bgKey="";
+}
+resizeGameCanvas();
+addEventListener("resize",resizeGameCanvas,{passive:true});
+addEventListener("orientationchange",()=>requestAnimationFrame(resizeGameCanvas),{passive:true});
 const groundY=()=>Math.max(220,innerHeight-100);
 $("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name}${m.isTown?"":` (LV.${m.reqLv??m.minLv}+)`}</option>`).join("");
 
