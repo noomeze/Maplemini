@@ -40,20 +40,7 @@ const audioFx=createAudioEngine();
 const canvas=$("game"),ctx=canvas.getContext("2d");
 const bgCanvas=document.createElement("canvas"),bgCtx=bgCanvas.getContext("2d");
 let bgKey="";
-// Match the canvas drawing buffer to the visible viewport; CSS sizing alone
-// leaves the default 300x150 bitmap and clips the game world on mobile.
-function resizeGameCanvas(){
-  const width=Math.max(1,Math.floor(innerWidth));
-  const height=Math.max(1,Math.floor(innerHeight));
-  if(canvas.width!==width||canvas.height!==height){
-    canvas.width=width;
-    canvas.height=height;
-  }
-  bgKey="";
-}
-resizeGameCanvas();
-addEventListener("resize",resizeGameCanvas,{passive:true});
-addEventListener("orientationchange",()=>requestAnimationFrame(resizeGameCanvas),{passive:true});
+// Canvas sizing is handled by the single DPR-aware resize() function below.
 const groundY=()=>Math.max(220,innerHeight-100);
 $("mapSelect").innerHTML=MAPS.map(m=>`<option value="${m.id}">${m.name}${m.isTown?"":` (LV.${m.reqLv??m.minLv}+)`}</option>`).join("");
 
@@ -396,8 +383,22 @@ function renderVipModalPerks(){
 }
 
 function applyHudCollapse(){const mobile=innerWidth<640;$("hudStats").classList.toggle("collapsed",mobile&&hudCollapsed);$("toggleHud").classList.toggle("bg-amber-500/20",mobile&&!hudCollapsed);$("toggleHud").classList.toggle("border-amber-400",mobile&&!hudCollapsed);requestAnimationFrame(syncBossHudOffset)}
-function resize(){const prevGround=groundY(),dpr=Math.min(2,devicePixelRatio||1);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(state.grounded||state.y===0)state.y=groundY()-66;else state.y+=groundY()-prevGround;for(const d of drops){if(d.grounded)d.y=groundY()-14}bgKey="";applyHudCollapse()}
-addEventListener("resize",resize);state.y=groundY()-66;resize();
+function resize(){
+  const prevGround=groundY(),dpr=Math.min(2,devicePixelRatio||1);
+  const width=Math.max(1,Math.round(innerWidth*dpr));
+  const height=Math.max(1,Math.round(innerHeight*dpr));
+  if(canvas.width!==width)canvas.width=width;
+  if(canvas.height!==height)canvas.height=height;
+  // Setting canvas dimensions resets context state, so always restore the DPR transform.
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(state.grounded||state.y===0)state.y=groundY()-66;else state.y+=groundY()-prevGround;
+  for(const d of drops){if(d.grounded)d.y=groundY()-14}
+  bgKey="";
+  applyHudCollapse();
+}
+addEventListener("resize",resize,{passive:true});
+addEventListener("orientationchange",()=>requestAnimationFrame(resize),{passive:true});
+state.y=groundY()-66;resize();
 $("toggleHud").onclick=()=>{hudCollapsed=!hudCollapsed;applyHudCollapse()};
 
 function toast(s){syncBossHudOffset();$("toast").textContent=s;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,2500)}
