@@ -1335,7 +1335,7 @@ function draw(){
   ctx.restore();
 }
 
-let last=performance.now(),lastFrame=0,saveTimer=0,saving=false;
+let last=performance.now(),lastFrame=0,saveTimer=0,saving=false,saveQueued=false,saveQueuedForce=false;
 const FPS_INTERVAL=1000/60;
 function loop(now){
   requestAnimationFrame(loop);const elapsed=now-lastFrame;if(elapsed<FPS_INTERVAL)return;lastFrame=now-(elapsed%FPS_INTERVAL);
@@ -1349,12 +1349,18 @@ function normalizeGearEnhance(raw){const out={};if(!raw||typeof raw!=="object")r
 function normalizeUpgrades(raw){const out={atk:0,hp:0,mp:0,def:0,reflect:0};if(!raw||typeof raw!=="object")return out;for(const k of Object.keys(out))out[k]=Math.max(0,Math.floor(Number(raw[k])||0));return out}
 
 async function save(force=false){
-  if(!user||saving)return;saving=true;
+  if(!user)return;
+  if(saving){saveQueued=true;saveQueuedForce=saveQueuedForce||force;return}
+  saving=true;
   try{
     const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
     await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked,elemLocked,classSwapTokens,elemSwapTokens,classSwapCount,elemSwapCount,titleId:state.titleId,unlockedTitles,titleExpSpent,ownedGear,equippedGear,gearEnhance,enhanceShields,useEnhanceShield,level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,overExp:state.overExp||0,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,def:state.def||0,reflect:state.reflect||0,mesos:state.mesos,hpPotions:state.hpPotions,mpPotions:state.mpPotions,statUpgrades:state.statUpgrades,mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,vipTier,vipUntil,trialVipGranted,online:true,lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
     if(force)toast("บันทึกแล้ว");
-  }catch(e){if(force)toast("บันทึกไม่สำเร็จ: "+(e?.message||e))}finally{saving=false}
+  }catch(e){if(force)toast("บันทึกไม่สำเร็จ: "+(e?.message||e))}
+  finally{
+    saving=false;
+    if(saveQueued){const queuedForce=saveQueuedForce;saveQueued=false;saveQueuedForce=false;void save(queuedForce)}
+  }
 }
 
 async function loadUser(){
