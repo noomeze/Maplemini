@@ -252,7 +252,22 @@ $("confirmSendGiftBtn").onclick=async()=>{
     let sentViaFn=false;
     try{await call("sendPlayerGift")({toUid:giftTarget.uid,...payload,requestId});sentViaFn=true;if(payload.kind==="map_gem")gemGiftCommitted=true}catch(e){console.warn("sendPlayerGift fallback:",e?.message||e)}
     if(!sentViaFn){
-      await addDoc(collection(db,"gifts",giftTarget.uid,"items"),{fromUid:user.uid,fromName:getTownDisplayName(),...payload,claimed:false,createdAt:serverTimestamp()});
+      if(payload.kind==="meso"&&payload.amount>5000000){
+        let remaining=payload.amount;
+        while(remaining>0){
+          const part=Math.min(5000000,remaining);
+          await addDoc(collection(db,"gifts",giftTarget.uid,"items"),{
+            fromUid:user.uid,fromName:getTownDisplayName(),
+            ...payload,amount:part,claimed:false,createdAt:serverTimestamp()
+          });
+          remaining-=part;
+        }
+      }else{
+        await addDoc(collection(db,"gifts",giftTarget.uid,"items"),{
+          fromUid:user.uid,fromName:getTownDisplayName(),
+          ...payload,claimed:false,createdAt:serverTimestamp()
+        });
+      }
       if(payload.kind==="map_gem")gemGiftCommitted=true;
       if(payload.kind==="exp100")await setDoc(doc(db,"users",giftTarget.uid),{exp100Until:Date.now()+EXP100_GIFT_MS,exp100GiftAt:serverTimestamp()},{merge:true});
       else if(payload.kind==="vip_7"||payload.kind==="vip_30"){const days=payload.kind==="vip_30"?30:7;const tier=payload.kind==="vip_30"?5:3;await setDoc(doc(db,"users",giftTarget.uid),{vipTier:tier,vipUntil:Date.now()+days*86400000,vipPlan:String(days),vipUpdatedAt:serverTimestamp()},{merge:true})}
