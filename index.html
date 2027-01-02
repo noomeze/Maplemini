@@ -2051,7 +2051,7 @@ function draw(){
     ctx.save();
     const maxLife=t.maxLife||0.75;
     const p=1-Math.max(0,t.life/maxLife);
-    const popScale=p<0.14?0.82+(p/0.14)*0.24:1.06-(p-0.14)*0.12;
+    const popScale=p<0.16?0.95+(p/0.16)*0.32:1.27-(p-0.16)*0.20;
     ctx.globalAlpha=Math.max(0,Math.min(1,(t.life/maxLife)*1.38));
 
     const kind=t.kind||(t.ult?"ult":t.crit?"crit":"normal");
@@ -2059,10 +2059,11 @@ function draw(){
     if(kind==="ult"){mainCol="#f5d0fe";glowCol="#e879f9"}
     else if(kind==="crit"){mainCol="#fde047";glowCol="#f97316"}
 
-    const fontSize=kind==="ult"?19:kind==="crit"?17:t.big?15:13;
-    ctx.font=`800 ${fontSize}px Kanit,sans-serif`;
+    const fontSize=kind==="ult"?28:kind==="crit"?25:t.big?22:19;
+    ctx.font=`900 ${fontSize}px Kanit,sans-serif`;
     ctx.textAlign="center";
     ctx.textBaseline="middle";
+
 
     // ลอยขึ้นเบาๆ จากหัวมอน ไม่เด้งขึ้นไปกองกลางจอ
     const driftY=p*(kind==="ult"?28:kind==="crit"?22:15);
