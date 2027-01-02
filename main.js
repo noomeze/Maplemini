@@ -486,6 +486,40 @@ function rebuildBgCache(){
       g.fillStyle="#d1fae5";g.fillRect(x-2,y-r,4,r+7);
       g.fillStyle=i%2?"#2dd4bf":"#a7f3d0";g.beginPath();g.ellipse(x,y-r, r*1.35,r*.62,0,Math.PI,Math.PI*2);g.fill();
     }
+  }else if(currentMap.id==="henesys" && currentMap.prop==="meadow"){
+    // Henesys Field: a bright fantasy grassland with soft clouds, rolling hills and distant trees.
+    const sunGlow=g.createRadialGradient(1190,112,8,1190,112,205);
+    sunGlow.addColorStop(0,"rgba(255,249,196,.92)");
+    sunGlow.addColorStop(.28,"rgba(253,224,150,.38)");
+    sunGlow.addColorStop(1,"rgba(253,224,150,0)");
+    g.fillStyle=sunGlow;g.fillRect(970,-90,440,410);
+    g.fillStyle="#fff4c2";g.beginPath();g.arc(1190,112,34,0,Math.PI*2);g.fill();
+    // Soft clouds at several depths.
+    for(const c of [{x:210,y:105,s:1},{x:650,y:72,s:.72},{x:1030,y:160,s:.62},{x:1450,y:90,s:.9}]){
+      g.save();g.translate(c.x,c.y);g.scale(c.s,c.s);
+      g.fillStyle="rgba(255,255,255,.68)";g.beginPath();
+      g.arc(0,8,24,Math.PI,0);g.arc(26,0,31,Math.PI,0);g.arc(56,10,22,Math.PI,0);
+      g.lineTo(78,25);g.lineTo(-24,25);g.closePath();g.fill();g.restore();
+    }
+    // Distant tree line and bright meadow silhouettes.
+    for(let i=0;i<18;i++){
+      const x=i*102+18,base=255+(i%4)*22,r=23+(i%3)*8;
+      g.fillStyle=i%2?"rgba(34,116,75,.48)":"rgba(21,128,83,.42)";
+      g.fillRect(x-5,base+12,10,gY-base+10);
+      g.beginPath();g.arc(x,base,r,0,Math.PI*2);g.arc(x-r*.72,base+12,r*.68,0,Math.PI*2);g.arc(x+r*.72,base+12,r*.7,0,Math.PI*2);g.fill();
+      g.fillStyle="rgba(187,247,208,.2)";g.beginPath();g.arc(x-r*.25,base-r*.28,r*.32,0,Math.PI*2);g.fill();
+    }
+    // A tiny windmill gives the far hillside a recognizable landmark.
+    g.fillStyle="rgba(120,75,42,.72)";g.fillRect(1215,205,13,105);
+    g.fillStyle="rgba(255,248,220,.86)";g.beginPath();g.arc(1221,205,7,0,Math.PI*2);g.fill();
+    g.strokeStyle="rgba(255,248,220,.88)";g.lineWidth=7;g.lineCap="round";
+    for(let a=0;a<4;a++){const ang=a*Math.PI/2+.18;g.beginPath();g.moveTo(1221,205);g.lineTo(1221+Math.cos(ang)*48,205+Math.sin(ang)*48);g.stroke()}
+    // Small wildflower patches along the distant meadow edge.
+    for(let i=0;i<42;i++){
+      const x=(i*67+31)%w,y=gY-24-(i%5)*8;
+      g.fillStyle=i%3===0?"rgba(251,191,36,.7)":i%3===1?"rgba(244,114,182,.62)":"rgba(255,255,255,.68)";
+      g.beginPath();g.arc(x,y,2.2+(i%2),0,Math.PI*2);g.fill();
+    }
   }else if(currentMap.prop==="snow"){
     g.fillStyle="rgba(240,249,255,0.9)";g.beginPath();g.arc(1240,105,36,0,7);g.fill();
   }else if(currentMap.prop==="dragon"){
