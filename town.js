@@ -1035,8 +1035,8 @@ export function createTownModule(deps) {
     ctx.save();
     const horizon = baseY - 34;
     for (let i = 0; i < towers.length; i++) {
-      const [wx, width, height] = towers[i];
-      const x = wx - cam * 0.34;
+      const [worldX, width, height] = towers[i];
+      const x = worldX - cam * 0.34;
       if (x + width < -40 || x > (typeof innerWidth === "number" ? innerWidth : 1200) + 40) continue;
       const top = horizon - height;
       ctx.fillStyle = i % 2 ? "rgba(12,22,54,.92)" : "rgba(8,15,39,.96)";
@@ -1047,7 +1047,7 @@ export function createTownModule(deps) {
       ctx.fillStyle = "rgba(125,211,252,.62)";
       for (let wy = top + 18; wy < horizon - 12; wy += 24) {
         for (let wx2 = x + 18; wx2 < x + width - 10; wx2 += 25) {
-          const seed = Math.floor((wx + (wx2 - x) + wy) * 0.13);
+          const seed = Math.floor((worldX + (wx2 - x) + wy) * 0.13);
           if (Math.sin(seed * 12.9898) > -0.12) ctx.fillRect(wx2, wy, 9, 3);
         }
       }
