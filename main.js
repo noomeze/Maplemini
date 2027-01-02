@@ -240,7 +240,7 @@ $("giftCategory").onchange=syncGiftFormUI;$("giftItemSelect").onchange=updateGif
 document.querySelectorAll(".gift-qbtn").forEach(btn=>btn.onclick=()=>{const stock=getGiftAvailableStock(),q=btn.dataset.qadd;$("giftAmount").value=q==="max"?String(Math.max(1,stock)):String(Math.min(stock||999999999,(Number($("giftAmount").value)||0)+Number(q)))});
 $("confirmSendGiftBtn").onclick=async()=>{
   if(!user||!admin||!giftTarget){if(!admin)toast("เฉพาะ GM เท่านั้นที่แจกของขวัญได้");return}
-  const cat=$("giftCategory").value,itemVal=$("giftItemSelect").value,amount=Math.max(1,Math.floor(Number($("giftAmount").value)||1));
+  const cat=$("giftCategory").value,itemVal=$("giftItemSelect").value,amount=Math.floor(Number($("giftAmount").value));
   let payload=null,feedLabel="",giftCommitted=false;
   const inventoryBefore={
     mesos:state.mesos,hpPotions:{...state.hpPotions},mpPotions:{...state.mpPotions},
