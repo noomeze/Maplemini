@@ -442,7 +442,68 @@ function spawnBurst(x,y,color="#fde047",count=8){const capped=canGod()?Math.min(
 function spawnRgbEquipBurst(item){const cx=state.x+20,cy=state.y+34;equipFlashTimer=0.75;equipFlashHue=(performance.now()*0.2)%360;for(let i=0;i<18;i++){const ang=(Math.PI*2*i)/18,spd=110+(i%3)*55,hue=(equipFlashHue+i*20)%360;particles.push({x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-40,r:3.5+(i%2)*1.5,color:`hsl(${hue.toFixed(0)}, 98%, 62%)`,life:0.65})}trimFxBuffers();pushFeed(`✨ สวมใส่ ${item.name}`,`hsl(${equipFlashHue.toFixed(0)}, 98%, 68%)`,"#f472b6");state.shake=Math.max(state.shake,4.5)}
 function syncGodButton(){const b=$("godBtn");if(b){b.textContent=godMode?"ON":"OFF";b.className="px-3 py-1.5 rounded-lg text-xs font-extrabold "+(godMode?"bg-amber-400 text-slate-950 shadow-[0_0_12px_rgba(251,191,36,.8)]":"bg-slate-700 text-slate-200")}const e=$("exp100Btn");if(e){e.textContent=exp100Mode?"ON":"OFF";e.className="px-3 py-1.5 rounded-lg text-xs font-extrabold "+(exp100Mode?"bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,.8)]":"bg-slate-700 text-slate-200")}}
 function initAmbientParticles(){ambientParticles=[];const count=currentMap.prop==="snow"?42:currentMap.prop==="dragon"?26:16;for(let i=0;i<count;i++)ambientParticles.push({x:Math.random()*2800,y:Math.random()*Math.max(400,innerHeight),r:1.5+Math.random()*2.6,spdX:(Math.random()-.5)*28,spdY:currentMap.prop==="snow"?38+Math.random()*42:currentMap.prop==="dragon"?-24-Math.random()*36:-8+Math.random()*16,phase:Math.random()*6.28})}
-function rebuildBgCache(){const gY=groundY(),w=Math.max(1600,currentMap?.isTown?TOWN_WIDTH:1600),h=Math.max(360,gY+140),key=`${currentMap.id}:${w}:${h}`;if(key===bgKey)return;bgKey=key;bgCanvas.width=w;bgCanvas.height=h;const g=bgCtx,sky=g.createLinearGradient(0,0,0,gY);sky.addColorStop(0,currentMap.sky1);sky.addColorStop(0.65,currentMap.sky2);sky.addColorStop(1,"#ffffff22");g.fillStyle=sky;g.fillRect(0,0,w,h);if(currentMap.prop==="snow"){g.fillStyle="rgba(240,249,255,0.9)";g.beginPath();g.arc(1240,105,36,0,7);g.fill()}else if(currentMap.prop==="dragon"){const rg=g.createRadialGradient(1180,120,10,1180,120,170);rg.addColorStop(0,"rgba(251,146,60,0.45)");rg.addColorStop(1,"rgba(28,6,9,0)");g.fillStyle=rg;g.beginPath();g.arc(1180,120,170,0,7);g.fill()}else{const sg=g.createRadialGradient(280,95,8,280,95,120);sg.addColorStop(0,"rgba(254,249,195,0.95)");sg.addColorStop(1,"rgba(254,249,195,0)");g.fillStyle=sg;g.beginPath();g.arc(280,95,120,0,7);g.fill()}g.fillStyle=currentMap.hillFar;for(let i=0;i<Math.ceil(w/210)+1;i++){const bx=i*210-40,bh=95+(i%3)*34;g.beginPath();g.moveTo(bx,gY);g.lineTo(bx+105,gY-bh);g.lineTo(bx+215,gY);g.closePath();g.fill()}g.fillStyle=currentMap.hillNear;for(let i=0;i<Math.ceil(w/190)+1;i++){g.beginPath();g.arc(i*190+30,gY+14,135,Math.PI,0);g.fill()}g.fillStyle=currentMap.soil;g.fillRect(0,gY+14,w,h-gY);g.fillStyle=currentMap.ground;g.fillRect(0,gY+4,w,16);g.fillStyle=currentMap.grass;g.fillRect(0,gY,w,6)}
+function rebuildBgCache(){
+  const gY=groundY(),w=Math.max(1600,currentMap?.isTown?TOWN_WIDTH:1600),h=Math.max(360,gY+140),key=`${currentMap.id}:${w}:${h}`;
+  if(key===bgKey)return;
+  bgKey=key;bgCanvas.width=w;bgCanvas.height=h;
+  const g=bgCtx,sky=g.createLinearGradient(0,0,0,gY);
+  if(currentMap.prop==="forest"){
+    sky.addColorStop(0,"#07152a");sky.addColorStop(0.48,"#123b4a");sky.addColorStop(1,"#4b8b78");
+  }else{
+    sky.addColorStop(0,currentMap.sky1);sky.addColorStop(0.65,currentMap.sky2);sky.addColorStop(1,"#ffffff22");
+  }
+  g.fillStyle=sky;g.fillRect(0,0,w,h);
+  if(currentMap.prop==="forest"){
+    // Enchanted Ellinia: a soft moon halo and layered ancient-tree silhouettes.
+    const moon=g.createRadialGradient(1190,112,8,1190,112,190);
+    moon.addColorStop(0,"rgba(190,255,231,.42)");moon.addColorStop(.35,"rgba(104,235,199,.17)");moon.addColorStop(1,"rgba(34,197,94,0)");
+    g.fillStyle=moon;g.fillRect(980,-70,420,380);
+    g.fillStyle="rgba(214,255,239,.82)";g.beginPath();g.arc(1190,112,31,0,Math.PI*2);g.fill();
+    // Distant trunks and small luminous canopies.
+    for(let i=0;i<15;i++){
+      const x=i*126+24,top=125+(i%4)*31,wide=42+(i%3)*12;
+      g.fillStyle=i%2?"rgba(8,43,48,.76)":"rgba(10,57,54,.8)";
+      g.fillRect(x+wide*.36,top+62,wide*.28,gY-top-50);
+      const canopy=g.createRadialGradient(x+wide/2,top+38,4,x+wide/2,top+38,wide*1.5);
+      canopy.addColorStop(0,"rgba(83,220,167,.68)");canopy.addColorStop(1,"rgba(13,90,75,.04)");
+      g.fillStyle=canopy;g.beginPath();g.arc(x+wide/2,top+38,wide*1.5,0,Math.PI*2);g.fill();
+      g.fillStyle=i%3===0?"rgba(129,255,210,.28)":"rgba(37,150,119,.45)";
+      g.beginPath();g.arc(x+wide/2,top+30,wide*.72,0,Math.PI*2);g.fill();
+    }
+    // Oversized foreground trunks frame the playfield without covering it.
+    for(const x of [18,w-72]){
+      g.fillStyle="#102f2d";g.fillRect(x,gY-260,54,270);
+      g.fillStyle="rgba(94,234,212,.35)";g.fillRect(x+8,gY-250,5,245);
+      g.fillStyle="#164e43";g.beginPath();g.arc(x+25,gY-250,88,0,Math.PI*2);g.fill();
+    }
+    // Glowing mushrooms along the forest floor.
+    for(let i=0;i<10;i++){
+      const x=90+i*153,y=gY-12-(i%2)*5,r=8+(i%3)*3;
+      const glow=g.createRadialGradient(x,y-r,2,x,y-r,34);
+      glow.addColorStop(0,"rgba(134,239,172,.3)");glow.addColorStop(1,"rgba(34,197,94,0)");
+      g.fillStyle=glow;g.beginPath();g.arc(x,y-r,34,0,Math.PI*2);g.fill();
+      g.fillStyle="#d1fae5";g.fillRect(x-2,y-r,4,r+7);
+      g.fillStyle=i%2?"#2dd4bf":"#a7f3d0";g.beginPath();g.ellipse(x,y-r, r*1.35,r*.62,0,Math.PI,Math.PI*2);g.fill();
+    }
+  }else if(currentMap.prop==="snow"){
+    g.fillStyle="rgba(240,249,255,0.9)";g.beginPath();g.arc(1240,105,36,0,7);g.fill();
+  }else if(currentMap.prop==="dragon"){
+    const rg=g.createRadialGradient(1180,120,10,1180,120,170);rg.addColorStop(0,"rgba(251,146,60,0.45)");rg.addColorStop(1,"rgba(28,6,9,0)");
+    g.fillStyle=rg;g.beginPath();g.arc(1180,120,170,0,7);g.fill();
+  }else{
+    const sg=g.createRadialGradient(280,95,8,280,95,120);sg.addColorStop(0,"rgba(254,249,195,0.95)");sg.addColorStop(1,"rgba(254,249,195,0)");
+    g.fillStyle=sg;g.beginPath();g.arc(280,95,120,0,7);g.fill();
+  }
+  g.fillStyle=currentMap.hillFar;
+  for(let i=0;i<Math.ceil(w/210)+1;i++){
+    const bx=i*210-40,bh=95+(i%3)*34;g.beginPath();g.moveTo(bx,gY);g.lineTo(bx+105,gY-bh);g.lineTo(bx+215,gY);g.closePath();g.fill();
+  }
+  g.fillStyle=currentMap.hillNear;
+  for(let i=0;i<Math.ceil(w/190)+1;i++){g.beginPath();g.arc(i*190+30,gY+14,135,Math.PI,0);g.fill()}
+  g.fillStyle=currentMap.soil;g.fillRect(0,gY+14,w,h-gY);
+  g.fillStyle=currentMap.ground;g.fillRect(0,gY+4,w,16);
+  g.fillStyle=currentMap.grass;g.fillRect(0,gY,w,6);
+}
 
 function syncHealButtonUi(hpPotCount,mpPotCount){
   const btn=$("heal"),bar=$("healCdBar"),badge=$("healBadge");
@@ -1276,7 +1337,7 @@ function draw(){
   ctx.save();ctx.translate(sx,sy);
   const worldW=currentMap?.isTown?TOWN_WIDTH:1600;
   ctx.drawImage(bgCanvas,-cam,0,worldW,bgCanvas.height);
-  for(const ap of ambientParticles){const ax=ap.x-cam;if(ax<-20||ax>innerWidth+20)continue;ctx.save();ctx.globalAlpha=currentMap.prop==="snow"?0.72:0.5;ctx.fillStyle=currentMap.prop==="snow"?"#f8fafc":currentMap.prop==="dragon"?"#fb923c":"#fef08a";ctx.beginPath();ctx.arc(ax,ap.y,ap.r,0,7);ctx.fill();ctx.restore()}
+  for(const ap of ambientParticles){const ax=ap.x-cam;if(ax<-20||ax>innerWidth+20)continue;ctx.save();ctx.globalAlpha=currentMap.prop==="snow"?0.72:currentMap.prop==="forest"?0.78:0.5;ctx.fillStyle=currentMap.prop==="snow"?"#f8fafc":currentMap.prop==="dragon"?"#fb923c":currentMap.prop==="forest"?"#a7f3d0":"#fef08a";if(currentMap.prop==="forest"){ctx.shadowColor="#6ee7b7";ctx.shadowBlur=10}ctx.beginPath();ctx.arc(ax,ap.y,ap.r,0,7);ctx.fill();ctx.restore()}
   if(currentMap?.isTown){
     town.drawBackgroundProps(cam);
     town.drawPeers(cam,drawCharacter);
