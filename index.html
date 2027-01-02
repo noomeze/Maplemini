@@ -2155,6 +2155,7 @@ async function loadUser(){
       state.grounded=false;
     }
   }
+  
   else if(initMapParam){applyMap(initMapParam,true,canGod())}
   else{const rec=getRecommendedMapForLevel(state.level);applyMap(canEnterMap(MAPS.find(x=>x.id===savedMap)||rec)?savedMap:rec.id,true)}
   const roleTag=admin?" [แอดมิน]":user.isAnonymous?" [Guest]":"";
