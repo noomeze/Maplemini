@@ -57,7 +57,7 @@ const PLATFORMS = [
 
 const LANDMARKS = [
 
-  { id: "gate", x: 190, offsetY: 0, label: "ประตูเมือง", kind: "gate" },
+  { id: "gate", x: 190, offsetY: 0, label: "ทางออกสู่ทุ่งหญ้า", kind: "gate" },
 
   { id: "market", x: 760, offsetY: 0, label: "ย่านการค้า", kind: "stall" },
 
@@ -455,7 +455,7 @@ export function createTownModule(deps) {
 
 
 
-    if (nearbyLandmark.kind === "portal") {
+    if (nearbyLandmark.kind === "portal" || nearbyLandmark.kind === "gate") {
 
       toast?.("กำลังเดินทางสู่ทุ่งหญ้าเฮเนซิส 1...");
 
@@ -1207,9 +1207,9 @@ export function createTownModule(deps) {
 
       const text =
 
-        nearbyLandmark.kind === "portal"
+        nearbyLandmark.kind === "portal" || nearbyLandmark.kind === "gate"
 
-          ? "กด E / แตะเพื่อไปฟาร์ม"
+          ? "กด E / แตะปุ่มออกเมือง"
 
           : nearbyLandmark.kind === "fountain"
 
