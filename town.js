@@ -3,7 +3,6 @@ import {
   collection,
   getDocs,
   limit,
-  orderBy,
   query,
   where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -44,6 +43,21 @@ function toMillis(ts) {
   return 0;
 }
 
+function roundRectPath(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  const rad = Array.isArray(r) ? r[0] || 0 : r || 0;
+  const radius = Math.min(rad, w / 2, h / 2);
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
 export function createTownModule(deps) {
   const {
     db,
@@ -67,6 +81,7 @@ export function createTownModule(deps) {
   let peers = [];
   let pollTimer = null;
   let active = false;
+  let fetchingPeers = false;
   let time = 0;
   let fountainCooldown = 0;
   let skyCooldown = 0;
@@ -75,8 +90,15 @@ export function createTownModule(deps) {
   let dropThroughTimer = 0;
   let splashParticles = [];
 
+  function safeGroundY() {
+    const val = Number(groundY?.());
+    return Number.isFinite(val) && val > 80
+      ? val
+      : Math.max(260, (typeof innerHeight === "number" ? innerHeight : 600) - 110);
+  }
+
   function initSplashes() {
-    const gY = groundY();
+    const gY = safeGroundY();
     splashParticles = Array.from({ length: 28 }, (_, i) => ({
       x: 1450 + (Math.random() - 0.5) * 150,
       y: gY - 28 - Math.random() * 70,
@@ -90,24 +112,25 @@ export function createTownModule(deps) {
 
   async function fetchPeers() {
     const user = getUser?.();
-    if (!user || !active) return;
+    if (!user || !active || !db || fetchingPeers) return;
+    fetchingPeers = true;
     try {
       const snap = await getDocs(
         query(
           collection(db, "users"),
           where("mapId", "==", TOWN_MAP_ID),
-          orderBy("lastSeen", "desc"),
           limit(30)
         )
       );
+      if (!active) return;
       const now = Date.now();
-      const gY = groundY();
+      const gY = safeGroundY();
       const list = [];
       for (const d of snap.docs) {
         if (d.id === user.uid) continue;
         const data = d.data() || {};
         const seenMs = toMillis(data.lastSeen) || toMillis(data.updatedAt);
-        if (!data.online || now - seenMs > ONLINE_WINDOW_MS) continue;
+        if (!data.online || (seenMs > 0 && now - seenMs > ONLINE_WINDOW_MS)) continue;
         const offsetY = Number.isFinite(Number(data.townOffsetY)) ? Number(data.townOffsetY) : 0;
         list.push({
           uid: d.id,
@@ -117,13 +140,17 @@ export function createTownModule(deps) {
           element: data.element || "fire",
           x: Number.isFinite(Number(data.townX)) ? Number(data.townX) : 1450 + (list.length - 2) * 90,
           y: gY - CHAR_HEIGHT + Math.min(0, Math.max(-420, offsetY)),
-          face: Number(data.townFace) === -1 ? -1 : 1
+          face: Number(data.townFace) === -1 ? -1 : 1,
+          seenMs
         });
       }
-      peers = list;
+      list.sort((a, b) => b.seenMs - a.seenMs);
+      peers = list.slice(0, 20);
       onPeersChange?.(peers.length + 1);
     } catch (_) {
-      // เงียบไว้หากกฎ Firestore ยังไม่เปิด index เฉพาะ
+      // เงียบไว้หากกฎ Firestore ปฏิเสธการอ่านรายชื่อเพื่อน
+    } finally {
+      fetchingPeers = false;
     }
   }
 
@@ -133,11 +160,12 @@ export function createTownModule(deps) {
     initSplashes();
     fetchPeers();
     clearInterval(pollTimer);
-    pollTimer = setInterval(fetchPeers, 6000);
+    pollTimer = setInterval(fetchPeers, 7000);
   }
 
   function stop(clearPeers = true) {
     active = false;
+    fetchingPeers = false;
     clearInterval(pollTimer);
     pollTimer = null;
     if (clearPeers) peers = [];
@@ -150,23 +178,29 @@ export function createTownModule(deps) {
       pollTimer = null;
     } else {
       fetchPeers();
-      pollTimer = setInterval(fetchPeers, 6000);
+      pollTimer = setInterval(fetchPeers, 7000);
     }
   }
 
   function warpToTown(silent = false) {
-    onBeforeWarp?.();
-    const st = getState?.();
-    if (st) {
-      st.x = 1450;
-      st.y = groundY() - CHAR_HEIGHT;
-      st.vy = 0;
-      st.grounded = true;
+    try {
+      onBeforeWarp?.();
+      const gY = safeGroundY();
+      const st = getState?.();
+      if (st) {
+        st.x = 1450;
+        st.y = gY - CHAR_HEIGHT;
+        st.vy = 0;
+        st.grounded = true;
+      }
+      currentTier = 1;
+      dropThroughTimer = 0;
+      initSplashes();
+      applyMap?.(TOWN_MAP_ID, silent, true);
+      start();
+    } catch (err) {
+      console.warn("warpToTown error:", err);
     }
-    currentTier = 1;
-    dropThroughTimer = 0;
-    applyMap?.(TOWN_MAP_ID, silent, true);
-    start();
   }
 
   function interact() {
@@ -176,6 +210,7 @@ export function createTownModule(deps) {
 
     if (nearbyLandmark.kind === "portal") {
       toast?.("กำลังเดินทางสู่ทุ่งหญ้าเฮเนซิส 1...");
+      stop(true);
       applyMap?.("henesys", false, true);
       return true;
     }
@@ -219,16 +254,21 @@ export function createTownModule(deps) {
   }
 
   function update(dt) {
-    if (!getCurrentMap?.()?.isTown) return;
-    time += dt;
-    fountainCooldown = Math.max(0, fountainCooldown - dt);
-    skyCooldown = Math.max(0, skyCooldown - dt);
-    dropThroughTimer = Math.max(0, dropThroughTimer - dt);
+    if (!getCurrentMap?.()?.isTown || !Number.isFinite(dt) || dt <= 0) return;
+    const safeDt = Math.min(dt, 0.05);
+    time += safeDt;
+    fountainCooldown = Math.max(0, fountainCooldown - safeDt);
+    skyCooldown = Math.max(0, skyCooldown - safeDt);
+    dropThroughTimer = Math.max(0, dropThroughTimer - safeDt);
 
-    const gY = groundY();
+    const gY = safeGroundY();
     const st = getState?.();
     const keys = getKeys?.();
     if (st) {
+      if (!Number.isFinite(st.x)) st.x = 1450;
+      if (!Number.isFinite(st.y)) st.y = gY - CHAR_HEIGHT;
+      if (!Number.isFinite(st.vy)) st.vy = 0;
+
       if (keys?.down && st.grounded && currentTier > 1) {
         dropThroughTimer = 0.24;
         st.grounded = false;
@@ -237,7 +277,7 @@ export function createTownModule(deps) {
       }
 
       const footY = st.y + CHAR_HEIGHT;
-      const prevFootY = footY - st.vy * dt;
+      const prevFootY = footY - st.vy * safeDt;
       const centerX = st.x + CHAR_WIDTH / 2;
 
       let landedY = gY;
@@ -266,8 +306,8 @@ export function createTownModule(deps) {
       }
 
       st.x = Math.max(60, Math.min(TOWN_WIDTH - 60, st.x));
-      st.hp = Math.min(st.maxHp, st.hp + dt * (st.maxHp * 0.08));
-      st.mp = Math.min(st.maxMp, st.mp + dt * (st.maxMp * 0.14));
+      st.hp = Math.min(st.maxHp, st.hp + safeDt * (st.maxHp * 0.08));
+      st.mp = Math.min(st.maxMp, st.mp + safeDt * (st.maxMp * 0.14));
 
       const playerFloorOffset = Math.round(st.y + CHAR_HEIGHT - gY);
       nearbyLandmark =
@@ -277,9 +317,9 @@ export function createTownModule(deps) {
     }
 
     for (const sp of splashParticles) {
-      sp.x += sp.vx * dt;
-      sp.y += sp.vy * dt;
-      sp.vy += 340 * dt;
+      sp.x += sp.vx * safeDt;
+      sp.y += sp.vy * safeDt;
+      sp.vy += 340 * safeDt;
       if (sp.y > gY - 8) {
         sp.x = 1450 + (Math.random() - 0.5) * 46;
         sp.y = gY - 58;
@@ -295,7 +335,7 @@ export function createTownModule(deps) {
     ctx.fillRect(x + 8, y + 10, w, h);
     ctx.fillStyle = wallColor;
     ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 10);
+    roundRectPath(ctx, x, y, w, h, 10);
     ctx.fill();
     ctx.fillStyle = roofColor;
     ctx.beginPath();
@@ -308,14 +348,14 @@ export function createTownModule(deps) {
     ctx.fillStyle = `rgba(254,240,138,${glow})`;
     for (let wx = x + 22; wx < x + w - 34; wx += 56) {
       ctx.beginPath();
-      ctx.roundRect(wx, y + 28, 28, 34, 5);
+      roundRectPath(ctx, wx, y + 28, 28, 34, 5);
       ctx.fill();
     }
     ctx.fillStyle = "rgba(15,23,42,.92)";
     ctx.strokeStyle = "#fbbf24";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(x + w / 2 - 74, y - 14, 148, 26, 8);
+    roundRectPath(ctx, x + w / 2 - 74, y - 14, 148, 26, 8);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = "#fde047";
@@ -338,7 +378,7 @@ export function createTownModule(deps) {
 
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.roundRect(x, y, p.w, 16, 8);
+      roundRectPath(ctx, x, y, p.w, 16, 8);
       ctx.fill();
 
       ctx.fillStyle = p.rail;
@@ -346,7 +386,7 @@ export function createTownModule(deps) {
 
       ctx.fillStyle = "rgba(2,6,23,.85)";
       ctx.beginPath();
-      ctx.roundRect(x + 12, y - 22, 62, 18, 6);
+      roundRectPath(ctx, x + 12, y - 22, 62, 18, 6);
       ctx.fill();
       ctx.fillStyle = "#f8fafc";
       ctx.font = "700 11px Kanit";
@@ -372,58 +412,129 @@ export function createTownModule(deps) {
     ctx.restore();
   }
 
+  function drawFountainBeam(fx, baseY) {
+    const isCd = fountainCooldown > 0;
+    const beamPulse = 0.86 + 0.14 * Math.sin(time * 4.2);
+    const beamTop = Math.max(-220, baseY - 560);
+    const beamHeight = Math.max(120, baseY - beamTop);
+
+    const outerRgb = isCd ? "148,163,184" : "56,189,248";
+    const midRgb = isCd ? "203,213,225" : "125,211,252";
+    const ringRgb = isCd ? "226,232,240" : "224,242,254";
+
+    // แสงเรืองบนพื้นรอบบ่อน้ำ
+    const floorGlow = ctx.createRadialGradient(fx, baseY + 2, 14, fx, baseY + 2, 165 * beamPulse);
+    floorGlow.addColorStop(0, `rgba(${midRgb},${isCd ? 0.25 : 0.48})`);
+    floorGlow.addColorStop(0.55, `rgba(${outerRgb},${isCd ? 0.10 : 0.20})`);
+    floorGlow.addColorStop(1, `rgba(${outerRgb},0)`);
+    ctx.fillStyle = floorGlow;
+    ctx.beginPath();
+    ctx.ellipse(fx, baseY + 2, 165 * beamPulse, 36 * beamPulse, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // เสาแสงหลักพุ่งขึ้นฟ้า
+    const outerBeam = ctx.createLinearGradient(fx, baseY, fx, beamTop);
+    outerBeam.addColorStop(0, `rgba(${outerRgb},${(isCd ? 0.34 : 0.58) * beamPulse})`);
+    outerBeam.addColorStop(0.35, `rgba(${midRgb},${(isCd ? 0.18 : 0.32) * beamPulse})`);
+    outerBeam.addColorStop(0.78, `rgba(${ringRgb},${(isCd ? 0.06 : 0.11) * beamPulse})`);
+    outerBeam.addColorStop(1, `rgba(${ringRgb},0)`);
+    ctx.fillStyle = outerBeam;
+    ctx.beginPath();
+    ctx.moveTo(fx - 74, baseY + 2);
+    ctx.lineTo(fx - 124 * beamPulse, beamTop);
+    ctx.lineTo(fx + 124 * beamPulse, beamTop);
+    ctx.lineTo(fx + 74, baseY + 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // แกนลำแสงตรงกลาง
+    const coreBeam = ctx.createLinearGradient(fx, baseY, fx, beamTop + 60);
+    coreBeam.addColorStop(0, isCd ? "rgba(241,245,249,0.75)" : "rgba(255,255,255,0.96)");
+    coreBeam.addColorStop(0.28, `rgba(${midRgb},${(isCd ? 0.42 : 0.74) * beamPulse})`);
+    coreBeam.addColorStop(1, `rgba(${outerRgb},0)`);
+    ctx.fillStyle = coreBeam;
+    ctx.beginPath();
+    ctx.moveTo(fx - 26, baseY);
+    ctx.lineTo(fx - 44, beamTop + 60);
+    ctx.lineTo(fx + 44, beamTop + 60);
+    ctx.lineTo(fx + 26, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // วงแหวนลำแสงพุ่งขึ้นเป็นระยะ
+    for (let i = 0; i < 4; i++) {
+      const phase = (time * 0.65 + i * 0.25) % 1;
+      const ry = baseY - phase * Math.min(340, beamHeight * 0.72);
+      const rx = 56 + phase * 58;
+      ctx.strokeStyle = `rgba(${ringRgb},${(1 - phase) * (isCd ? 0.3 : 0.58)})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(fx, ry, rx, 9 + phase * 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // ขอบบ่อน้ำด้านล่าง
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.ellipse(fx, baseY + 4, 96, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = isCd ? "#64748b" : "#38bdf8";
+    ctx.beginPath();
+    ctx.ellipse(fx, baseY + 1, 80, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ละอองแสงลอยตามลำแสง
+    for (const sp of splashParticles) {
+      const rise = (time * 130 + sp.seed * 37) % 280;
+      const sx = sp.x - (1450 - fx) + Math.sin(time * 4 + sp.seed) * 14;
+      const sy = baseY - 12 - rise;
+      const alpha = Math.max(0, 1 - rise / 280) * (isCd ? 0.5 : 0.92);
+      ctx.fillStyle = `rgba(${ringRgb},${alpha})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sp.r * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   function drawDecor(gY, cam) {
-    if (!getCurrentMap?.()?.isTown) return;
+    if (!getCurrentMap?.()?.isTown || !ctx) return;
+    const baseY = Number.isFinite(gY) ? gY : safeGroundY();
     ctx.save();
 
     ctx.fillStyle = "#475569";
-    ctx.fillRect(-cam, gY - 2, TOWN_WIDTH, 18);
+    ctx.fillRect(-cam, baseY - 2, TOWN_WIDTH, 18);
     ctx.fillStyle = "#94a3b8";
     for (let sx = 0; sx < TOWN_WIDTH; sx += 44) {
-      ctx.fillRect(sx - cam + 4, gY + 3, 30, 5);
+      ctx.fillRect(sx - cam + 4, baseY + 3, 30, 5);
     }
 
-    drawBuilding(110 - cam, gY - 148, 190, 148, "#be123c", "#fef3c7", "🏰 ประตูเฮเนซิส");
-    drawBuilding(560 - cam, gY - 136, 175, 136, "#d97706", "#fffbeb", "🛒 ร้านยา & ของ");
-    drawBuilding(810 - cam, gY - 122, 165, 122, "#0284c7", "#f0f9ff", "🔨 โรงตีบวก");
-    drawBuilding(1840 - cam, gY - 162, 220, 162, "#4f46e5", "#eef2ff", "🏛️ กิลด์นักผจญภัย");
-    drawBuilding(2320 - cam, gY - 154, 190, 154, "#059669", "#ecfdf5", "🌀 ประตูมิติฟาร์ม");
+    drawBuilding(110 - cam, baseY - 148, 190, 148, "#be123c", "#fef3c7", "🏰 ประตูเฮเนซิส");
+    drawBuilding(560 - cam, baseY - 136, 175, 136, "#d97706", "#fffbeb", "🛒 ร้านยา & ของ");
+    drawBuilding(810 - cam, baseY - 122, 165, 122, "#0284c7", "#f0f9ff", "🔨 โรงตีบวก");
+    drawBuilding(1840 - cam, baseY - 162, 220, 162, "#4f46e5", "#eef2ff", "🏛️ กิลด์นักผจญภัย");
+    drawBuilding(2320 - cam, baseY - 154, 190, 154, "#059669", "#ecfdf5", "🌀 ประตูมิติฟาร์ม");
 
-    drawPlatforms(gY, cam);
+    drawPlatforms(baseY, cam);
 
     for (let lx = 360; lx < TOWN_WIDTH - 140; lx += 280) {
       const x = lx - cam;
       ctx.fillStyle = "#1e293b";
-      ctx.fillRect(x - 3, gY - 82, 6, 82);
+      ctx.fillRect(x - 3, baseY - 82, 6, 82);
       const pulse = 0.25 + 0.12 * Math.sin(time * 3 + lx);
-      const grad = ctx.createRadialGradient(x, gY - 86, 2, x, gY - 86, 48);
+      const grad = ctx.createRadialGradient(x, baseY - 86, 2, x, baseY - 86, 48);
       grad.addColorStop(0, `rgba(253,224,71,${pulse + 0.45})`);
       grad.addColorStop(1, "rgba(253,224,71,0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(x, gY - 86, 48, 0, Math.PI * 2);
+      ctx.arc(x, baseY - 86, 48, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    const fx = 1450 - cam;
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.ellipse(fx, gY + 4, 92, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#38bdf8";
-    ctx.beginPath();
-    ctx.ellipse(fx, gY + 1, 78, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-    for (const sp of splashParticles) {
-      ctx.fillStyle = "rgba(186,230,253,0.9)";
-      ctx.beginPath();
-      ctx.arc(sp.x - cam, sp.y, sp.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawFountainBeam(1450 - cam, baseY);
 
     if (nearbyLandmark) {
       const lx = nearbyLandmark.x - cam;
-      const ly = gY + nearbyLandmark.offsetY - 118 + Math.sin(time * 5) * 4;
+      const ly = baseY + nearbyLandmark.offsetY - 118 + Math.sin(time * 5) * 4;
       const text =
         nearbyLandmark.kind === "portal"
           ? "กด E / แตะเพื่อไปฟาร์ม"
@@ -442,7 +553,7 @@ export function createTownModule(deps) {
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(lx - w / 2, ly - 14, w, 28, 999);
+      roundRectPath(ctx, lx - w / 2, ly - 14, w, 28, 999);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#e0f2fe";
@@ -455,8 +566,8 @@ export function createTownModule(deps) {
   }
 
   function drawPeers(cam) {
-    if (!getCurrentMap?.()?.isTown || !peers.length) return;
-    const gY = groundY();
+    if (!getCurrentMap?.()?.isTown || !peers.length || !ctx) return;
+    const gY = safeGroundY();
     for (const p of peers) {
       const x = p.x - cam;
       const y = Number.isFinite(p.y) ? p.y : gY - CHAR_HEIGHT;
@@ -471,7 +582,7 @@ export function createTownModule(deps) {
 
       ctx.fillStyle = el.cape || "#0284c7";
       ctx.beginPath();
-      ctx.roundRect(x + 8, y + 27, 24, 22, 7);
+      roundRectPath(ctx, x + 8, y + 27, 24, 22, 7);
       ctx.fill();
 
       ctx.fillStyle = "#fde68a";
@@ -485,7 +596,7 @@ export function createTownModule(deps) {
       const w = ctx.measureText(tag).width + 14;
       ctx.fillStyle = "rgba(15,23,42,.88)";
       ctx.beginPath();
-      ctx.roundRect(x + 20 - w / 2, y - 24, w, 18, 6);
+      roundRectPath(ctx, x + 20 - w / 2, y - 24, w, 18, 6);
       ctx.fill();
       ctx.fillStyle = "#67e8f9";
       ctx.fillText(tag, x + 20, y - 15);
