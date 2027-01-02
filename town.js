@@ -668,7 +668,7 @@ export function createTownModule(deps) {
   function drawBuilding(x, y, w, h, roofColor, wallColor, title) {
     ctx.save();
     const pulse = 0.72 + 0.28 * Math.sin(time * 2.4 + x * 0.01);
-    const neon = x < 500 ? "#ff4fd8" : x < 900 ? "#35e7ff" : x < 1500 ? "#a78bfa" : x < 2200 ? "#35e7ff" : "#ffb84d";
+    const neon = roofColor || "#35e7ff"; // stable per-building color; never changes with camera scrolling
     ctx.shadowColor = neon;
     ctx.shadowBlur = 18;
     ctx.fillStyle = "rgba(3,8,28,.94)";
