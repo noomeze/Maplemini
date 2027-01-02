@@ -180,6 +180,20 @@ export function createTownModule(deps) {
   let dropThroughTimer = 0;
 
   let splashParticles = [];
+  let cyberBackgroundImage = null;
+  let cyberBackgroundRequested = false;
+
+  function drawCyberBackground(baseY, cam) {
+    if (!cyberBackgroundRequested && typeof Image !== "undefined") {
+      cyberBackgroundRequested = true;
+      cyberBackgroundImage = new Image();
+      cyberBackgroundImage.src = "./assets/henesys-cyberpunk-bg.svg";
+    }
+    if (!cyberBackgroundImage?.complete || !cyberBackgroundImage.naturalWidth) return;
+    const parallaxX = -cam * 0.22;
+    const top = baseY - 620;
+    ctx.drawImage(cyberBackgroundImage, parallaxX, top, TOWN_WIDTH, 620);
+  }
 
 
 
@@ -1053,7 +1067,7 @@ export function createTownModule(deps) {
 
 
 
-    drawCyberSkyline(baseY, cam);
+    drawCyberBackground(baseY, cam);\n    drawCyberSkyline(baseY, cam);
 
     // Polished obsidian boulevard with animated neon lane markings.
     ctx.fillStyle = "#101a35";
