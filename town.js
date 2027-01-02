@@ -1084,6 +1084,52 @@ export function createTownModule(deps) {
 
 
 
+    // Fantasy-tech garden islands: glowing crystals and compact neon foliage.
+    for (const gardenX of [390, 1120, 1710, 2180]) {
+      const gx = gardenX - cam;
+      if (gx < -90 || gx > (typeof innerWidth === "number" ? innerWidth : 1200) + 90) continue;
+      const gy = baseY - 5;
+      ctx.save();
+      ctx.fillStyle = "rgba(5,12,34,.96)";
+      ctx.strokeStyle = "rgba(53,231,255,.72)";
+      ctx.lineWidth = 2;
+      ctx.shadowColor = "#35e7ff";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      roundRectPath(ctx, gx - 34, gy - 10, 68, 15, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      // Crystal shards.
+      for (let ci = 0; ci < 3; ci++) {
+        const cx = gx + (ci - 1) * 16;
+        const ch = 22 + ci * 7 + (gardenX % 2 ? 5 : 0);
+        ctx.fillStyle = ci % 2 ? "#ff4fd8" : "#35e7ff";
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(cx, gy - 10 - ch);
+        ctx.lineTo(cx + 7, gy - 10 - ch * 0.48);
+        ctx.lineTo(cx + 4, gy - 10);
+        ctx.lineTo(cx - 5, gy - 10);
+        ctx.lineTo(cx - 7, gy - 10 - ch * 0.48);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Small luminous leaves around the crystal bed.
+      ctx.shadowBlur = 5;
+      for (let li = 0; li < 4; li++) {
+        const lx = gx - 27 + li * 18;
+        ctx.strokeStyle = li % 2 ? "#a78bfa" : "#86efac";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(lx, gy - 10);
+        ctx.quadraticCurveTo(lx - 8, gy - 27, lx - 2, gy - 32);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     drawPlatforms(baseY, cam);
 
 
