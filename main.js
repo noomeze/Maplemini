@@ -493,7 +493,7 @@ function rebuildBgCache(){
     sunGlow.addColorStop(.28,"rgba(253,224,150,.38)");
     sunGlow.addColorStop(1,"rgba(253,224,150,0)");
     g.fillStyle=sunGlow;g.fillRect(970,-90,440,410);
-    g.fillStyle="#fff4c2";g.beginPath();g.arc(1190,112, thirty=34,0,Math.PI*2);g.fill();
+    g.fillStyle="#fff4c2";g.beginPath();g.arc(1190,112,34,0,Math.PI*2);g.fill();
     // Soft clouds at several depths.
     for(const c of [{x:210,y:105,s:1},{x:650,y:72,s:.72},{x:1030,y:160,s:.62},{x:1450,y:90,s:.9}]){
       g.save();g.translate(c.x,c.y);g.scale(c.s,c.s);
