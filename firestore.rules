@@ -86,7 +86,7 @@ service cloud.firestore {
       let data = request.resource.data;
       return data.keys().hasOnly([
           'nickname', 'gender', 'classId', 'element', 'level', 'mapId',
-          'online', 'isGM', 'lastSeen', 'updatedAt', 'createdAt'
+          'online', 'isGM', 'townX', 'townFace', 'townOffsetY', 'lastSeen', 'updatedAt', 'createdAt'
         ])
         && data.nickname is string && data.nickname.size() <= 24
         && data.gender in ['male', 'female']
@@ -94,6 +94,9 @@ service cloud.firestore {
         && data.element in ['fire', 'water', 'nature', 'lightning']
         && data.level is number && data.level >= 1 && data.level <= 999
         && data.mapId is string && data.mapId.size() <= 40
+        && data.townX is number && data.townX >= 0 && data.townX <= 10000
+        && data.townFace in [-1, 1]
+        && data.townOffsetY is number && data.townOffsetY >= -420 && data.townOffsetY <= 0
         && data.online is bool
         && data.isGM is bool
         && data.lastSeen is timestamp
@@ -113,7 +116,7 @@ service cloud.firestore {
         && validPublicPlayerData()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'nickname', 'gender', 'classId', 'element', 'level', 'mapId',
-          'online', 'lastSeen', 'updatedAt'
+          'online', 'townX', 'townFace', 'townOffsetY', 'lastSeen', 'updatedAt'
         ])
       );
       allow delete: if isAdmin();
