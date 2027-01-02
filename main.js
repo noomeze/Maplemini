@@ -1326,7 +1326,7 @@ async function loadUser(){
   if(targetMapId===TOWN_MAP_ID){applyMap(TOWN_MAP_ID,true,true);if(typeof d.townX==="number")state.x=Math.max(120,Math.min(TOWN_WIDTH-120,d.townX));if(d.townFace===1||d.townFace===-1)state.face=d.townFace;if(typeof d.townOffsetY==="number")town.setSpawnOffsetY(d.townOffsetY)}  
   else if(initMapParam){applyMap(initMapParam,true,canGod())}
   else{const rec=getRecommendedMapForLevel(state.level);applyMap(canEnterMap(MAPS.find(x=>x.id===savedMap)||rec)?savedMap:rec.id,true)}
-  const roleTag=admin?" [แอดมิน]":user.isAnonymous?" [Guest]":"";
+  const roleTag=admin?" [GM]":user.isAnonymous?" [Guest]":"";
   $("account").textContent=(playerNickname||user.email||"Guest")+roleTag;
   ui(true);startPresenceLoop();refreshPlayersRoster(true);
 }
