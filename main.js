@@ -1079,6 +1079,30 @@ function drawCharacter(px,py){
   drawVipTag(px,py,now);
 }
 
+
+function drawPlayerSafely(px,py){
+  try{
+    drawCharacter(px,py);
+  }catch(err){
+    console.error("Player render failed; drawing fallback:",err);
+    // Recover the visible 2D transform in case the failed renderer left canvas state altered.
+    const dpr=Math.min(2,devicePixelRatio||1);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+    ctx.shadowBlur=0;ctx.setLineDash([]);
+    ctx.save();
+    ctx.fillStyle="rgba(2,6,23,.35)";
+    ctx.beginPath();ctx.ellipse(px+20,py+65,22,6,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#38bdf8";ctx.strokeStyle="#e0f2fe";ctx.lineWidth=3;
+    ctx.beginPath();ctx.roundRect(px+7,py+25,26,31,10);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#fde68a";ctx.beginPath();ctx.arc(px+20,py+17,13,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#0f172a";ctx.beginPath();ctx.arc(px+16,py+16,2,0,Math.PI*2);ctx.arc(px+24,py+16,2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="bold 11px sans-serif";ctx.textAlign="center";
+    ctx.strokeStyle="#0f172a";ctx.lineWidth=3;ctx.strokeText("YOU",px+20,py-5);ctx.fillText("YOU",px+20,py-5);
+    ctx.restore();
+  }
+}
+
 function triggerJump(){if(state.grounded){state.vy=currentMap?.isTown?-760:-620;state.grounded=false}}
 function useHealPotion(){
   if(isRespawningFromDeath||healCd>0)return;
@@ -1290,11 +1314,12 @@ function draw(){
   for(const ap of ambientParticles){const ax=ap.x-cam;if(ax<-20||ax>innerWidth+20)continue;ctx.save();ctx.globalAlpha=currentMap.prop==="snow"?0.72:0.5;ctx.fillStyle=currentMap.prop==="snow"?"#f8fafc":currentMap.prop==="dragon"?"#fb923c":"#fef08a";ctx.beginPath();ctx.arc(ax,ap.y,ap.r,0,7);ctx.fill();ctx.restore()}
   if(currentMap?.isTown){
     town.drawBackgroundProps(cam);
-    town.drawPeers(cam,drawCharacter);
-    drawCharacter(state.x-cam,state.y);
+    town.drawPeers(cam,drawPlayerSafely);
+    drawPlayerSafely(state.x-cam,state.y);
     town.drawForegroundProps(cam);
   }else{
-    // Keep player rendering independent from monster cosmetics.
+    // Draw the player first and isolate player-render failures from the world loop.
+    drawPlayerSafely(state.x-cam,state.y);
     for(const m of mobs){
       try{drawMonster(m)}
       catch(err){
@@ -1309,7 +1334,6 @@ function draw(){
     }
     try{drawDrops()}catch(err){console.error("Drop render skipped:",err)}
     try{drawParticles()}catch(err){console.error("Particle render skipped:",err)}
-    drawCharacter(state.x-cam,state.y);
   }
   for(const t of texts){
     ctx.save();
