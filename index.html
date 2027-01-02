@@ -1748,8 +1748,8 @@ function drawVipTag(px,py,now){
 }
 
 function drawGodRgbPillar(px,py,now,hue){
-  const cx=px+20,bottomY=py+65,pillarH=Math.min(340,Math.max(180,py*0.72));
-  const pillarW=(innerWidth<640?44:62)+Math.sin(now*0.008)*8;
+  const cx=px+20,bottomY=py+65,pillarH=Math.max(innerHeight+260,py+320);
+  const pillarW=(innerWidth<640?92:136)+Math.sin(now*0.008)*16;
   ctx.save();
   ctx.globalCompositeOperation="lighter";
 
