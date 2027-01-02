@@ -35,21 +35,21 @@ const PLATFORMS = [
 
   // ชั้น 2
 
-  { id: "f2_west", tier: 2, x: 460, w: 460, offsetY: -125, color: "#0284c7", rail: "#7dd3fc" },
+  { id: "f2_west", tier: 2, x: 460, w: 460, offsetY: -125, color: "#123b65", rail: "#35e7ff" },
 
-  { id: "f2_mid", tier: 2, x: 1220, w: 480, offsetY: -125, color: "#0d9488", rail: "#5eead4" },
+  { id: "f2_mid", tier: 2, x: 1220, w: 480, offsetY: -125, color: "#173b59", rail: "#ff4fd8" },
 
-  { id: "f2_east", tier: 2, x: 1960, w: 520, offsetY: -125, color: "#4f46e5", rail: "#a5b4fc" },
+  { id: "f2_east", tier: 2, x: 1960, w: 520, offsetY: -125, color: "#26336a", rail: "#a78bfa" },
 
   // ชั้น 3
 
-  { id: "f3_west", tier: 3, x: 760, w: 440, offsetY: -245, color: "#d97706", rail: "#fde047" },
+  { id: "f3_west", tier: 3, x: 760, w: 440, offsetY: -245, color: "#49305f", rail: "#ffb84d" },
 
-  { id: "f3_east", tier: 3, x: 1620, w: 460, offsetY: -245, color: "#7c3aed", rail: "#ddd6fe" },
+  { id: "f3_east", tier: 3, x: 1620, w: 460, offsetY: -245, color: "#173b59", rail: "#35e7ff" },
 
   // ชั้น 4 (ดาดฟ้าสูงสุด)
 
-  { id: "f4_sky", tier: 4, x: 1180, w: 460, offsetY: -365, color: "#be123c", rail: "#fda4af" }
+  { id: "f4_sky", tier: 4, x: 1180, w: 460, offsetY: -365, color: "#512653", rail: "#ff4fd8" }
 
 ];
 
@@ -180,6 +180,38 @@ export function createTownModule(deps) {
   let dropThroughTimer = 0;
 
   let splashParticles = [];
+  let cyberBackgroundImage = null;
+  let cyberBackgroundRequested = false;
+  let cyberBackgroundRetryAt = 0;
+
+  function drawCyberBackground(baseY, cam) {
+    // Load the optional artwork lazily. If the asset is temporarily unavailable,
+    // retry after a short delay; the procedural skyline remains as a fallback.
+    if (
+      !cyberBackgroundRequested &&
+      typeof Image !== "undefined" &&
+      Date.now() >= cyberBackgroundRetryAt
+    ) {
+      cyberBackgroundRequested = true;
+      const image = new Image();
+      cyberBackgroundImage = image;
+      image.onload = () => {
+        if (cyberBackgroundImage === image) cyberBackgroundImage = image;
+      };
+      image.onerror = () => {
+        if (cyberBackgroundImage === image) {
+          cyberBackgroundImage = null;
+          cyberBackgroundRequested = false;
+          cyberBackgroundRetryAt = Date.now() + 5000;
+        }
+      };
+      image.src = "./assets/henesys-cyberpunk-bg.svg";
+    }
+    if (!cyberBackgroundImage?.complete || !cyberBackgroundImage.naturalWidth) return;
+    const parallaxX = -cam * 0.22;
+    const top = baseY - 620;
+    ctx.drawImage(cyberBackgroundImage, parallaxX, top, TOWN_WIDTH, 620);
+  }
 
 
 
@@ -665,76 +697,70 @@ export function createTownModule(deps) {
 
 
 
-  function drawBuilding(x, y, w, h, roofColor, wallColor, title) {
+  function drawBuilding(x, y, w, h, roofColor, wallColor, title, worldX = x) {
+    // Skip off-screen buildings before drawing their animated windows and glow.
+    const viewportWidth = typeof innerWidth === "number" ? innerWidth : 1200;
+    if (x + w < -40 || x > viewportWidth + 40) return;
 
     ctx.save();
-
-    ctx.fillStyle = "rgba(2,6,23,.28)";
-
-    ctx.fillRect(x + 8, y + 10, w, h);
-
-    ctx.fillStyle = wallColor;
-
+    const pulse = 0.72 + 0.28 * Math.sin(time * 2.4 + worldX * 0.01);
+    const neon = roofColor || "#35e7ff"; // stable per-building color; never changes with camera scrolling
+    ctx.shadowColor = neon;
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "rgba(3,8,28,.94)";
     ctx.beginPath();
-
-    roundRectPath(ctx, x, y, w, h, 10);
-
+    roundRectPath(ctx, x, y, w, h, 8);
     ctx.fill();
-
-    ctx.fillStyle = roofColor;
-
-    ctx.beginPath();
-
-    ctx.moveTo(x - 14, y + 6);
-
-    ctx.lineTo(x + w / 2, y - 46);
-
-    ctx.lineTo(x + w + 14, y + 6);
-
-    ctx.closePath();
-
-    ctx.fill();
-
-    const glow = 0.75 + 0.25 * Math.sin(time * 2.2 + x);
-
-    ctx.fillStyle = `rgba(254,240,138,${glow})`;
-
-    for (let wx = x + 22; wx < x + w - 34; wx += 56) {
-
-      ctx.beginPath();
-
-      roundRectPath(ctx, wx, y + 28, 28, 34, 5);
-
-      ctx.fill();
-
-    }
-
-    ctx.fillStyle = "rgba(15,23,42,.92)";
-
-    ctx.strokeStyle = "#fbbf24";
-
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(91,225,255,.72)";
     ctx.lineWidth = 2;
-
-    ctx.beginPath();
-
-    roundRectPath(ctx, x + w / 2 - 74, y - 14, 148, 26, 8);
-
-    ctx.fill();
-
     ctx.stroke();
 
-    ctx.fillStyle = "#fde047";
+    // stepped neon roofline and illuminated edge
+    ctx.fillStyle = "#101d3d";
+    ctx.fillRect(x - 8, y - 10, w + 16, 14);
+    ctx.fillStyle = neon;
+    ctx.fillRect(x - 8, y - 10, w + 16, 3);
+    ctx.fillStyle = "rgba(255,255,255,.12)";
+    ctx.fillRect(x + 8, y + 8, w - 16, 4);
 
-    ctx.font = "700 12px Kanit";
+    // dark glass panels with animated neon windows
+    const columns = Math.max(2, Math.floor((w - 28) / 34));
+    const rows = Math.max(2, Math.floor((h - 36) / 30));
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        const wx = x + 14 + col * ((w - 34) / columns);
+        const wy = y + 20 + row * ((h - 34) / rows);
+        const on = Math.sin(time * 1.8 + col * 2.1 + row * 1.4 + worldX) > -0.48;
+        ctx.fillStyle = on ? (row % 2 ? "rgba(53,231,255,.82)" : "rgba(255,79,216,.72)") : "rgba(35,55,92,.65)";
+        ctx.fillRect(wx, wy, 13, 17);
+        if (on) {
+          ctx.fillStyle = "rgba(255,255,255,.24)";
+          ctx.fillRect(wx + 2, wy + 2, 2, 12);
+        }
+      }
+    }
 
+    // holographic sign
+    ctx.shadowColor = neon;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "rgba(5,12,34,.96)";
+    ctx.strokeStyle = neon;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    roundRectPath(ctx, x + w / 2 - 76, y - 27, 152, 23, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#e8fbff";
+    ctx.font = "700 11px Kanit";
     ctx.textAlign = "center";
-
     ctx.textBaseline = "middle";
-
-    ctx.fillText(title, x + w / 2, y - 1);
-
+    ctx.fillText(title, x + w / 2, y - 15);
+    ctx.fillStyle = neon;
+    ctx.globalAlpha = pulse;
+    ctx.fillRect(x + 12, y + h - 7, w - 24, 3);
     ctx.restore();
-
   }
 
 
@@ -999,6 +1025,60 @@ export function createTownModule(deps) {
 
 
 
+  function drawCyberSkyline(baseY, cam) {
+    // Distant neon megacity: deterministic silhouettes so the skyline never flickers.
+    const towers = [
+      [35, 210, 190], [265, 145, 250], [455, 235, 170], [700, 175, 225],
+      [925, 250, 155], [1160, 190, 245], [1390, 245, 175], [1640, 170, 250],
+      [1855, 230, 185], [2100, 185, 235], [2335, 250, 165], [2580, 195, 225]
+    ];
+    ctx.save();
+    const horizon = baseY - 34;
+    for (let i = 0; i < towers.length; i++) {
+      const [worldX, width, height] = towers[i];
+      const x = worldX - cam * 0.34;
+      if (x + width < -40 || x > (typeof innerWidth === "number" ? innerWidth : 1200) + 40) continue;
+      const top = horizon - height;
+      ctx.fillStyle = i % 2 ? "rgba(12,22,54,.92)" : "rgba(8,15,39,.96)";
+      ctx.fillRect(x, top, width, height);
+      ctx.fillStyle = i % 2 ? "rgba(53,231,255,.8)" : "rgba(255,79,216,.78)";
+      ctx.fillRect(x, top, width, 3);
+      ctx.fillRect(x + 8, top + 12, 3, height - 18);
+      ctx.fillStyle = "rgba(125,211,252,.62)";
+      for (let wy = top + 18; wy < horizon - 12; wy += 24) {
+        for (let wx2 = x + 18; wx2 < x + width - 10; wx2 += 25) {
+          const seed = Math.floor((worldX + (wx2 - x) + wy) * 0.13);
+          if (Math.sin(seed * 12.9898) > -0.12) ctx.fillRect(wx2, wy, 9, 3);
+        }
+      }
+      if (i % 3 === 1) {
+        ctx.strokeStyle = "rgba(255,79,216,.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + width / 2, top);
+        ctx.lineTo(x + width / 2, top - 34);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(53,231,255,.9)";
+        ctx.beginPath();
+        ctx.arc(x + width / 2, top - 36, 4 + Math.sin(time * 3 + i) * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // distant elevated transit line
+    ctx.strokeStyle = "rgba(53,231,255,.56)";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "#35e7ff";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(-cam * 0.22, horizon - 178);
+    ctx.lineTo(TOWN_WIDTH - cam * 0.22, horizon - 178);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+
   function drawDecor(gY, cam) {
 
     if (!getCurrentMap?.()?.isTown || !ctx) return;
@@ -1009,31 +1089,83 @@ export function createTownModule(deps) {
 
 
 
-    ctx.fillStyle = "#475569";
+    drawCyberBackground(baseY, cam);
+    drawCyberSkyline(baseY, cam);
 
-    ctx.fillRect(-cam, baseY - 2, TOWN_WIDTH, 18);
-
-    ctx.fillStyle = "#94a3b8";
-
-    for (let sx = 0; sx < TOWN_WIDTH; sx += 44) {
-
-      ctx.fillRect(sx - cam + 4, baseY + 3, 30, 5);
-
+    // Polished obsidian boulevard with animated neon lane markings.
+    ctx.fillStyle = "#101a35";
+    ctx.fillRect(-cam, baseY - 2, TOWN_WIDTH, 20);
+    ctx.fillStyle = "rgba(53,231,255,.72)";
+    ctx.fillRect(-cam, baseY - 2, TOWN_WIDTH, 2);
+    ctx.fillStyle = "rgba(255,79,216,.48)";
+    for (let sx = 0; sx < TOWN_WIDTH; sx += 88) {
+      ctx.fillRect(sx - cam + 8, baseY + 5, 48, 3);
     }
+    const roadGlow = ctx.createLinearGradient(0, baseY - 8, 0, baseY + 20);
+    roadGlow.addColorStop(0, "rgba(53,231,255,.16)");
+    roadGlow.addColorStop(1, "rgba(255,79,216,0)");
+    ctx.fillStyle = roadGlow;
+    ctx.fillRect(-cam, baseY - 8, TOWN_WIDTH, 28);
 
 
 
-    drawBuilding(110 - cam, baseY - 148, 190, 148, "#be123c", "#fef3c7", "🏰 ประตูเฮเนซิส");
+    drawBuilding(110 - cam, baseY - 148, 190, 148, "#ff4fd8", "#08152f", "✦ ประตูไซเบอร์", 110);
 
-    drawBuilding(560 - cam, baseY - 136, 175, 136, "#d97706", "#fffbeb", "🛒 ร้านยา & ของ");
+    drawBuilding(560 - cam, baseY - 136, 175, 136, "#35e7ff", "#08152f", "◈ NEO MARKET", 560);
 
-    drawBuilding(810 - cam, baseY - 122, 165, 122, "#0284c7", "#f0f9ff", "🔨 โรงตีบวก");
+    drawBuilding(810 - cam, baseY - 122, 165, 122, "#a78bfa", "#08152f", "⚡ CYBER FORGE", 810);
 
-    drawBuilding(1840 - cam, baseY - 162, 220, 162, "#4f46e5", "#eef2ff", "🏛️ กิลด์นักผจญภัย");
+    drawBuilding(1840 - cam, baseY - 162, 220, 162, "#35e7ff", "#08152f", "⌬ NEON GUILD", 1840);
 
-    drawBuilding(2320 - cam, baseY - 154, 190, 154, "#059669", "#ecfdf5", "🌀 ประตูมิติฟาร์ม");
+    drawBuilding(2320 - cam, baseY - 154, 190, 154, "#ffb84d", "#08152f", "◎ WARP GATE", 2320);
 
 
+
+    // Fantasy-tech garden islands: glowing crystals and compact neon foliage.
+    for (const gardenX of [390, 1120, 1710, 2180]) {
+      const gx = gardenX - cam;
+      if (gx < -90 || gx > (typeof innerWidth === "number" ? innerWidth : 1200) + 90) continue;
+      const gy = baseY - 5;
+      ctx.save();
+      ctx.fillStyle = "rgba(5,12,34,.96)";
+      ctx.strokeStyle = "rgba(53,231,255,.72)";
+      ctx.lineWidth = 2;
+      ctx.shadowColor = "#35e7ff";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      roundRectPath(ctx, gx - 34, gy - 10, 68, 15, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      // Crystal shards.
+      for (let ci = 0; ci < 3; ci++) {
+        const cx = gx + (ci - 1) * 16;
+        const ch = 22 + ci * 7 + (gardenX % 2 ? 5 : 0);
+        ctx.fillStyle = ci % 2 ? "#ff4fd8" : "#35e7ff";
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(cx, gy - 10 - ch);
+        ctx.lineTo(cx + 7, gy - 10 - ch * 0.48);
+        ctx.lineTo(cx + 4, gy - 10);
+        ctx.lineTo(cx - 5, gy - 10);
+        ctx.lineTo(cx - 7, gy - 10 - ch * 0.48);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Small luminous leaves around the crystal bed.
+      ctx.shadowBlur = 5;
+      for (let li = 0; li < 4; li++) {
+        const lx = gx - 27 + li * 18;
+        ctx.strokeStyle = li % 2 ? "#a78bfa" : "#86efac";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(lx, gy - 10);
+        ctx.quadraticCurveTo(lx - 8, gy - 27, lx - 2, gy - 32);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     drawPlatforms(baseY, cam);
 
@@ -1043,17 +1175,13 @@ export function createTownModule(deps) {
 
       const x = lx - cam;
 
-      ctx.fillStyle = "#1e293b";
-
+      ctx.fillStyle = "#101a35";
       ctx.fillRect(x - 3, baseY - 82, 6, 82);
-
-      const pulse = 0.25 + 0.12 * Math.sin(time * 3 + lx);
-
+      const pulse = 0.35 + 0.2 * Math.sin(time * 3 + lx);
+      const rgb = Math.floor(lx / 280) % 2 ? "53,231,255" : "255,79,216";
       const grad = ctx.createRadialGradient(x, baseY - 86, 2, x, baseY - 86, 48);
-
-      grad.addColorStop(0, `rgba(253,224,71,${pulse + 0.45})`);
-
-      grad.addColorStop(1, "rgba(253,224,71,0)");
+      grad.addColorStop(0, `rgba(${rgb},${pulse + 0.4})`);
+      grad.addColorStop(1, `rgba(${rgb},0)`);
 
       ctx.fillStyle = grad;
 

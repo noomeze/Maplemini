@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2800" height="760" viewBox="0 0 2800 760">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#080d2b"/><stop offset=".55" stop-color="#18245b"/><stop offset="1" stop-color="#542b78"/></linearGradient>
+ <radialGradient id="moon"><stop stop-color="#fff9dc"/><stop offset=".7" stop-color="#c8c8ff"/><stop offset="1" stop-color="#9b8cff"/></radialGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#172b62"/><stop offset="1" stop-color="#080e2d"/></linearGradient>
+ <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#44dfff" stop-opacity=".0"/><stop offset="1" stop-color="#cf55ff" stop-opacity=".35"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="2800" height="760" fill="url(#sky)"/>
+<circle cx="390" cy="155" r="100" fill="#9b8cff" opacity=".14" filter="url(#glow)"/><circle cx="390" cy="155" r="78" fill="url(#moon)"/>
+<g fill="#fff" opacity=".8"><circle cx="95" cy="85" r="2"/><circle cx="190" cy="220" r="2"/><circle cx="560" cy="55" r="2"/><circle cx="710" cy="145" r="2"/><circle cx="880" cy="62" r="2"/><circle cx="1130" cy="180" r="2"/><circle cx="1390" cy="80" r="2"/><circle cx="1650" cy="135" r="2"/><circle cx="1880" cy="55" r="2"/><circle cx="2110" cy="155" r="2"/><circle cx="2380" cy="70" r="2"/><circle cx="2640" cy="190" r="2"/></g>
+<!-- distant skyline -->
+<g fill="#111b4b" opacity=".9"><path d="M0 490V300h90v-80h75v270h90V330h80v-95h65v255h100V285h100v205h90V350h75v-95h95v235h100V290h75v-80h75v280h120V320h80v-110h75v280h100V280h90v-80h75v290h110V320h80v-95h95v265h100V275h90v-95h85v310h100V300h90v-90h70v280h110V320h85v-95h95v265h100V290h95v-80h90v280h100V330h85v-95h90v255h100V270h95v-90h80v310h100V310h100v-90h80v270z"/></g>
+<!-- mid towers -->
+<g fill="url(#glass)" stroke="#315caa" stroke-width="3">
+<path d="M70 570V340l42-38h135l36 38v230z"/><path d="M330 570V270l45-50h140l40 50v300z"/>
+<path d="M620 570V330l35-40h160l35 40v240z"/><path d="M910 570V250l48-55h145l42 55v320z"/>
+<path d="M1210 570V300l42-42h170l38 42v270z"/><path d="M1530 570V230l50-55h150l45 55v340z"/>
+<path d="M1830 570V315l40-45h150l40 45v255z"/><path d="M2110 570V260l48-52h160l42 52v310z"/>
+<path d="M2410 570V325l38-40h165l22 40v245z"/>
+</g>
+<g stroke-width="8" filter="url(#glow)" opacity=".95"><path d="M80 350h240M340 280h210M630 340h220M920 260h220M1220 310h240M1540 240h240M1840 325h220M2120 270h220M2420 335h220" stroke="#35e7ff" fill="none"/><path d="M375 355h140M950 340h180M1570 330h170M2140 360h180" stroke="#ff4fd8" fill="none"/></g>
+<!-- windows -->
+<g fill="#52dfff" opacity=".75"><path d="M100 390h16v25h-16zm35 0h16v25h-16zm35 0h16v25h-16zm35 0h16v25h-16zM370 315h18v28h-18zm42 0h18v28h-18zm42 0h18v28h-18zM660 370h18v28h-18zm42 0h18v28h-18zm42 0h18v28h-18zM960 300h18v28h-18zm42 0h18v28h-18zm42 0h18v28h-18zM1260 350h18v28h-18zm42 0h18v28h-18zm42 0h18v28h-18zM1590 280h18v28h-18zm42 0h18v28h-18zm42 0h18v28h-18zM1880 370h18v28h-18zm42 0h18v28h-18zM2160 310h18v28h-18zm42 0h18v28h-18zM2460 375h18v28h-18zm42 0h18v28h-18z"/></g>
+<path d="M0 500Q700 420 1400 500T2800 480V760H0z" fill="url(#haze)"/>
+<!-- elevated neon transit -->
+<path d="M0 465Q700 420 1400 455T2800 430" fill="none" stroke="#35e7ff" stroke-width="7" opacity=".8" filter="url(#glow)"/>
+<path d="M0 480Q700 435 1400 470T2800 445" fill="none" stroke="#ff4fd8" stroke-width="3" opacity=".8"/>
+<g filter="url(#glow)"><path d="M470 450h170l28 18-28 18H470l-25-18z" fill="#152d69" stroke="#35e7ff" stroke-width="4"/><path d="M1780 435h180l28 18-28 18h-180l-25-18z" fill="#152d69" stroke="#ff4fd8" stroke-width="4"/></g>
+<g fill="#a8f5ff" opacity=".75"><path d="M180 570v-80h5v80zm520 0v-110h5v110zm840 0v-95h5v95zm780 0v-115h5v115z"/></g>
+</svg>
