@@ -348,6 +348,9 @@ async function claimPendingGifts(){
       if(!userSnap.exists())throw Error("ไม่พบข้อมูลผู้เล่น");
       const giftSnaps=await Promise.all(snap.docs.map(d=>tx.get(d.ref)));
       const profile=userSnap.data()||{};
+      const currentVipTier=Math.max(0,Math.min(7,Number(profile.vipTier)||0));
+      const currentVipUntil=Number(profile.vipUntil)||0;
+      const currentExp100Until=Number(profile.exp100Until)||0;
       const gems=normalizeGemInventory(profile.mapGemInventory);
       const hp=normalizePotions(profile.hpPotions);
       const mp=normalizePotions(profile.mpPotions);
@@ -394,7 +397,7 @@ async function claimPendingGifts(){
         claimedCount++;
       }
 
-      if(!claimedCount)return {claimedCount:0,gems,hp,mp,gear,mesos,claimed:[]};
+      if(!claimedCount)return {claimedCount:0,gems,hp,mp,gear,mesos,claimed:[],vipTier:currentVipTier,vipUntil:currentVipUntil,exp100Until:currentExp100Until};
 
       // Update player inventory and mark gifts claimed in one transaction:
       // either both succeed, or neither does.
@@ -410,7 +413,7 @@ async function claimPendingGifts(){
       for(const ref of claimed){
         tx.update(ref,{claimed:true,claimedAt:serverTimestamp()});
       }
-      return {claimedCount,gems,hp,mp,gear,mesos,claimed};
+      return {claimedCount,gems,hp,mp,gear,mesos,claimed,vipTier:currentVipTier,vipUntil:currentVipUntil,exp100Until:currentExp100Until};
     });
 
     if(result.claimedCount>0){
@@ -419,6 +422,9 @@ async function claimPendingGifts(){
       state.hpPotions=result.hp;
       state.mpPotions=result.mp;
       ownedGear=result.gear;
+      vipTier=result.vipTier;
+      vipUntil=result.vipUntil;
+      exp100Until=result.exp100Until;
       for(const ref of result.claimed){
         const gift=snap.docs.find(d=>d.ref.path===ref.path)?.data()||{};
         const fromName=gift.fromName||"GM";
