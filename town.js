@@ -697,13 +697,13 @@ export function createTownModule(deps) {
 
 
 
-  function drawBuilding(x, y, w, h, roofColor, wallColor, title) {
+  function drawBuilding(x, y, w, h, roofColor, wallColor, title, worldX = x) {
     // Skip off-screen buildings before drawing their animated windows and glow.
     const viewportWidth = typeof innerWidth === "number" ? innerWidth : 1200;
     if (x + w < -40 || x > viewportWidth + 40) return;
 
     ctx.save();
-    const pulse = 0.72 + 0.28 * Math.sin(time * 2.4 + x * 0.01);
+    const pulse = 0.72 + 0.28 * Math.sin(time * 2.4 + worldX * 0.01);
     const neon = roofColor || "#35e7ff"; // stable per-building color; never changes with camera scrolling
     ctx.shadowColor = neon;
     ctx.shadowBlur = 18;
@@ -731,7 +731,7 @@ export function createTownModule(deps) {
       for (let col = 0; col < columns; col++) {
         const wx = x + 14 + col * ((w - 34) / columns);
         const wy = y + 20 + row * ((h - 34) / rows);
-        const on = Math.sin(time * 1.8 + col * 2.1 + row * 1.4 + x) > -0.48;
+        const on = Math.sin(time * 1.8 + col * 2.1 + row * 1.4 + worldX) > -0.48;
         ctx.fillStyle = on ? (row % 2 ? "rgba(53,231,255,.82)" : "rgba(255,79,216,.72)") : "rgba(35,55,92,.65)";
         ctx.fillRect(wx, wy, 13, 17);
         if (on) {
@@ -1109,15 +1109,15 @@ export function createTownModule(deps) {
 
 
 
-    drawBuilding(110 - cam, baseY - 148, 190, 148, "#ff4fd8", "#08152f", "✦ ประตูไซเบอร์");
+    drawBuilding(110 - cam, baseY - 148, 190, 148, "#ff4fd8", "#08152f", "✦ ประตูไซเบอร์", 110);
 
-    drawBuilding(560 - cam, baseY - 136, 175, 136, "#35e7ff", "#08152f", "◈ NEO MARKET");
+    drawBuilding(560 - cam, baseY - 136, 175, 136, "#35e7ff", "#08152f", "◈ NEO MARKET", 560);
 
-    drawBuilding(810 - cam, baseY - 122, 165, 122, "#a78bfa", "#08152f", "⚡ CYBER FORGE");
+    drawBuilding(810 - cam, baseY - 122, 165, 122, "#a78bfa", "#08152f", "⚡ CYBER FORGE", 810);
 
-    drawBuilding(1840 - cam, baseY - 162, 220, 162, "#35e7ff", "#08152f", "⌬ NEON GUILD");
+    drawBuilding(1840 - cam, baseY - 162, 220, 162, "#35e7ff", "#08152f", "⌬ NEON GUILD", 1840);
 
-    drawBuilding(2320 - cam, baseY - 154, 190, 154, "#ffb84d", "#08152f", "◎ WARP GATE");
+    drawBuilding(2320 - cam, baseY - 154, 190, 154, "#ffb84d", "#08152f", "◎ WARP GATE", 2320);
 
 
 
