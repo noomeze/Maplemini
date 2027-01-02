@@ -297,9 +297,9 @@ export function createTownModule(deps) {
 
       onPeersChange?.(peers.length + 1);
 
-    } catch (_) {
+    } catch (error) {
 
-      // เงียบไว้หากกฎ Firestore ปฏิเสธการอ่านรายชื่อเพื่อน
+      console.warn("Town multiplayer fetch failed:", error?.code || error?.message || error);
 
     } finally {
 
