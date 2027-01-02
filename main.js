@@ -453,7 +453,8 @@ async function claimPendingGifts(){
 async function syncPublicPlayerProfile(online=true){
   if(!user)return;
   const ref=doc(db,"public_players",user.uid);
-  const payload={nickname:getTownDisplayName(),gender:playerGender,classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,online:Boolean(online),isGM:Boolean(admin),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()};
+  const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
+  const payload={nickname:getTownDisplayName(),gender:playerGender,classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face===-1?-1:1,townOffsetY,online:Boolean(online),isGM:Boolean(admin),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()};
   try{const snap=await getDoc(ref);if(!snap.exists())payload.createdAt=serverTimestamp()}catch(_){}
   await setDoc(ref,payload,{merge:true});
 }
