@@ -662,78 +662,117 @@ export function createTownModule(deps) {
 
 
   function drawBuilding(x, y, w, h, roofColor, wallColor, title) {
-
     ctx.save();
-
-    ctx.fillStyle = "rgba(2,6,23,.28)";
-
-    ctx.fillRect(x + 8, y + 10, w, h);
+    const glow = 0.72 + 0.22 * Math.sin(time * 2.2 + x);
+    ctx.fillStyle = "rgba(2,6,23,.42)";
+    ctx.fillRect(x + 10, y + 12, w, h);
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(x - 7, y + h - 13, w + 14, 15);
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(x - 4, y + h - 13, w + 8, 3);
 
     ctx.fillStyle = wallColor;
-
     ctx.beginPath();
-
     roundRectPath(ctx, x, y, w, h, 10);
-
     ctx.fill();
+    ctx.strokeStyle = "rgba(180,134,55,.9)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x + 5, y + 5, w - 10, h - 19);
+    ctx.fillStyle = "rgba(30,41,59,.12)";
+    ctx.fillRect(x + 9, y + 9, w - 18, 9);
 
-    ctx.fillStyle = roofColor;
-
+    ctx.fillStyle = "#172554";
     ctx.beginPath();
-
-    ctx.moveTo(x - 14, y + 6);
-
-    ctx.lineTo(x + w / 2, y - 46);
-
-    ctx.lineTo(x + w + 14, y + 6);
-
+    ctx.moveTo(x - 18, y + 8);
+    ctx.lineTo(x + w / 2, y - 54);
+    ctx.lineTo(x + w + 18, y + 8);
     ctx.closePath();
-
     ctx.fill();
-
-    const glow = 0.75 + 0.25 * Math.sin(time * 2.2 + x);
-
-    ctx.fillStyle = `rgba(254,240,138,${glow})`;
+    ctx.fillStyle = roofColor;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y + 5);
+    ctx.lineTo(x + w / 2, y - 45);
+    ctx.lineTo(x + w + 12, y + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#fcd879";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y + 5);
+    ctx.lineTo(x + w / 2, y - 45);
+    ctx.lineTo(x + w + 12, y + 5);
+    ctx.stroke();
+    ctx.fillStyle = "#f8d477";
+    ctx.fillRect(x - 9, y + 5, w + 18, 5);
 
     for (let wx = x + 22; wx < x + w - 34; wx += 56) {
-
+      ctx.fillStyle = "#1e293b";
       ctx.beginPath();
-
-      roundRectPath(ctx, wx, y + 28, 28, 34, 5);
-
+      roundRectPath(ctx, wx - 3, y + 23, 34, 43, 8);
       ctx.fill();
-
+      ctx.fillStyle = `rgba(253,224,71,${glow})`;
+      ctx.beginPath();
+      roundRectPath(ctx, wx, y + 26, 28, 37, 6);
+      ctx.fill();
+      ctx.fillStyle = "rgba(125,211,252,.55)";
+      ctx.fillRect(wx + 12, y + 28, 3, 33);
+      ctx.fillRect(wx + 2, y + 43, 24, 3);
     }
 
-    ctx.fillStyle = "rgba(15,23,42,.92)";
-
-    ctx.strokeStyle = "#fbbf24";
-
-    ctx.lineWidth = 2;
-
+    const doorX = x + w / 2 - 19;
+    ctx.fillStyle = "#172554";
     ctx.beginPath();
-
-    roundRectPath(ctx, x + w / 2 - 74, y - 14, 148, 26, 8);
-
+    roundRectPath(ctx, doorX - 5, y + h - 70, 48, 70, 12);
     ctx.fill();
+    ctx.fillStyle = "#7c4a24";
+    ctx.beginPath();
+    roundRectPath(ctx, doorX, y + h - 65, 38, 65, 10);
+    ctx.fill();
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(doorX + 29, y + h - 33, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(doorX - 12, y + h - 5, 62, 5);
+    for (const cx of [x + 13, x + w - 19]) {
+      ctx.fillStyle = "#d6c49a";
+      ctx.fillRect(cx, y + 18, 7, h - 36);
+      ctx.fillStyle = "#f8d477";
+      ctx.fillRect(cx - 3, y + 15, 13, 5);
+      ctx.fillRect(cx - 3, y + h - 22, 13, 5);
+    }
 
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y - 45);
+    ctx.lineTo(x + w / 2, y - 77);
+    ctx.stroke();
+    ctx.fillStyle = "#7c3aed";
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y - 76);
+    ctx.lineTo(x + w / 2 + 25, y - 68);
+    ctx.lineTo(x + w / 2, y - 59);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#fcd879";
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.fillStyle = "#fde047";
-
+    ctx.fillStyle = "rgba(15,23,42,.94)";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    roundRectPath(ctx, x + w / 2 - 74, y - 14, 148, 26, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fde68a";
     ctx.font = "700 12px Kanit";
-
     ctx.textAlign = "center";
-
     ctx.textBaseline = "middle";
-
     ctx.fillText(title, x + w / 2, y - 1);
-
     ctx.restore();
-
   }
-
-
 
   function drawPlatforms(gY, cam) {
 
@@ -995,6 +1034,58 @@ export function createTownModule(deps) {
 
 
 
+
+  // Layered skyline and drifting motes give the town a more regal fantasy atmosphere.
+  function drawFantasySkyline(gY, cam) {
+    ctx.save();
+    ctx.fillStyle = "rgba(30, 41, 89, .34)";
+    ctx.beginPath();
+    ctx.moveTo(-cam, gY - 12);
+    for (let x = 0; x <= TOWN_WIDTH; x += 90) {
+      ctx.lineTo(x - cam, gY - 95 - Math.sin(x * 0.006) * 34);
+    }
+    ctx.lineTo(TOWN_WIDTH - cam, gY);
+    ctx.closePath();
+    ctx.fill();
+
+    const towers = [
+      { x: 300, h: 190, w: 74 }, { x: 1010, h: 235, w: 86 },
+      { x: 1740, h: 205, w: 78 }, { x: 2160, h: 250, w: 92 },
+      { x: 2630, h: 180, w: 70 }
+    ];
+    for (const t of towers) {
+      const sx = t.x - cam;
+      const top = gY - t.h;
+      ctx.fillStyle = "rgba(39, 47, 100, .48)";
+      ctx.fillRect(sx - t.w / 2, top + 36, t.w, t.h - 36);
+      ctx.beginPath();
+      ctx.moveTo(sx - t.w / 2 - 10, top + 40);
+      ctx.lineTo(sx, top);
+      ctx.lineTo(sx + t.w / 2 + 10, top + 40);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(250, 204, 21, .55)";
+      for (let wy = top + 58; wy < gY - 26; wy += 42) ctx.fillRect(sx - 3, wy, 6, 13);
+      ctx.fillStyle = "rgba(125, 211, 252, .5)";
+      ctx.beginPath();
+      ctx.arc(sx, top - 5, 5 + Math.sin(time * 2 + t.x) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (let i = 0; i < 18; i++) {
+      const wx = (i * 173 + time * (9 + (i % 3) * 3)) % TOWN_WIDTH;
+      const wy = gY - 105 - ((i * 47) % 250) + Math.sin(time * 1.2 + i) * 8;
+      const sx = wx - cam;
+      if (sx < -20 || sx > (typeof innerWidth === "number" ? innerWidth : 1000) + 20) continue;
+      ctx.globalAlpha = 0.35 + 0.3 * Math.sin(time * 2 + i);
+      ctx.fillStyle = i % 3 === 0 ? "#fef08a" : "#bae6fd";
+      ctx.beginPath();
+      ctx.arc(sx, wy, i % 4 === 0 ? 2.6 : 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawDecor(gY, cam) {
 
     if (!getCurrentMap?.()?.isTown || !ctx) return;
@@ -1005,9 +1096,24 @@ export function createTownModule(deps) {
 
 
 
-    ctx.fillStyle = "#475569";
+    drawFantasySkyline(baseY, cam);
 
+    ctx.fillStyle = "#475569";
     ctx.fillRect(-cam, baseY - 2, TOWN_WIDTH, 18);
+
+    // Royal plaza paving: alternating stone panels with fine gold seams.
+    for (let tileX = 0; tileX < TOWN_WIDTH; tileX += 88) {
+      const sx = tileX - cam;
+      ctx.fillStyle = tileX % 176 === 0 ? "#64748b" : "#526176";
+      ctx.fillRect(sx + 2, baseY + 18, 84, 13);
+      ctx.fillStyle = "rgba(250,204,21,.48)";
+      ctx.fillRect(sx + 2, baseY + 18, 84, 1.5);
+      ctx.fillRect(sx + 2, baseY + 30, 84, 1);
+    }
+
+    // Decorative gold inlay along the plaza edge.
+    ctx.fillStyle = "rgba(250,204,21,.72)";
+    ctx.fillRect(-cam, baseY + 15, TOWN_WIDTH, 2);
 
     ctx.fillStyle = "#94a3b8";
 
@@ -1139,10 +1245,63 @@ export function createTownModule(deps) {
     drawDecor(safeGroundY(), Number.isFinite(cam) ? cam : 0);
   }
 
-  // Kept as a separate hook because main.js renders the player between
-  // background and foreground passes. This town scene currently has no
-  // foreground-only layer; all town decorations are drawn above.
-  function drawForegroundProps() {}
+  // Low foreground details add depth without obscuring the player.
+  function drawForegroundProps(cam = 0) {
+    if (!getCurrentMap?.()?.isTown || !ctx) return;
+    const gY = safeGroundY();
+    const cameraX = Number.isFinite(cam) ? cam : 0;
+    ctx.save();
+
+    for (let x = 245; x < TOWN_WIDTH - 80; x += 215) {
+      const sx = x - cameraX;
+      if (sx < -50 || sx > (typeof innerWidth === "number" ? innerWidth : 1000) + 50) continue;
+      ctx.fillStyle = "rgba(15, 23, 42, .34)";
+      ctx.beginPath();
+      ctx.ellipse(sx, gY - 1, 39, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(sx - 36, gY - 5, 72, 5);
+      for (let i = 0; i < 5; i++) {
+        const fx = sx - 27 + i * 13;
+        const sway = Math.sin(time * 1.8 + x + i) * 1.5;
+        ctx.strokeStyle = "#166534";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(fx, gY - 5);
+        ctx.lineTo(fx + sway, gY - 15);
+        ctx.stroke();
+        ctx.fillStyle = i % 2 ? "#f9a8d4" : "#fde68a";
+        ctx.beginPath();
+        ctx.arc(fx + sway, gY - 17, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff7ed";
+        ctx.beginPath();
+        ctx.arc(fx + sway, gY - 17, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    for (const x of [1260, 1640]) {
+      const sx = x - cameraX;
+      if (sx < -40 || sx > (typeof innerWidth === "number" ? innerWidth : 1000) + 40) continue;
+      ctx.globalAlpha = 0.72 + Math.sin(time * 2.5 + x) * 0.12;
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(sx - 15, gY - 8, 30, 8);
+      ctx.fillStyle = "#67e8f9";
+      ctx.beginPath();
+      ctx.moveTo(sx, gY - 58);
+      ctx.lineTo(sx + 12, gY - 31);
+      ctx.lineTo(sx, gY - 8);
+      ctx.lineTo(sx - 12, gY - 31);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
 
   function setSpawnOffsetY(offsetY = 0) {
     const st = getState?.();
