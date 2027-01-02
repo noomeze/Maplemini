@@ -19,7 +19,7 @@ assert.match(main, /exp100Until=result\.exp100Until/, "Claiming a gift must refr
 assert.match(main, /collection\(db,"gifts",giftTarget\.uid,"items"\)/, "GM gifts must be addressed to the selected recipient UID");
 assert.match(main, /claimed:false/, "New GM gifts must start unclaimed");
 const saveStart = main.indexOf("async function save(force=false)");
-const saveEnd = main.indexOf("\\nasync function loadUser()", saveStart);
+const saveEnd = main.indexOf("\nasync function loadUser()", saveStart);
 assert.ok(saveStart >= 0 && saveEnd > saveStart, "Player save function is missing");
 const saveCode = main.slice(saveStart, saveEnd);
 assert.doesNotMatch(saveCode, /\\b(?:email|vipTier|vipUntil|trialVipGranted)\\s*[,}:]/, "Player autosaves must not overwrite server-managed identity or entitlement fields");
