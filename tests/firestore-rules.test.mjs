@@ -70,6 +70,10 @@ test("signed-in players can read the public roster but not another player's priv
       level: 10,
       mesos: 1000
     });
+    await setDoc(doc(db, "users", "player-a"), {
+      email: "player@example.com",
+      nickname: "OwnProfile"
+    });
     await setDoc(doc(db, "public_players", "player-b"), publicProfile({
       nickname: "VisiblePlayer"
     }));
@@ -82,10 +86,7 @@ test("signed-in players can read the public roster but not another player's priv
 
   await assertSucceeds(getDoc(doc(db, "public_players", "player-b")));
   await assertFails(getDoc(doc(db, "users", "player-b")));
-  await assertSucceeds(setDoc(doc(db, "users", "player-a"), {
-    nickname: "OwnProfile",
-    email: "player@example.com"
-  }));
+  await assertSucceeds(getDoc(doc(db, "users", "player-a")));
 });
 
 test("only the verified GM can issue gifts", async () => {
@@ -113,6 +114,15 @@ test("only the verified GM can issue gifts", async () => {
     fromUid: "player-a"
   }));
   await assertSucceeds(setDoc(doc(gmDb, "gifts", "player-a", "items", "real"), gift));
+
+  const unverifiedGmDb = env.authenticatedContext("unverified-gm", {
+    email: "noom.eze@gmail.com",
+    email_verified: false
+  }).firestore();
+  await assertFails(setDoc(doc(unverifiedGmDb, "gifts", "player-a", "items", "unverified"), {
+    ...gift,
+    fromUid: "unverified-gm"
+  }));
 });
 
 test("recipient can claim only their own gift and cannot edit its contents", async () => {
