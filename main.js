@@ -789,7 +789,7 @@ function traceCyberInnerPath(cx,cy,hw,hh,cut){ctx.beginPath();ctx.moveTo(cx-hw+c
 
 function drawTitleTag(px,py,now){
   const t=getActiveTitle();if(!t)return;
-  const tier=t.tier||0,cx=px+20,y=py-42,hue=(now*0.28)%360,rgbGrad=ctx.createLinearGradient(cx-135,y,cx+135,y);
+  const tier=t.tier||0,cx=px+20,y=py-48,hue=(now*0.28)%360,rgbGrad=ctx.createLinearGradient(cx-135,y,cx+135,y);
   for(let i=0;i<=4;i++)rgbGrad.addColorStop(i/4,`hsl(${((hue+i*90)%360).toFixed(0)},100%,62%)`);
   ctx.save();const fontPx=tier>=7?15.5:tier>=4?14.5:13.5;ctx.font=`800 ${fontPx}px Kanit`;
   const label=`🏅 ${t.name}`,padX=22+Math.min(12,tier*1.1),w=Math.max(114,ctx.measureText(label).width+padX*2),hw=w/2,hh=15+(tier>=6?1.5:0),wing=14+Math.min(10,tier*0.9),tilt=3.5;
@@ -806,7 +806,7 @@ function drawVipTag(px,py,now){
   const perk=VIP_PERKS[tier]||VIP_PERKS[0];
   const activeTitle=getActiveTitle();
   const titleTier=activeTitle?.tier||0;
-  const titleOffsetY=titleTier>=7?58:titleTier>=4?56:54;
+  const titleOffsetY=titleTier>=7?64:titleTier>=4?62:60;
   const cx=px+20;
   const bob=Math.sin(now/240+px*0.02)*(tier>=6?3.5:2);
   const y=py-titleOffsetY-(tier>=6?36:30)+bob;
