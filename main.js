@@ -1340,7 +1340,43 @@ addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="arrowleft"||k==
 $("autoBtn").onclick=()=>{if(!hasVip()&&!canGod()){toast("Auto Farm สำหรับ VIP เท่านั้น");$("vipModal").classList.remove("hidden");return}auto=!auto;if(auto){requestWakeLock();toast("เปิด Auto Farm + เก็บของอัตโนมัติ + กันจอพักแล้ว")}else{if(!document.fullscreenElement)releaseWakeLock();toast("ปิด Auto Farm แล้ว")}ui(true)};
 $("vipBtn").onclick=()=>{renderVipModalPerks();$("vipModal").classList.remove("hidden")};$("closeVip").onclick=()=>$("vipModal").classList.add("hidden");$("closeVipX").onclick=()=>$("vipModal").classList.add("hidden");
 $("slipFile").onchange=e=>{const f=e.target.files?.[0],img=$("slipPreview");if(!f){slipHash="";img.classList.add("hidden");return}const r=new FileReader();r.onload=async()=>{const buf=await crypto.subtle.digest("SHA-256",r.result);slipHash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");const blob=new Blob([r.result],{type:f.type||"image/jpeg"});img.src=URL.createObjectURL(blob);img.classList.remove("hidden")};r.readAsArrayBuffer(f)};
-$("sendSlip").onclick=async()=>{if(!user)return;if(!slipHash&&!$("slipRef").value.trim()){$("slipStatus").textContent="กรุณาแนบรูปสลิปหรือกรอกเลขอ้างอิง";return}let submitted=false;try{await call("submitVipSlip")({slipHash,slipRef:$("slipRef").value.trim()});submitted=true}catch(_){}if(!submitted){await addDoc(collection(db,"slip_submissions"),{uid:user.uid,email:user.email||"",slipHash,slipRef:$("slipRef").value.trim(),amount:49,status:"pending",createdAt:serverTimestamp()})}if(slipHash)await setDoc(doc(db,"used_slips",slipHash),{uid:user.uid,createdAt:serverTimestamp()},{merge:true});$("slipStatus").textContent="ส่งสลิปแล้ว รอแอดมินตรวจสอบ";toast("ส่งหลักฐานสลิปแล้ว")};
+$("sendSlip").onclick=async()=>{
+  if(!user)return;
+  const slipRefValue=$("slipRef").value.trim();
+  const currentTier=Math.max(0,Math.min(7,Number(vipTier)||0));
+  const targetTier=currentTier+1;
+  if(targetTier>7){$("slipStatus").textContent="คุณเป็น VIP ขั้นสูงสุดแล้ว";return}
+  if(!slipHash&&!slipRefValue){$("slipStatus").textContent="กรุณาแนบรูปสลิปหรือกรอกเลขอ้างอิง";return}
+  if(slipRefValue.length>80){$("slipStatus").textContent="เลขอ้างอิงต้องไม่เกิน 80 ตัวอักษร";return}
+  const button=$("sendSlip");
+  button.disabled=true;
+  $("slipStatus").textContent="กำลังส่งคำขอ...";
+  try{
+    let submitted=false;
+    try{
+      await call("submitVipSlip")({slipHash,slipRef:slipRefValue,currentTier,targetTier,amount:49});
+      submitted=true;
+    }catch(error){
+      console.warn("submitVipSlip fallback:",error?.message||error);
+    }
+    if(!submitted){
+      await addDoc(collection(db,"vip_requests"),{
+        uid:user.uid,status:"pending",amount:49,currentTier,targetTier,
+        slipHash:slipHash||"",slipRef:slipRefValue,createdAt:serverTimestamp()
+      });
+    }
+    $("slipStatus").textContent=`ส่งคำขอ VIP ขั้น ${targetTier} แล้ว รอ GM ตรวจสอบ`;
+    toast("ส่งหลักฐานสลิปแล้ว");
+    $("slipFile").value="";
+    $("slipRef").value="";
+    slipHash="";
+    $("slipPreview").classList.add("hidden");
+  }catch(error){
+    $("slipStatus").textContent="ส่งไม่สำเร็จ: "+(error?.message||"กรุณาลองอีกครั้ง");
+  }finally{
+    button.disabled=false;
+  }
+};
 
 function getShareUrl(){const u=new URL(location.origin+location.pathname);u.searchParams.set("map",currentMap.id);if(user)u.searchParams.set("ref",user.uid.slice(0,8));return u.toString()}
 function randomShareCaption(){const fn=SHARE_CAPTIONS[Math.floor(Math.random()*SHARE_CAPTIONS.length)];return fn(currentMap,state.level)}
@@ -1374,7 +1410,67 @@ $("grantVip").onclick=async()=>{
   if(uid===user.uid){vipTier=nextTier;vipUntil=until;if(nextTier>0)spawnRgbEquipBurst({name:`VIP ขั้น ${nextTier}`});ui(true)}
   $("adminStatus").textContent=`อัปเดต VIP ขั้น ${nextTier} (${plan}) ให้ ${uid} แล้ว`;
 };
-async function loadSlips(){const box=$("slipQueue");box.innerHTML="กำลังโหลด...";try{const snap=await getDocs(query(collection(db,"slip_submissions"),orderBy("createdAt","desc"),limit(20)));box.replaceChildren();if(snap.empty){box.textContent="ไม่มีคำขอ";return}snap.forEach(d=>{const x=d.data(),row=document.createElement("div");row.className="p-2 rounded bg-slate-900 flex justify-between items-center gap-2";row.innerHTML=`<div><b>${(x.uid||"").slice(0,8)}...</b> • ${x.slipRef||"-"} • ${x.status||"pending"}</div>`;const b=document.createElement("button");b.className="px-2 py-1 rounded bg-emerald-400 text-slate-950 font-bold";b.textContent="อนุมัติ 30วัน";b.onclick=()=>{$("targetUid").value=x.uid;$("vipTierSelect").value="3";$("vipPlan").value="30";$("grantVip").click()};row.append(b);box.append(row)})}catch(_){box.textContent="อ่านคิวไม่ได้"}}
+async function loadSlips(){
+  const box=$("slipQueue");
+  box.textContent="กำลังโหลด...";
+  try{
+    const snap=await getDocs(query(collection(db,"vip_requests"),orderBy("createdAt","desc"),limit(30)));
+    box.replaceChildren();
+    if(snap.empty){box.textContent="ไม่มีคำขอ";return}
+    snap.forEach(d=>{
+      const x=d.data()||{};
+      const row=document.createElement("div");
+      row.className="p-2 rounded bg-slate-900 border border-slate-700 space-y-2";
+      const detail=document.createElement("div");
+      detail.textContent=`ผู้เล่น ${(x.uid||"").slice(0,8)}... • VIP ${Number(x.currentTier)||0} → ${Number(x.targetTier)||0} • ${x.slipRef||"ไม่มีเลขอ้างอิง"} • ${x.status||"pending"}`;
+      row.append(detail);
+      if((x.status||"pending")==="pending"){
+        const actions=document.createElement("div");
+        actions.className="flex gap-2";
+        const approve=document.createElement("button");
+        approve.className="px-3 py-1 rounded bg-emerald-400 text-slate-950 font-bold";
+        approve.textContent="อนุมัติ VIP 30 วัน";
+        approve.onclick=async()=>{
+          if(!admin)return;
+          approve.disabled=true;
+          try{
+            const tier=Math.max(1,Math.min(7,Number(x.targetTier)||1));
+            const plan="30";
+            const until=Date.now()+30*86400000;
+            let granted=false;
+            try{await call("adminGrantVip")({uid:x.uid,plan,tier});granted=true}catch(error){console.warn("adminGrantVip fallback:",error?.message||error)}
+            if(!granted)await setDoc(doc(db,"users",x.uid),{vipTier:tier,vipUntil:until,vipPlan:plan,vipUpdatedAt:serverTimestamp()},{merge:true});
+            await updateDoc(doc(db,"vip_requests",d.id),{status:"approved",approvedAt:serverTimestamp()});
+            $("adminStatus").textContent=`อนุมัติ VIP ขั้น ${tier} ให้ผู้เล่นแล้ว`;
+            await loadSlips();
+          }catch(error){
+            $("adminStatus").textContent="อนุมัติไม่สำเร็จ: "+(error?.message||"เกิดข้อผิดพลาด");
+            approve.disabled=false;
+          }
+        };
+        const reject=document.createElement("button");
+        reject.className="px-3 py-1 rounded bg-rose-500/20 text-rose-200 border border-rose-400/30 font-bold";
+        reject.textContent="ปฏิเสธ";
+        reject.onclick=async()=>{
+          if(!admin)return;
+          reject.disabled=true;
+          try{
+            await updateDoc(doc(db,"vip_requests",d.id),{status:"rejected",reviewedAt:serverTimestamp()});
+            await loadSlips();
+          }catch(error){
+            $("adminStatus").textContent="ปฏิเสธไม่สำเร็จ: "+(error?.message||"เกิดข้อผิดพลาด");
+            reject.disabled=false;
+          }
+        };
+        actions.append(approve,reject);
+        row.append(actions);
+      }
+      box.append(row);
+    });
+  }catch(error){
+    box.textContent="อ่านคิวไม่ได้: "+(error?.message||"ตรวจสอบสิทธิ์ Firestore");
+  }
+}
 $("refreshSlips").onclick=loadSlips;
 
 function setRegChoice(kind,val){if(kind==="class"){regClass=val;document.querySelectorAll(".reg-class").forEach(b=>{const on=b.dataset.regClass===val;b.className="reg-class rounded-xl p-2 border font-bold "+(on?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900 text-white")})}else{regElem=val;document.querySelectorAll(".reg-elem").forEach(b=>{const on=b.dataset.regElem===val;b.className="reg-elem rounded-xl p-2 border font-bold "+(on?"border-amber-400 bg-amber-500/20 text-amber-200":"border-slate-700 bg-slate-900 text-white")})}}
