@@ -269,7 +269,7 @@ export function createTownModule(deps) {
 
         query(
 
-          collection(db, "users"),
+          collection(db, "public_players"),
 
           where("mapId", "==", TOWN_MAP_ID),
 
@@ -303,7 +303,7 @@ export function createTownModule(deps) {
 
           uid: d.id,
 
-          name: data.nickname || (data.email ? data.email.split("@")[0] : `Guest-${d.id.slice(0, 5)}`),
+          name: data.nickname || `Guest-${d.id.slice(0, 5)}`,
 
           gender: data.gender === "female" ? "female" : "male",
 
