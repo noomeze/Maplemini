@@ -14,6 +14,8 @@ for (const file of ["main.js", "config.js", "effects.js", "town.js", "style.css"
 assert.match(html, /src=["']\.\/main\.js["']/i, "index.html must load main.js");
 assert.match(main, /await runTransaction\(db,async\(tx\)=>\{/, "Gift issue/claim flows should use Firestore transactions");
 assert.match(main, /async function claimPendingGifts\(\)/, "Gift claim handler is missing");
+assert.match(main, /vipTier=result\.vipTier/, "Claiming a gift must refresh live VIP state");
+assert.match(main, /exp100Until=result\.exp100Until/, "Claiming a gift must refresh live EXP gift state");
 assert.match(main, /collection\(db,"gifts",giftTarget\.uid,"items"\)/, "GM gifts must be addressed to the selected recipient UID");
 assert.match(main, /claimed:false/, "New GM gifts must start unclaimed");
 assert.match(main, /Number\.isSafeInteger\(amount\)/, "Gift amount validation is missing");
