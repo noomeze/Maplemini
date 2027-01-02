@@ -12,7 +12,9 @@ Browser-based MapleStory-inspired mini game. Serve it over HTTP/HTTPS (GitHub Pa
 - `effects.js` — pixel effects and synthesized audio
 - `firestore.rules` — Firestore Security Rules source; publishing this file to GitHub does not deploy it to Firebase
 - `scripts/validate-project.mjs` — dependency-free static project checks
-- `.github/workflows/validate.yml` — GitHub Actions syntax and project validation
+- `tests/firestore-rules.test.mjs` — Firestore Emulator tests for privacy, GM gift authorization and recipient claims
+- `firebase.json` / `package.json` — emulator and test configuration
+- `.github/workflows/validate.yml` — GitHub Actions syntax, static and Firestore Rules validation
 
 ## Firebase setup and security
 
@@ -26,4 +28,4 @@ The current game economy still stores several inventory and progression fields i
 
 ## Validation
 
-Every pull request targeting `main`, and pushes to `main` or `feature/colored-gems-title-economy`, run JavaScript module syntax checks and static project checks through GitHub Actions. These checks do not replace browser/device testing or Firebase Emulator tests.
+Every pull request targeting `main` and pushes to `main` run JavaScript module syntax checks, static project checks, and Firestore Security Rules tests against the local Firebase Emulator through GitHub Actions. These checks do not replace browser/device testing or testing against the actual deployed Firebase project.
