@@ -87,6 +87,7 @@ test("signed-in players can read the public roster but not another player's priv
   await assertSucceeds(getDoc(doc(db, "public_players", "player-b")));
   await assertFails(getDoc(doc(db, "users", "player-b")));
   await assertSucceeds(getDoc(doc(db, "users", "player-a")));
+  await assertFails(updateDoc(doc(db, "users", "player-a"), { vipTier: 7 }));
 });
 
 test("only the verified GM can issue gifts", async () => {
@@ -135,6 +136,14 @@ test("recipient can claim only their own gift and cannot edit its contents", asy
       claimed: false,
       createdAt: now()
     });
+    await setDoc(doc(context.firestore(), "gifts", "player-b", "items", "not-yours"), {
+      fromUid: "gm",
+      fromName: "GM",
+      kind: "meso",
+      amount: 100,
+      claimed: false,
+      createdAt: now()
+    });
   });
 
   const playerDb = env.authenticatedContext("player-a", {
@@ -149,6 +158,10 @@ test("recipient can claim only their own gift and cannot edit its contents", asy
   }));
   await assertFails(updateDoc(giftRef, {
     amount: 999999,
+    claimed: true,
+    claimedAt: now()
+  }));
+  await assertFails(updateDoc(doc(playerDb, "gifts", "player-b", "items", "not-yours"), {
     claimed: true,
     claimedAt: now()
   }));
