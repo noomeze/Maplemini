@@ -362,7 +362,7 @@
       <input id="slipFile" type="file" accept="image/*" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-1.5">
       <img id="slipPreview" alt="ตัวอย่างสลิป" class="hidden max-h-32 mx-auto rounded-lg border border-slate-700 object-contain">
       <input id="slipRef" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-sm" placeholder="เลขอ้างอิงสลิป (ถ้ามี)">
-      <button type="button" id="sendSlip" class="w-full rounded-xl bg-emerald-400 text-slate-950 font-bold py-2">ส่งหลักฐานสลิปให้แอดมินตรวจ</button>
+      <button type="button" id="sendSlip" class="w-full rounded-xl bg-emerald-400 text-slate-950 font-bold py-2">ส่งหลักฐานสลิปให้GMตรวจ</button>
       <p id="slipStatus" class="text-xs text-cyan-300"></p>
     </div>
 
@@ -442,11 +442,12 @@
     </div>
     <div class="flex items-center justify-between rounded-xl bg-slate-900/90 border border-emerald-400/40 px-3 py-2">
       <div>
-        <div class="text-xs font-bold text-emerald-300">🚀 EXP x100 (เฉพาะแอดมิน)</div>
+        <div class="text-xs font-bold text-emerald-300">🚀 EXP x100 (เฉพาะGM)</div>
         <div class="text-[10px] text-slate-400">เปิด/ปิดตัวคูณ EXP สำหรับทดสอบการเติบโตของตัวละคร</div>
       </div>
       <button type="button" id="exp100Btn" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">OFF</button>
     </div>
+    <div class="text-xs font-extrabold text-amber-300 pt-1">🧰 เครื่องมือทดสอบและปรับแต่งตัวละคร</div>
     <div class="rounded-xl bg-slate-900/95 border border-fuchsia-400/50 p-2.5 space-y-2">
       <div class="text-xs font-extrabold text-fuchsia-300">🧪 เครื่องมือ GM</div>
       <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
@@ -463,8 +464,9 @@
       </div>
     </div>
     <button type="button" id="resetLevelBtn" class="w-full rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-extrabold py-2 text-xs">
-      🔄 รีเซตเลเวลกลับ LV.1 (ล้าง EXP/สเตตัส)
+      ⚠️ รีเซตตัวละครกลับ LV.1 (ล้าง EXP/สเตตัส)
     </button>
+    <div class="text-xs font-extrabold text-cyan-300 pt-1">🌍 การจัดการโลกเกม</div>
     <div class="rounded-xl bg-slate-900/90 border border-cyan-400/30 p-2 space-y-1.5">
       <div class="text-xs font-bold text-cyan-300">🗺️ จัดการแผนที่ (GM วาร์ปได้ทุกแมพ)</div>
       <div class="flex gap-1.5">
