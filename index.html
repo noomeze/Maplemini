@@ -930,7 +930,7 @@ let gearEnhance={},enhanceShields=0,useEnhanceShield=true;
 let unlockedTitles=["starter"],titleExpSpent=0;
 let equipFlashTimer=0,equipFlashHue=0;
 let wakeLock=null;
-let lastUiSig="",uiCdAccumulator=0,dirtyUi=false,miniSpawnTimer=MINI_RESPAWN_SEC,bossSpawnTimer=BOSS_RESPAWN_SEC,bossAlertTimer=null;
+let lastUiSig="",uiCdAccumulator=0,dirtyUi=false,miniSpawnTimer=MINI_RESPAWN_SEC,bossSpawnTimer=BOSS_RESPAWN_SEC,normalSpawnTimer=1.2,bossAlertTimer=null;
 let presenceTimer=null,knownPlayerIds=new Set(),firstRosterFetch=true,onlineCount=0,giftTarget=null,claimingGifts=false;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,overExp:0,titleId:"starter",hp:150,maxHp:150,mp:80,maxMp:80,atk:26,def:10,reflect:0,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0,def:0,reflect:0}};
 const keys={left:false,right:false,down:false,jump:false};
