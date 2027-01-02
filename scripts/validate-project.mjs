@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const html = read("index.html");
 const main = read("main.js");
-const config = read("config.js");
+const configText = read("config.js");
+const rules = read("firestore.rules");
 
-for (const file of ["main.js", "config.js", "effects.js", "town.js", "style.css"]) {
+for (const file of ["main.js", "config.js", "effects.js", "town.js", "style.css", "firestore.rules"]) {
   assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), `Missing project file: ${file}`);
 }
 
@@ -17,9 +18,26 @@ assert.match(main, /collection\(db,"gifts",giftTarget\.uid,"items"\)/, "GM gifts
 assert.match(main, /claimed:false/, "New GM gifts must start unclaimed");
 assert.match(main, /Number\.isSafeInteger\(amount\)/, "Gift amount validation is missing");
 assert.match(main, /inventoryBefore/, "GM gift rollback snapshot is missing");
-assert.match(config, /export const MAX_LEVEL =999/, "Expected MAX_LEVEL configuration is missing");
+assert.doesNotMatch(main, /sendPlayerGift/, "Player-to-player gift sending must remain disabled");
 
+assert.match(rules, /request\.auth\.token\.email == 'noom\.eze@gmail\.com'/, "Rules must identify the verified GM account");
+assert.match(rules, /match \/gifts\/{userId}\/items\/{giftId}/, "Gift rules path is missing");
+assert.match(rules, /allow create: if isAdmin\(\)/, "Only GM should be allowed to create gift records");
+assert.match(rules, /hasOnly\(\['claimed', 'claimedAt'\]\)/, "Recipient claim updates must be limited to claim fields");
+
+const config = await import(`data:text/javascript;base64,${Buffer.from(configText).toString("base64")}`);
+const titleCostMatch = main.match(/const TITLE_GEM_COSTS=(\{[\s\S]*?\});/);
+assert.ok(titleCostMatch, "Title gem price table is missing");
+const titleCosts = JSON.parse(titleCostMatch[1].replace(/([,{]\s*)([A-Za-z_$][\w$]*)(\s*:)/g, '$1"$2"$3'));
+const nonStarterTitles = config.TITLES.filter((title) => title.id !== "starter").map((title) => title.id).sort();
+assert.deepEqual(Object.keys(titleCosts).sort(), nonStarterTitles, "Every non-starter title must have exactly one gem price");
 const gemIds = ["emerald", "sapphire", "ruby", "amethyst", "sun", "amber", "azure", "shadow", "rose"];
-for (const id of gemIds) assert.ok(main.includes(`${id}:`), `Missing gem definition: ${id}`);
+for (const [titleId, price] of Object.entries(titleCosts)) {
+  assert.ok(price && Object.keys(price).length > 0, `Title ${titleId} must cost at least one gem type`);
+  for (const [gemId, amount] of Object.entries(price)) {
+    assert.ok(gemIds.includes(gemId), `Unknown gem ${gemId} in title ${titleId}`);
+    assert.ok(Number.isSafeInteger(amount) && amount > 0, `Invalid ${gemId} price for title ${titleId}`);
+  }
+}
 
 console.log("Maplemini project checks passed.");
