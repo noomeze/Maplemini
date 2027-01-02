@@ -698,6 +698,10 @@ export function createTownModule(deps) {
 
 
   function drawBuilding(x, y, w, h, roofColor, wallColor, title) {
+    // Skip off-screen buildings before drawing their animated windows and glow.
+    const viewportWidth = typeof innerWidth === "number" ? innerWidth : 1200;
+    if (x + w < -40 || x > viewportWidth + 40) return;
+
     ctx.save();
     const pulse = 0.72 + 0.28 * Math.sin(time * 2.4 + x * 0.01);
     const neon = roofColor || "#35e7ff"; // stable per-building color; never changes with camera scrolling
