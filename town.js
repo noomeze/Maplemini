@@ -995,6 +995,58 @@ export function createTownModule(deps) {
 
 
 
+
+  // Layered skyline and drifting motes give the town a more regal fantasy atmosphere.
+  function drawFantasySkyline(gY, cam) {
+    ctx.save();
+    ctx.fillStyle = "rgba(30, 41, 89, .34)";
+    ctx.beginPath();
+    ctx.moveTo(-cam, gY - 12);
+    for (let x = 0; x <= TOWN_WIDTH; x += 90) {
+      ctx.lineTo(x - cam, gY - 95 - Math.sin(x * 0.006) * 34);
+    }
+    ctx.lineTo(TOWN_WIDTH - cam, gY);
+    ctx.closePath();
+    ctx.fill();
+
+    const towers = [
+      { x: 300, h: 190, w: 74 }, { x: 1010, h: 235, w: 86 },
+      { x: 1740, h: 205, w: 78 }, { x: 2160, h: 250, w: 92 },
+      { x: 2630, h: 180, w: 70 }
+    ];
+    for (const t of towers) {
+      const sx = t.x - cam;
+      const top = gY - t.h;
+      ctx.fillStyle = "rgba(39, 47, 100, .48)";
+      ctx.fillRect(sx - t.w / 2, top + 36, t.w, t.h - 36);
+      ctx.beginPath();
+      ctx.moveTo(sx - t.w / 2 - 10, top + 40);
+      ctx.lineTo(sx, top);
+      ctx.lineTo(sx + t.w / 2 + 10, top + 40);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(250, 204, 21, .55)";
+      for (let wy = top + 58; wy < gY - 26; wy += 42) ctx.fillRect(sx - 3, wy, 6, 13);
+      ctx.fillStyle = "rgba(125, 211, 252, .5)";
+      ctx.beginPath();
+      ctx.arc(sx, top - 5, 5 + Math.sin(time * 2 + t.x) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (let i = 0; i < 18; i++) {
+      const wx = (i * 173 + time * (9 + (i % 3) * 3)) % TOWN_WIDTH;
+      const wy = gY - 105 - ((i * 47) % 250) + Math.sin(time * 1.2 + i) * 8;
+      const sx = wx - cam;
+      if (sx < -20 || sx > (typeof innerWidth === "number" ? innerWidth : 1000) + 20) continue;
+      ctx.globalAlpha = 0.35 + 0.3 * Math.sin(time * 2 + i);
+      ctx.fillStyle = i % 3 === 0 ? "#fef08a" : "#bae6fd";
+      ctx.beginPath();
+      ctx.arc(sx, wy, i % 4 === 0 ? 2.6 : 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawDecor(gY, cam) {
 
     if (!getCurrentMap?.()?.isTown || !ctx) return;
@@ -1004,6 +1056,8 @@ export function createTownModule(deps) {
     ctx.save();
 
 
+
+    drawFantasySkyline(baseY, cam);
 
     ctx.fillStyle = "#475569";
 
@@ -1139,10 +1193,63 @@ export function createTownModule(deps) {
     drawDecor(safeGroundY(), Number.isFinite(cam) ? cam : 0);
   }
 
-  // Kept as a separate hook because main.js renders the player between
-  // background and foreground passes. This town scene currently has no
-  // foreground-only layer; all town decorations are drawn above.
-  function drawForegroundProps() {}
+  // Low foreground details add depth without obscuring the player.
+  function drawForegroundProps(cam = 0) {
+    if (!getCurrentMap?.()?.isTown || !ctx) return;
+    const gY = safeGroundY();
+    const cameraX = Number.isFinite(cam) ? cam : 0;
+    ctx.save();
+
+    for (let x = 245; x < TOWN_WIDTH - 80; x += 215) {
+      const sx = x - cameraX;
+      if (sx < -50 || sx > (typeof innerWidth === "number" ? innerWidth : 1000) + 50) continue;
+      ctx.fillStyle = "rgba(15, 23, 42, .34)";
+      ctx.beginPath();
+      ctx.ellipse(sx, gY - 1, 39, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(sx - 36, gY - 5, 72, 5);
+      for (let i = 0; i < 5; i++) {
+        const fx = sx - 27 + i * 13;
+        const sway = Math.sin(time * 1.8 + x + i) * 1.5;
+        ctx.strokeStyle = "#166534";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(fx, gY - 5);
+        ctx.lineTo(fx + sway, gY - 15);
+        ctx.stroke();
+        ctx.fillStyle = i % 2 ? "#f9a8d4" : "#fde68a";
+        ctx.beginPath();
+        ctx.arc(fx + sway, gY - 17, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff7ed";
+        ctx.beginPath();
+        ctx.arc(fx + sway, gY - 17, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    for (const x of [1260, 1640]) {
+      const sx = x - cameraX;
+      if (sx < -40 || sx > (typeof innerWidth === "number" ? innerWidth : 1000) + 40) continue;
+      ctx.globalAlpha = 0.72 + Math.sin(time * 2.5 + x) * 0.12;
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(sx - 15, gY - 8, 30, 8);
+      ctx.fillStyle = "#67e8f9";
+      ctx.beginPath();
+      ctx.moveTo(sx, gY - 58);
+      ctx.lineTo(sx + 12, gY - 31);
+      ctx.lineTo(sx, gY - 8);
+      ctx.lineTo(sx - 12, gY - 31);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
 
   function setSpawnOffsetY(offsetY = 0) {
     const st = getState?.();
