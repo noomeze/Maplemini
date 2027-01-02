@@ -488,15 +488,23 @@ async function refreshPlayersRoster(silent=true){
     if(noteEl)noteEl.textContent=admin?"แสดงผู้เล่นออนไลน์ • GM สามารถกดแจกของขวัญได้":"แสดงรายชื่อผู้เล่นที่ออนไลน์อยู่";
     if(listEl){
       listEl.replaceChildren();
-      if(!onlineRows.length){listEl.innerHTML='<div class="text-slate-400 text-center py-4">ยังไม่มีผู้เล่นออนไลน์ตอนนี้</div>'}
+      if(!onlineRows.length){const empty=document.createElement("div");empty.className="text-slate-400 text-center py-4";empty.textContent="ยังไม่มีผู้เล่นออนไลน์ตอนนี้";listEl.append(empty)}
       else for(const r of onlineRows){
         const cls=CLASSES[r.classId]||CLASSES.warrior,el=ELEMENTS[r.element]||ELEMENTS.fire,mp=MAPS.find(m=>m.id===r.mapId)||MAPS[1],isMe=r.uid===user.uid;
         const card=document.createElement("div");card.className="rounded-xl bg-slate-900/90 border border-slate-700/80 px-3 py-2.5 flex items-center justify-between gap-2";
         const rank=r.isGM?"👑 GM":getNobleTitle(r.level,r.gender),rankColor=getNobleColor(r.level,r.isGM);
-        card.innerHTML=`<div class="min-w-0"><div class="font-bold text-white truncate flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span><span class="${r.isGM?'gm-rgb-badge':'font-black shrink-0'}" style="${r.isGM?'':`color:${rankColor}`}">${rank}</span><span class="truncate">${r.name}${isMe?' <span class="text-[10px] text-amber-300">(คุณ)</span>':""}</span>${r.isNew?'<span class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0">ใหม่</span>':""}</div><div class="text-[10px] text-slate-300 truncate">${cls.icon} ${cls.short} • ${el.icon} ${el.name} • ${mp.name} • LV.${r.level}</div></div>`;
-        card.innerHTML=`<div class="min-w-0"><div class="font-bold text-white truncate flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span><span class="text-amber-300 font-black shrink-0">${rank}</span><span class="truncate">${r.name}${isMe?' <span class="text-[10px] text-amber-300">(คุณ)</span>':""}</span>${r.isNew?'<span class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0">ใหม่</span>':""}</div><div class="text-[10px] text-slate-300 truncate">${cls.icon} ${cls.short} • ${el.icon} ${el.name} • ${mp.name} • LV.${r.level}</div></div>`;
+        const info=document.createElement("div");info.className="min-w-0";
+        const heading=document.createElement("div");heading.className="font-bold text-white truncate flex items-center gap-1.5";
+        const dot=document.createElement("span");dot.className="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]";
+        const rankEl=document.createElement("span");rankEl.className=r.isGM?"gm-rgb-badge font-black shrink-0":"font-black shrink-0";rankEl.style.color=r.isGM?"":"#FBBF24";rankEl.textContent=rank;
+        const nameEl=document.createElement("span");nameEl.className="truncate";nameEl.textContent=r.name;
+        heading.append(dot,rankEl,nameEl);
+        if(isMe){const me=document.createElement("span");me.className="text-[10px] text-amber-300";me.textContent="(คุณ)";heading.append(me)}
+        if(r.isNew){const fresh=document.createElement("span");fresh.className="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0";fresh.textContent="ใหม่";heading.append(fresh)}
+        const details=document.createElement("div");details.className="text-[10px] text-slate-300 truncate";details.textContent=cls.icon+" "+cls.short+" • "+el.icon+" "+el.name+" • "+mp.name+" • LV."+r.level;
+        info.append(heading,details);card.append(info);
         const right=document.createElement("div");right.className="flex items-center gap-2 shrink-0";
-        right.innerHTML='<div class="text-[10px] font-bold text-emerald-300">ONLINE</div>';
+        const onlineLabel=document.createElement("div");onlineLabel.className="text-[10px] font-bold text-emerald-300";onlineLabel.textContent="ONLINE";right.append(onlineLabel);
         if(admin){const giftBtn=document.createElement("button");giftBtn.type="button";giftBtn.className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shrink-0";giftBtn.textContent="🎁 แจกของขวัญ";giftBtn.onclick=()=>openGiftModal(r);right.append(giftBtn)}
         card.append(right);listEl.append(card);
       }
