@@ -2040,10 +2040,11 @@ function draw(){
   ctx.drawImage(bgCanvas,-cam,0,worldW,bgCanvas.height);
   for(const ap of ambientParticles){const ax=ap.x-cam;if(ax<-20||ax>innerWidth+20)continue;ctx.save();ctx.globalAlpha=currentMap.prop==="snow"?0.72:0.5;ctx.fillStyle=currentMap.prop==="snow"?"#f8fafc":currentMap.prop==="dragon"?"#fb923c":"#fef08a";ctx.beginPath();ctx.arc(ax,ap.y,ap.r,0,7);ctx.fill();ctx.restore()}
   if(currentMap?.isTown){
-    town.drawBackgroundProps(cam);
-    town.drawPeers(cam,drawCharacter);
+    town.drawDecor(groundY(),cam);
+    town.drawPeers(cam);
     drawCharacter(state.x-cam,state.y);
-    town.drawForegroundProps(cam);
+  }
+
   }else{
     for(const m of mobs)drawMonster(m);drawDrops();drawParticles();drawCharacter(state.x-cam,state.y);
   }
@@ -2143,7 +2144,17 @@ async function loadUser(){
   admin=isAdminEmail||isAdminClaim;$("adminBtn").classList.toggle("hidden",!admin);
   if(!admin){godMode=false;exp100Mode=false;manualWarpMapId=""}syncGodButton();
   const savedMap=d.mapId||"henesys",targetMapId=initMapParam||savedMap;
-  if(targetMapId===TOWN_MAP_ID){applyMap(TOWN_MAP_ID,true,true);if(typeof d.townX==="number")state.x=Math.max(120,Math.min(TOWN_WIDTH-120,d.townX));if(d.townFace===1||d.townFace===-1)state.face=d.townFace;if(typeof d.townOffsetY==="number")town.setSpawnOffsetY(d.townOffsetY)}
+  if(targetMapId===TOWN_MAP_ID){
+    applyMap(TOWN_MAP_ID,true,true);
+    if(typeof d.townX==="number")state.x=Math.max(120,Math.min(TOWN_WIDTH-120,d.townX));
+    if(d.townFace===1||d.townFace===-1)state.face=d.townFace;
+    if(typeof d.townOffsetY==="number"){
+      const clampedOffset=Math.min(0,Math.max(-420,d.townOffsetY));
+      state.y=groundY()-66+clampedOffset;
+      state.vy=0;
+      state.grounded=false;
+    }
+  }
   else if(initMapParam){applyMap(initMapParam,true,canGod())}
   else{const rec=getRecommendedMapForLevel(state.level);applyMap(canEnterMap(MAPS.find(x=>x.id===savedMap)||rec)?savedMap:rec.id,true)}
   const roleTag=admin?" [แอดมิน]":user.isAnonymous?" [Guest]":"";
