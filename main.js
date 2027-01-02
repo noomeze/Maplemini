@@ -34,7 +34,7 @@ let lastUiSig="",uiCdAccumulator=0,dirtyUi=false,miniSpawnTimer=MINI_RESPAWN_SEC
 let presenceTimer=null,knownPlayerIds=new Set(),firstRosterFetch=true,onlineCount=0,giftTarget=null,claimingGifts=false;
 const state={x:150,y:0,vy:0,grounded:true,face:1,atkAnim:0,skillAnim:0,ultiAnim:0,shake:0,runPhase:0,level:1,exp:0,maxExp:180,overExp:0,titleId:"starter",hp:150,maxHp:150,mp:80,maxMp:80,atk:26,def:10,reflect:0,mesos:0,hpPotions:{s:3,m:0,l:0,xl:0},mpPotions:{s:3,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0,def:0,reflect:0}};
 const keys={left:false,right:false,down:false,jump:false};
-let mobs=[],drops=[],particles=[],ambientParticles=[],texts=[],cam=0,attackCd=0,skillCd=0,ultiCd=0,healCd=0,toastTimer=null;
+let mobs=[],drops=[],particles=[],ambientParticles=[],texts=[],cam=0,attackCd=0,skillCd=0,ultiCd=0,healCd=0,toastTimer=null,mapPortalCooldown=0;
 const pixelFx=createPixelFXEngine();
 const audioFx=createAudioEngine();
 const canvas=$("game"),ctx=canvas.getContext("2d");
@@ -1071,7 +1071,7 @@ function castUlti(){
 
 function update(dt){
   if(hitstop>0){hitstop=Math.max(0,hitstop-dt);pixelFx.step(dt*0.35);state.shake=Math.max(0,state.shake-dt*14);uiCdAccumulator+=dt;if(uiCdAccumulator>=0.12){uiCdAccumulator=0;ui()}return}
-  pixelFx.step(dt);attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);ultiCd=Math.max(0,ultiCd-dt);healCd=Math.max(0,healCd-dt);equipFlashTimer=Math.max(0,equipFlashTimer-dt);
+  pixelFx.step(dt);attackCd=Math.max(0,attackCd-dt);skillCd=Math.max(0,skillCd-dt);ultiCd=Math.max(0,ultiCd-dt);healCd=Math.max(0,healCd-dt);equipFlashTimer=Math.max(0,equipFlashTimer-dt);mapPortalCooldown=Math.max(0,mapPortalCooldown-dt);
   state.atkAnim=Math.max(0,state.atkAnim-dt);state.skillAnim=Math.max(0,state.skillAnim-dt);state.ultiAnim=Math.max(0,state.ultiAnim-dt);state.shake=Math.max(0,state.shake-dt*28);state.mp=Math.min(state.maxMp,state.mp+dt*(playerClass==="mage"?4.5:2.8));
 
   if(isRespawningFromDeath){
@@ -1107,7 +1107,7 @@ function update(dt){
     return;
   }
 
-  state.vy+=1500*dt;state.y+=state.vy*dt;if(state.y>=floor){state.y=floor;state.vy=0;state.grounded=true}state.x=Math.max(20,Math.min(1550,state.x));
+  state.vy+=1500*dt;state.y+=state.vy*dt;if(state.y>=floor){state.y=floor;state.vy=0;state.grounded=true}state.x=Math.max(20,Math.min(1550,state.x));updateMapPortalTransition();
   const normalCount=mobs.filter(m=>m.rank==="normal").length;
   const miniCount=mobs.filter(m=>m.rank==="mini").length;
   const bossCount=mobs.filter(m=>m.rank==="boss").length;
@@ -1175,6 +1175,41 @@ function update(dt){
   uiCdAccumulator+=dt;if(dirtyUi||uiCdAccumulator>=0.12){uiCdAccumulator=0;dirtyUi=false;ui()}
 }
 
+function getAdjacentCombatMap(direction){
+  const maps=MAPS.filter(m=>!m.isTown);
+  const index=maps.findIndex(m=>m.id===currentMap.id);
+  return index<0?null:maps[index+direction]||null;
+}
+function drawMapPortal(worldX,target,direction,now){
+  const x=worldX-cam,y=groundY()-49,pulse=0.5+Math.sin(now/260+(direction*0.7))*0.5;
+  const locked=target&&!canEnterMap(target);
+  const color=locked?"#fb7185":direction>0?"#67e8f9":"#fbbf24";
+  ctx.save();ctx.globalAlpha=0.22+pulse*0.12;
+  const glow=ctx.createRadialGradient(x,y,8,x,y,76);
+  glow.addColorStop(0,locked?"rgba(251,113,133,.5)":direction>0?"rgba(34,211,238,.48)":"rgba(251,191,36,.48)");
+  glow.addColorStop(1,"rgba(15,23,42,0)");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,76,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;ctx.shadowColor=color;ctx.shadowBlur=18+pulse*12;
+  ctx.strokeStyle="rgba(15,23,42,.95)";ctx.lineWidth=13;ctx.beginPath();ctx.ellipse(x,y,32,43,0,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle=color;ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,29,40,0,0,Math.PI*2);ctx.stroke();
+  ctx.setLineDash([7,6]);ctx.lineDashOffset=now*0.025*direction;ctx.lineWidth=2.5;ctx.strokeStyle="#ffffff";ctx.beginPath();ctx.ellipse(x,y,22,33,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  ctx.globalAlpha=0.35+pulse*0.2;ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,19,29,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.font="900 12px Kanit,sans-serif";ctx.lineWidth=3.5;ctx.strokeStyle="#020617";
+  const label=target?(locked?("🔒 LV."+(target.reqLv??target.minLv)):target.name):(direction>0?"สุดเขต":"ทางกลับ");
+  ctx.strokeText(label,x,y-59);ctx.fillStyle=target?color:"#cbd5e1";ctx.fillText(label,x,y-59);
+  ctx.font="800 10px Kanit,sans-serif";const directionLabel=direction>0?"▶ ไปแมพถัดไป":"◀ แมพก่อนหน้า";
+  ctx.strokeText(directionLabel,x,y+56);ctx.fillStyle="#fff";ctx.fillText(directionLabel,x,y+56);ctx.restore();
+}
+function updateMapPortalTransition(){
+  if(currentMap?.isTown||mapPortalCooldown>0)return;
+  let direction=0;if(state.x<=82)direction=-1;else if(state.x>=1518)direction=1;
+  if(!direction)return;
+  const target=getAdjacentCombatMap(direction);
+  if(!target){state.x=direction<0?86:1514;return}
+  if(!canEnterMap(target)){state.x=direction<0?86:1514;mapPortalCooldown=1.1;toast("ต้อง LV."+(target.reqLv??target.minLv)+" จึงจะเข้า "+target.name+" ได้");return}
+  applyMap(target.id,true,false);state.x=direction>0?112:1488;state.face=direction>0?1:-1;
+  mapPortalCooldown=1.0;toast("วาปไปยัง "+target.name+" แล้ว");save(false);
+}
 function draw(){
   rebuildBgCache();ctx.clearRect(0,0,innerWidth,innerHeight);
   const shakeMag=canGod()?Math.min(state.shake,2.5):state.shake;
@@ -1189,7 +1224,7 @@ function draw(){
     drawCharacter(state.x-cam,state.y);
     town.drawForegroundProps(cam);
   }else{
-    for(const m of mobs)drawMonster(m);drawDrops();drawParticles();drawCharacter(state.x-cam,state.y);
+    for(const m of mobs)drawMonster(m);drawDrops();drawParticles();drawMapPortal(58,getAdjacentCombatMap(-1),-1,performance.now());drawMapPortal(1542,getAdjacentCombatMap(1),1,performance.now());drawCharacter(state.x-cam,state.y);
   }
   for(const t of texts){
     ctx.save();
