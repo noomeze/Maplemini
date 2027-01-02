@@ -1243,6 +1243,18 @@ export function createTownModule(deps) {
       roundRectPath(ctx, x + 20 - w / 2, y - 24, w, 18, 6);
 
       ctx.fill();
+      if (p.isGM) {
+        const hue = (Date.now() / 18) % 360;
+        const rgbBorder = ctx.createLinearGradient(x + 20 - w / 2, y - 24, x + 20 + w / 2, y - 6);
+        for (let i = 0; i <= 6; i++) rgbBorder.addColorStop(i / 6, `hsl(${(hue + i * 60) % 360}, 100%, 65%)`);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = rgbBorder;
+        ctx.shadowColor = `hsl(${hue}, 100%, 65%)`;
+        ctx.shadowBlur = 9;
+        roundRectPath(ctx, x + 20 - w / 2, y - 24, w, 18, 6);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
 
       const textLeft = x + 20 - (rankWidth + suffixWidth + gap) / 2;
       ctx.textAlign = "left";
