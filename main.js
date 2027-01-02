@@ -454,7 +454,7 @@ async function syncPublicPlayerProfile(online=true){
   if(!user)return;
   const ref=doc(db,"public_players",user.uid);
   const payload={nickname:getTownDisplayName(),gender:playerGender,classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,online:Boolean(online),isGM:Boolean(admin),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()};
-  try{await getDoc(ref);const snap=await getDoc(ref);if(!snap.exists())payload.createdAt=serverTimestamp()}catch(_){}
+  try{const snap=await getDoc(ref);if(!snap.exists())payload.createdAt=serverTimestamp()}catch(_){}
   await setDoc(ref,payload,{merge:true});
 }
 async function touchPresence(online=true){
