@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'noom.eze@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasValidNumber(v, minVal, maxVal) {
+      return v is number && v >= minVal && v <= maxVal;
+    }
+
+    function protectedUserFields() {
+      return [
+        'vipTier', 'vipUntil', 'vipPlan', 'vipUpdatedAt', 'trialVipGranted',
+        'exp100Until', 'exp100GiftAt', 'godMode', 'exp100Mode',
+        'isAdmin', 'isGM', 'email', 'banned'
+      ];
+    }
+
+    function sanePlayerUpdate() {
+      let next = request.resource.data;
+      let prev = resource.data;
+      let prevLv = prev.level is number ? prev.level : 1;
+
+      return !next.diff(prev).affectedKeys().hasAny(protectedUserFields())
+        && (!('level' in next) || (
+          hasValidNumber(next.level, 1, 999)
+          && next.level >= prevLv - 1
+          && next.level <= prevLv + 35
+        ))
+        && (!('mesos' in next) || (
+          hasValidNumber(next.mesos, 0, 999999999999)
+          && next.mesos <= (prev.mesos is number ? prev.mesos : 0) + 5000000
+        ))
+        && (!('atk' in next) || hasValidNumber(next.atk, 1, 50000))
+        && (!('maxHp' in next) || hasValidNumber(next.maxHp, 100, 1000000))
+        && (!('maxMp' in next) || hasValidNumber(next.maxMp, 50, 500000))
+        && (!('reflect' in next) || hasValidNumber(next.reflect, 0, 0.65))
+        && (!('enhanceShields' in next) || (
+          hasValidNumber(next.enhanceShields, 0, 500)
+          && next.enhanceShields <= (prev.enhanceShields is number ? prev.enhanceShields : 0) + 50
+        ))
+        && (!('nickname' in next) || (next.nickname is string && next.nickname.size() <= 24));
+    }
+
+    function validNewPlayerDefaults() {
+      let data = request.resource.data;
+      return !data.keys().hasAny([
+          'vipPlan', 'vipUpdatedAt', 'exp100GiftAt', 'godMode',
+          'exp100Mode', 'isAdmin', 'isGM', 'banned'
+        ])
+        && data.vipTier == 1
+        && data.trialVipGranted == true
+        && data.vipUntil is number
+        && data.vipUntil >= request.time.toMillis()
+        && data.vipUntil <= request.time.toMillis() + 86400000 + 120000
+        && data.exp100Until == 0
+        && data.email == (request.auth.token.email == null ? '' : request.auth.token.email)
+        && (!('level' in data) || data.level == 1)
+        && (!('mesos' in data) || (data.mesos is number && data.mesos <= 10000))
+        && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 24));
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+
+      allow create: if (isAdmin() && isOwner(userId))
+        || (isOwner(userId) && validNewPlayerDefaults());
+
+      allow update: if (isAdmin() || (isOwner(userId) && sanePlayerUpdate()));
+      allow delete: if isAdmin();
+    }
+
+    // Only the verified GM account can issue gifts.
+    // Recipients can read and claim gifts addressed to their own UID.
+    match /gifts/{userId}/items/{giftId} {
+      allow read: if isAdmin() || isOwner(userId);
+
+      allow create: if isAdmin()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.claimed == false
+        && request.resource.data.kind in [
+          'map_gem', 'meso', 'hp_potion', 'mp_potion', 'gear',
+          'exp100', 'vip_7', 'vip_30'
+        ]
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 100000000
+        && (
+          request.resource.data.kind != 'map_gem'
+          || request.resource.data.gemId in [
+            'emerald', 'sapphire', 'ruby', 'amethyst', 'sun',
+            'amber', 'azure', 'shadow', 'rose'
+          ]
+        )
+        && (
+          !(request.resource.data.kind in ['hp_potion', 'mp_potion'])
+          || request.resource.data.tier in ['s', 'm', 'l', 'xl']
+        )
+        && (
+          request.resource.data.kind != 'gear'
+          || (request.resource.data.gearId is string
+              && request.resource.data.gearId.size() <= 80)
+        );
+
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && resource.data.claimed == false
+        && request.resource.data.claimed == true
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['claimed', 'claimedAt'])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /vip_requests/{reqId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount == 49
+        && request.resource.data.targetTier is number
+        && request.resource.data.targetTier >= 1
+        && request.resource.data.targetTier <= 7
+        && request.resource.data.currentTier is number
+        && request.resource.data.targetTier == request.resource.data.currentTier + 1
+        && (!('slipRef' in request.resource.data)
+          || (request.resource.data.slipRef is string
+              && request.resource.data.slipRef.size() <= 80))
+        && (!('slipUrl' in request.resource.data)
+          || (request.resource.data.slipUrl is string
+              && request.resource.data.slipUrl.size() <= 300));
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
