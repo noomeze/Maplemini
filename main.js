@@ -234,12 +234,12 @@ function syncGiftFormUI(){
   }else{itemWrap.classList.remove("hidden");amtWrap.classList.add("hidden");itemSel.innerHTML='<option value="exp100">🚀 บัฟ EXP x100 (24 ชม.)</option><option value="vip_7">💎 VIP 7 วัน (ขั้น 3)</option><option value="vip_30">💎 VIP 30 วัน (ขั้น 5)</option>'}
   updateGiftStockHint();
 }
-function openGiftModal(player){if(!Array.from($("giftCategory").options).some(o=>o.value==="gem")){const opt=document.createElement("option");opt.value="gem";opt.className="admin-only-opt";opt.textContent="💎 อัญมณี (เฉพาะ GM)";$("giftCategory").append(opt)}giftTarget=player;$("giftTargetLabel").textContent=`ผู้รับ: ${player.name} (${player.uid.slice(0,6)}...)`;$("giftStatus").textContent="";$("giftCategory").querySelectorAll(".admin-only-opt").forEach(opt=>opt.hidden=!admin);$("giftCategory").value="meso";syncGiftFormUI();$("giftModal").classList.remove("hidden")}
+function openGiftModal(player){if(!admin)return;if(!Array.from($("giftCategory").options).some(o=>o.value==="gem")){const opt=document.createElement("option");opt.value="gem";opt.className="admin-only-opt";opt.textContent="💎 อัญมณี (เฉพาะ GM)";$("giftCategory").append(opt)}giftTarget=player;$("giftTargetLabel").textContent=`ผู้รับ: ${player.name} (${player.uid.slice(0,6)}...)`;$("giftStatus").textContent="";$("giftCategory").querySelectorAll(".admin-only-opt").forEach(opt=>opt.hidden=!admin);$("giftCategory").value="meso";syncGiftFormUI();$("giftModal").classList.remove("hidden")}
 $("closeGiftModal").onclick=()=>{giftTarget=null;$("giftModal").classList.add("hidden")};
 $("giftCategory").onchange=syncGiftFormUI;$("giftItemSelect").onchange=updateGiftStockHint;
 document.querySelectorAll(".gift-qbtn").forEach(btn=>btn.onclick=()=>{const stock=getGiftAvailableStock(),q=btn.dataset.qadd;$("giftAmount").value=q==="max"?String(Math.max(1,stock)):String(Math.min(stock||999999999,(Number($("giftAmount").value)||0)+Number(q)))});
 $("confirmSendGiftBtn").onclick=async()=>{
-  if(!user||!giftTarget)return;
+  if(!user||!admin||!giftTarget){if(!admin)toast("เฉพาะ GM เท่านั้นที่แจกของขวัญได้");return}
   const cat=$("giftCategory").value,itemVal=$("giftItemSelect").value,amount=Math.max(1,Math.floor(Number($("giftAmount").value)||1));
   const requestId=(crypto?.randomUUID?.()||`${Date.now()}_${Math.random().toString(36).slice(2,10)}`);
   let payload=null,feedLabel="",deductedGemId=null,deductedGemAmount=0,gemGiftCommitted=false;
@@ -273,8 +273,8 @@ async function claimPendingGifts(){
       else if(g.kind==="meso"){state.mesos+=amt;pushFeed(`🎁 รับ +${amt.toLocaleString()} Meso จาก ${fromName}`,"#fef08a","#f59e0b")}
       else if(g.kind==="hp_potion"||g.kind==="mp_potion"){const tier=POTION_TIERS[g.tier]?g.tier:"m";const bag=g.kind==="hp_potion"?state.hpPotions:state.mpPotions;bag[tier]=(bag[tier]||0)+amt;pushFeed(`🎁 รับ ${g.kind==="hp_potion"?"❤️ HP":"💙 MP"} (${POTION_TIERS[tier].label}) x${amt} จาก ${fromName}`,"#4ade80","#22c55e")}
       else if(g.kind==="gear"){const item=GEAR_ITEMS[g.gearId];if(item){if(!ownedGear.includes(item.id)){ownedGear.push(item.id);pushFeed(`🎁 รับ ${item.icon} ${item.name} จาก ${fromName}`,"#e879f9","#c084fc")}else{state.mesos+=50000;pushFeed("🎁 ของซ้ำ แปลงเป็น +50,000 Meso","#fde047","#f59e0b")}}}
-      else if(g.kind==="exp100"){exp100Until=Math.max(exp100Until,Date.now()+EXP100_GIFT_MS);pushFeed(`🎁 รับ EXP x100 (24 ชม.) จาก ${fromName}`,"#34d399","#10b981")}
-      else if(g.kind==="vip_7"||g.kind==="vip_30"){const days=g.kind==="vip_30"?30:7;vipUntil=Math.max(vipUntil||0,Date.now())+days*86400000;vipTier=Math.max(vipTier,days===30?5:3);spawnRgbEquipBurst({name:`VIP ขั้น ${vipTier}`});pushFeed(`🎁 รับ VIP ${days} วัน (ขั้น ${vipTier}) จาก ${fromName}`,"#fde047","#f59e0b")}
+      else if(g.kind==="exp100"){pushFeed(`🎁 รับสิทธิ์ EXP x100 (24 ชม.) จาก ${fromName}`,"#34d399","#10b981")}
+      else if(g.kind==="vip_7"||g.kind==="vip_30"){const days=g.kind==="vip_30"?30:7;pushFeed(`🎁 รับสิทธิ์ VIP ${days} วันจาก ${fromName}`,"#fde047","#f59e0b")}
       batch.update(d.ref,{claimed:true,claimedAt:serverTimestamp()});claimedCount++;
     }
     if(claimedCount>0){await batch.commit();await save(true);ui(true);audioFx.playSfx("gift");toast(`🎁 รับของขวัญแล้ว ${claimedCount} รายการ!`)}
@@ -308,7 +308,7 @@ async function refreshPlayersRoster(silent=true){
     const onlineRows=rows.filter(r=>r.isOnline);onlineCount=onlineRows.length;
     if(!currentMap?.isTown&&$("onlineBadge"))$("onlineBadge").textContent=String(onlineCount);
     if(sumEl)sumEl.textContent=onlineCount>0?`กำลังออนไลน์ ${onlineCount} คน`:"ไม่มีผู้เล่นออนไลน์ในขณะนี้";
-    if(noteEl)noteEl.textContent="แสดงทุกคนที่ออนไลน์อยู่ • กดปุ่มหลังชื่อเพื่อส่งของขวัญ";
+    if(noteEl)noteEl.textContent=admin?"แสดงผู้เล่นออนไลน์ • GM สามารถกดแจกของขวัญได้":"แสดงรายชื่อผู้เล่นที่ออนไลน์อยู่";
     if(listEl){
       listEl.replaceChildren();
       if(!onlineRows.length){listEl.innerHTML='<div class="text-slate-400 text-center py-4">ยังไม่มีผู้เล่นออนไลน์ตอนนี้</div>'}
@@ -320,8 +320,8 @@ async function refreshPlayersRoster(silent=true){
         card.innerHTML=`<div class="min-w-0"><div class="font-bold text-white truncate flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span><span class="text-amber-300 font-black shrink-0">${rank}</span><span class="truncate">${r.name}${isMe?' <span class="text-[10px] text-amber-300">(คุณ)</span>':""}</span>${r.isNew?'<span class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 text-[9px] shrink-0">ใหม่</span>':""}</div><div class="text-[10px] text-slate-300 truncate">${cls.icon} ${cls.short} • ${el.icon} ${el.name} • ${mp.name} • LV.${r.level}</div></div>`;
         const right=document.createElement("div");right.className="flex items-center gap-2 shrink-0";
         right.innerHTML='<div class="text-[10px] font-bold text-emerald-300">ONLINE</div>';
-        const giftBtn=document.createElement("button");giftBtn.type="button";giftBtn.className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shrink-0";giftBtn.textContent="🎁 ส่งของขวัญ";giftBtn.onclick=()=>openGiftModal(r);
-        right.append(giftBtn);card.append(right);listEl.append(card);
+        if(admin){const giftBtn=document.createElement("button");giftBtn.type="button";giftBtn.className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shrink-0";giftBtn.textContent="🎁 แจกของขวัญ";giftBtn.onclick=()=>openGiftModal(r);right.append(giftBtn)}
+        card.append(right);listEl.append(card);
       }
     }
   }catch(_){if(sumEl)sumEl.textContent="อ่านรายชื่อไม่ได้ (ตรวจ Firestore Rules)";if(!silent)toast("โหลดรายชื่อไม่สำเร็จ")}
