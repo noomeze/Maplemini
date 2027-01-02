@@ -171,6 +171,75 @@ function pushFeed(text,color="#fde047",accent="#fbbf24"){
   setTimeout(()=>{el.remove();const idx=feedQueue.indexOf(el);if(idx>=0)feedQueue.splice(idx,1)},2250);
 }
 
+
+// Background farming (Spark-compatible, device-local progress)
+const BACKGROUND_FARM_CAP_MS=30*60*1000;
+const BACKGROUND_FARM_WINDOW_MS=5*60*1000;
+let backgroundFarmEvents=[];
+const backgroundFarmKey=()=>user?("maplemini:bgfarm:"+user.uid):"";
+function trackBackgroundFarmReward(exp=0,meso=0){
+  if(!auto||currentMap?.isTown)return;
+  const e=Math.max(0,Math.floor(Number(exp)||0)),m=Math.max(0,Math.floor(Number(meso)||0));
+  if(!e&&!m)return;
+  const now=Date.now();
+  backgroundFarmEvents.push({at:now,exp:e,meso:m});
+  backgroundFarmEvents=backgroundFarmEvents.filter(x=>now-x.at<=BACKGROUND_FARM_WINDOW_MS);
+}
+function persistBackgroundFarmState(enteringBackground=false){
+  if(!user)return;
+  try{
+    const key=backgroundFarmKey(),now=Date.now();
+    let old={};try{old=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch(_){}
+    const eligible=Boolean(auto&&!currentMap?.isTown&&(hasVip()||canGod()));
+    const backgroundAt=enteringBackground&&eligible?(Number(old.backgroundAt)||now):(Number(old.backgroundAt)||0);
+    const events=backgroundFarmEvents.filter(x=>now-x.at<=BACKGROUND_FARM_WINDOW_MS);
+    localStorage.setItem(key,JSON.stringify({uid:user.uid,backgroundAt,events,mapId:currentMap?.id||"henesys",savedAt:now}));
+  }catch(e){console.warn("Background farm local save failed:",e?.message||e)}
+}
+function applyBackgroundFarmExp(amount){
+  let remaining=Math.max(0,Math.floor(amount||0));
+  if(!remaining)return;
+  if(state.level>=MAX_LEVEL){state.overExp=(state.overExp||0)+remaining;return}
+  state.exp+=remaining;
+  while(state.level<MAX_LEVEL&&state.exp>=state.maxExp){
+    state.exp-=state.maxExp;state.level++;
+    const growth=state.level>120?1.045:1.11,step=state.level>120?18:24;
+    state.maxExp=Math.round(state.maxExp*growth+state.level*step);
+    state.maxHp+=55;state.hp=state.maxHp;state.maxMp+=12;state.mp=state.maxMp;state.atk+=18;
+  }
+  if(state.level>=MAX_LEVEL){if(state.exp>state.maxExp)state.overExp=(state.overExp||0)+(state.exp-state.maxExp);state.exp=state.maxExp}
+}
+async function claimBackgroundFarm(){
+  if(!user)return;
+  const key=backgroundFarmKey();
+  try{
+    const raw=localStorage.getItem(key);if(!raw)return;
+    const saved=JSON.parse(raw)||{};
+    if(saved.uid!==user.uid||!Number(saved.backgroundAt))return;
+    const startedAt=Number(saved.backgroundAt),now=Date.now();
+    // Consume the claim before applying rewards to avoid duplicate claims in another tab on this device.
+    saved.backgroundAt=0;localStorage.setItem(key,JSON.stringify(saved));
+    const elapsed=Math.max(0,Math.min(BACKGROUND_FARM_CAP_MS,now-startedAt));
+    const events=Array.isArray(saved.events)?saved.events.filter(x=>Number(x.at)>=startedAt-BACKGROUND_FARM_WINDOW_MS&&Number(x.at)<=startedAt):[];
+    if(elapsed<60000||!events.length)return;
+    const totals=events.reduce((a,x)=>({exp:a.exp+Math.max(0,Number(x.exp)||0),meso:a.meso+Math.max(0,Number(x.meso)||0)}),{exp:0,meso:0});
+    // Use the full five-minute observation window; a short sample could inflate rewards dramatically.
+    const sampleMs=BACKGROUND_FARM_WINDOW_MS;
+    const exp=Math.floor(totals.exp/sampleMs*elapsed),meso=Math.floor(totals.meso/sampleMs*elapsed);
+    if(exp<=0&&meso<=0)return;
+    applyBackgroundFarmExp(exp);state.mesos+=meso;
+    ui(true);await save(false);
+    pushFeed("🌙 ฟาร์มเบื้องหลังสำเร็จ", "#c4b5fd", "#8b5cf6");
+    toast("ฟาร์มเบื้องหลัง "+Math.floor(elapsed/60000)+" นาที • EXP +"+exp.toLocaleString()+" • Meso +"+meso.toLocaleString());
+    if(state.level>=MAX_LEVEL)pushFeed("EXP ที่ได้รับเพิ่มเข้าสู่ EXP สะสม", "#fde68a", "#f59e0b");
+  }catch(e){console.warn("Background farm claim failed:",e?.message||e)}
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){persistBackgroundFarmState(true);if(user)save(false)}
+  else if(user){claimBackgroundFarm();if(auto)requestWakeLock()}
+});
+addEventListener("pagehide",()=>persistBackgroundFarmState(true));
+
 function toMillis(ts){if(!ts)return 0;if(typeof ts==="number")return ts;if(typeof ts?.toMillis==="function")return ts.toMillis();if(ts?.seconds)return ts.seconds*1000;return 0}
 
 function getGiftAvailableStock(){
@@ -1028,6 +1097,7 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
         const vipExpMult=Number(perk.expMult||1);
         const gainExp=Math.max(1,Math.round(m.exp*lvGapBonus*(is100?100:vipExpMult)));
         if(state.level<MAX_LEVEL){state.exp+=gainExp}else{state.overExp=(state.overExp||0)+gainExp}
+        trackBackgroundFarmReward(gainExp,0);
         pushFeed(`+${gainExp.toLocaleString()} ${state.level>=MAX_LEVEL?"สะสม":"EXP"}${is100?" x100":vipExpMult>1?` x${vipExpMult}`:""}`,is100?"#34d399":"#fde047","#22c55e");
         if(m.rank==="boss"){hideBossAlert();bossSpawnTimer=BOSS_RESPAWN_SEC;toast(`👑 ปราบ ${m.name} สำเร็จ!`)}
         else if(m.rank==="mini"){hideBossAlert();miniSpawnTimer=MINI_RESPAWN_SEC;toast(`⚔️ ปราบ ${m.name} สำเร็จ!`)}
@@ -1163,7 +1233,7 @@ function update(dt){
     if(Math.hypot((state.x+20)-d.x,(state.y+36)-d.y)<44){
       const kind=d.kind||"meso";
       if(kind==="hp_potion"||kind==="mp_potion"){const tier=POTION_TIERS[d.tier]?d.tier:"s",amt=Math.max(1,d.val||1);if(kind==="hp_potion")state.hpPotions[tier]=(state.hpPotions[tier]||0)+amt;else state.mpPotions[tier]=(state.mpPotions[tier]||0)+amt;addText(d.x,d.y-10,`+${amt} ${kind==="hp_potion"?"HP":"MP"} ${POTION_TIERS[tier].label}`,kind==="hp_potion"?"#fda4af":"#7dd3fc");pushFeed(`เก็บ ${kind==="hp_potion"?"❤️ HP":"💙 MP"} ${POTION_TIERS[tier].label} +${amt}`,"#4ade80","#22c55e")}
-      else{state.mesos+=d.val;addText(d.x,d.y-10,"+"+d.val+" M");pushFeed(`เก็บ +${Number(d.val).toLocaleString()} Meso`,"#fef08a","#f59e0b")}
+      else{state.mesos+=d.val;trackBackgroundFarmReward(0,d.val);addText(d.x,d.y-10,"+"+d.val+" M");pushFeed(`เก็บ +${Number(d.val).toLocaleString()} Meso`,"#fef08a","#f59e0b")}
       audioFx.playSfx("loot");d.done=true;dirtyUi=true;
     }
   }
@@ -1265,12 +1335,12 @@ function draw(){
   ctx.restore();
 }
 
-let last=performance.now(),lastFrame=0,saveTimer=0,saving=false;
+let last=performance.now(),lastFrame=0,saveTimer=0,saving=false,saveQueued=false,saveQueuedForce=false;
 const FPS_INTERVAL=1000/60;
 function loop(now){
   requestAnimationFrame(loop);const elapsed=now-lastFrame;if(elapsed<FPS_INTERVAL)return;lastFrame=now-(elapsed%FPS_INTERVAL);
   const dt=Math.min(0.05,(now-last)/1000);last=now;if(!user)return;update(dt);draw();
-  saveTimer+=dt;if(saveTimer>=18){saveTimer=0;save()}
+  saveTimer+=dt;if(saveTimer>=18){saveTimer=0;persistBackgroundFarmState(false);save()}
 }
 requestAnimationFrame(loop);
 
@@ -1279,12 +1349,18 @@ function normalizeGearEnhance(raw){const out={};if(!raw||typeof raw!=="object")r
 function normalizeUpgrades(raw){const out={atk:0,hp:0,mp:0,def:0,reflect:0};if(!raw||typeof raw!=="object")return out;for(const k of Object.keys(out))out[k]=Math.max(0,Math.floor(Number(raw[k])||0));return out}
 
 async function save(force=false){
-  if(!user||saving)return;saving=true;
+  if(!user)return;
+  if(saving){saveQueued=true;saveQueuedForce=saveQueuedForce||force;return}
+  saving=true;
   try{
     const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
     await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked,elemLocked,classSwapTokens,elemSwapTokens,classSwapCount,elemSwapCount,titleId:state.titleId,unlockedTitles,titleExpSpent,ownedGear,equippedGear,gearEnhance,enhanceShields,useEnhanceShield,level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,overExp:state.overExp||0,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,def:state.def||0,reflect:state.reflect||0,mesos:state.mesos,hpPotions:state.hpPotions,mpPotions:state.mpPotions,statUpgrades:state.statUpgrades,mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,vipTier,vipUntil,trialVipGranted,online:true,lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
     if(force)toast("บันทึกแล้ว");
-  }catch(e){if(force)toast("บันทึกไม่สำเร็จ: "+(e?.message||e))}finally{saving=false}
+  }catch(e){if(force)toast("บันทึกไม่สำเร็จ: "+(e?.message||e))}
+  finally{
+    saving=false;
+    if(saveQueued){const queuedForce=saveQueuedForce;saveQueued=false;saveQueuedForce=false;void save(queuedForce)}
+  }
 }
 
 async function loadUser(){
@@ -1337,7 +1413,7 @@ $("hit").onclick=()=>attack(false);$("skill").onclick=()=>attack(true);$("ulti")
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(k==="arrowleft"||k==="a")keys.left=true;if(k==="arrowright"||k==="d")keys.right=true;if(k==="arrowdown"||k==="s")keys.down=true;if(k===" "||k==="arrowup"||k==="w")keys.jump=true;if(k==="z"||k==="j")attack(false);if(k==="x"||k==="k")attack(true);if(k==="r"||k==="q")castUlti();if(k==="h"||k==="c")useHealPotion();if(k==="e"&&currentMap?.isTown)town.interact()});
 addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="arrowleft"||k==="a")keys.left=false;if(k==="arrowright"||k==="d")keys.right=false;if(k==="arrowdown"||k==="s")keys.down=false;if(k===" "||k==="arrowup"||k==="w")keys.jump=false});
 
-$("autoBtn").onclick=()=>{if(!hasVip()&&!canGod()){toast("Auto Farm สำหรับ VIP เท่านั้น");$("vipModal").classList.remove("hidden");return}auto=!auto;if(auto){requestWakeLock();toast("เปิด Auto Farm + เก็บของอัตโนมัติ + กันจอพักแล้ว")}else{if(!document.fullscreenElement)releaseWakeLock();toast("ปิด Auto Farm แล้ว")}ui(true)};
+$("autoBtn").onclick=()=>{if(!hasVip()&&!canGod()){toast("Auto Farm สำหรับ VIP เท่านั้น");$("vipModal").classList.remove("hidden");return}auto=!auto;if(auto){backgroundFarmEvents=[];persistBackgroundFarmState(false);requestWakeLock();toast("เปิด Auto Farm + เก็บของอัตโนมัติ + กันจอพักแล้ว")}else{persistBackgroundFarmState(false);if(!document.fullscreenElement)releaseWakeLock();toast("ปิด Auto Farm แล้ว")}ui(true)};
 $("vipBtn").onclick=()=>{renderVipModalPerks();$("vipModal").classList.remove("hidden")};$("closeVip").onclick=()=>$("vipModal").classList.add("hidden");$("closeVipX").onclick=()=>$("vipModal").classList.add("hidden");
 $("slipFile").onchange=e=>{const f=e.target.files?.[0],img=$("slipPreview");if(!f){slipHash="";img.classList.add("hidden");return}const r=new FileReader();r.onload=async()=>{const buf=await crypto.subtle.digest("SHA-256",r.result);slipHash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");const blob=new Blob([r.result],{type:f.type||"image/jpeg"});img.src=URL.createObjectURL(blob);img.classList.remove("hidden")};r.readAsArrayBuffer(f)};
 $("sendSlip").onclick=async()=>{
@@ -1491,6 +1567,6 @@ onAuthStateChanged(auth,async u=>{
   user=u;setAuthBusy(false);
   if(!u){stopPresenceLoop();town.stop(true);knownPlayerIds.clear();firstRosterFetch=true;onlineCount=0;hideBossAlert();$("login").classList.remove("hidden");return}
   $("login").classList.add("hidden");$("registerModal").classList.add("hidden");$("loginError").textContent="";
-  await loadUser();await claimPendingGifts();
+  await loadUser();await claimBackgroundFarm();await claimPendingGifts();
   const boss=mobs.find(m=>m.rank==="boss");if(boss&&!currentMap?.isTown)showBossAlert(boss);
 });
