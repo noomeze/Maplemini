@@ -21,7 +21,7 @@ assert.match(main, /inventoryBefore/, "GM gift rollback snapshot is missing");
 assert.doesNotMatch(main, /sendPlayerGift/, "Player-to-player gift sending must remain disabled");
 
 assert.match(rules, /request\.auth\.token\.email == 'noom\.eze@gmail\.com'/, "Rules must identify the verified GM account");
-assert.match(rules, /match \/gifts\/\\{userId\\}\/items\/\\{giftId\\}/, "Gift rules path is missing");
+assert.ok(rules.includes("match /gifts/{userId}/items/{giftId}"), "Gift rules path is missing");
 assert.match(rules, /allow create: if isAdmin\(\)/, "Only GM should be allowed to create gift records");
 assert.match(rules, /hasOnly\(\['claimed', 'claimedAt'\]\)/, "Recipient claim updates must be limited to claim fields");
 
