@@ -146,8 +146,8 @@ const getTitleBuyPool=()=>Math.max(0,state.overExp||0);
 const isTitleOwned=(id)=>id==="starter"||unlockedTitles.includes(id);
 const getActiveTitle=()=>TITLES.find(t=>t.id===state.titleId)||TITLES[0];
 const syncUnlockedTitle=()=>{if(!unlockedTitles.includes("starter"))unlockedTitles.unshift("starter");if(!isTitleOwned(state.titleId))state.titleId="starter"};
-function getTitleGemCost(id){return TITLE_GEM_COSTS[id]||{}}
-function canAffordTitle(id){return Object.entries(getTitleGemCost(id)).every(([k,n])=>(mapGemInventory[k]||0)>=n)}
+function getTitleGemCost(id){return id==="starter"?{}:(TITLE_GEM_COSTS[id]||null)}
+function canAffordTitle(id){const cost=getTitleGemCost(id);return Boolean(cost)&&Object.entries(cost).every(([k,n])=>Number.isInteger(n)&&n>0&&(mapGemInventory[k]||0)>=n)}
 function spendTitleGems(id){const cost=getTitleGemCost(id);if(!canAffordTitle(id))return false;for(const [k,n] of Object.entries(cost))mapGemInventory[k]-=n;return true}
 function normalizeGemInventory(raw){const out=Object.fromEntries(Object.keys(GEM_TYPES).map(k=>[k,0]));if(raw&&typeof raw==="object")for(const k of Object.keys(out))out[k]=Math.max(0,Math.floor(Number(raw[k])||0));return out}
 function spendExpForGem(id){const g=GEM_TYPES[id];if(!g||(state.overExp||0)<g.expCost)return false;state.overExp-=g.expCost;mapGemInventory[id]=(mapGemInventory[id]||0)+1;return true}
@@ -242,22 +242,23 @@ $("confirmSendGiftBtn").onclick=async()=>{
   if(!user||!giftTarget)return;
   const cat=$("giftCategory").value,itemVal=$("giftItemSelect").value,amount=Math.max(1,Math.floor(Number($("giftAmount").value)||1));
   const requestId=(crypto?.randomUUID?.()||`${Date.now()}_${Math.random().toString(36).slice(2,10)}`);
-  let payload=null,feedLabel="";
+  let payload=null,feedLabel="",deductedGemId=null,deductedGemAmount=0,gemGiftCommitted=false;
   try{
-    if(cat==="gem"){if(!admin)throw Error("เฉพาะ GM");if((mapGemInventory[itemVal]||0)<amount)throw Error("อัญมณีไม่พอ");mapGemInventory[itemVal]-=amount;payload={kind:"map_gem",gemId:itemVal,amount};feedLabel=`💎 ${GEM_TYPES[itemVal]?.name||itemVal} ×${amount}`}
+    if(cat==="gem"){if(!admin)throw Error("เฉพาะ GM");if(!GEM_TYPES[itemVal])throw Error("ไม่พบชนิดอัญมณี");if(!Number.isSafeInteger(amount)||amount<1||(mapGemInventory[itemVal]||0)<amount)throw Error("จำนวนอัญมณีไม่ถูกต้องหรือมีไม่พอ");mapGemInventory[itemVal]-=amount;deductedGemId=itemVal;deductedGemAmount=amount;payload={kind:"map_gem",gemId:itemVal,amount};feedLabel=`💎 ${GEM_TYPES[itemVal].name} ×${amount}`}
     else if(cat==="meso"){if(state.mesos<amount)throw Error("Meso ไม่พอ");state.mesos-=amount;payload={kind:"meso",amount};feedLabel=`🪙 ${amount.toLocaleString()} Meso`}
     else if(cat==="potion"){const [k,t]=itemVal.split(":");const bag=k==="hp"?state.hpPotions:state.mpPotions;if((bag?.[t]||0)<amount)throw Error("ยาไม่พอ");bag[t]-=amount;payload={kind:`${k}_potion`,tier:t,amount};feedLabel=`${k==="hp"?"❤️ HP":"💙 MP"} (${POTION_TIERS[t].label}) x${amount}`}
     else if(cat==="gear"){const g=GEAR_ITEMS[itemVal];if(!g||!ownedGear.includes(itemVal))throw Error("ไม่พบอุปกรณ์");const st=getEnhancedStats(g);if(equippedGear[g.slot]===itemVal){equippedGear[g.slot]=null;state.maxHp=Math.max(120,state.maxHp-st.hpBonus);state.maxMp=Math.max(60,state.maxMp-st.mpBonus);state.hp=Math.min(state.hp,state.maxHp);state.mp=Math.min(state.mp,state.maxMp)}ownedGear=ownedGear.filter(id=>id!==itemVal);delete gearEnhance[itemVal];payload={kind:"gear",gearId:itemVal,amount:1};feedLabel=`${g.icon} ${g.name}`}
     else{if(!admin)throw Error("เฉพาะแอดมิน");payload={kind:itemVal,amount:1};feedLabel=itemVal==="exp100"?"🚀 EXP x100":itemVal==="vip_7"?"💎 VIP 7 วัน (ขั้น 3)":"💎 VIP 30 วัน (ขั้น 5)"}
     let sentViaFn=false;
-    try{await call("sendPlayerGift")({toUid:giftTarget.uid,...payload,requestId});sentViaFn=true}catch(e){console.warn("sendPlayerGift fallback:",e?.message||e)}
+    try{await call("sendPlayerGift")({toUid:giftTarget.uid,...payload,requestId});sentViaFn=true;if(payload.kind==="map_gem")gemGiftCommitted=true}catch(e){console.warn("sendPlayerGift fallback:",e?.message||e)}
     if(!sentViaFn){
       await addDoc(collection(db,"gifts",giftTarget.uid,"items"),{fromUid:user.uid,fromName:getTownDisplayName(),...payload,claimed:false,createdAt:serverTimestamp()});
+      if(payload.kind==="map_gem")gemGiftCommitted=true;
       if(payload.kind==="exp100")await setDoc(doc(db,"users",giftTarget.uid),{exp100Until:Date.now()+EXP100_GIFT_MS,exp100GiftAt:serverTimestamp()},{merge:true});
       else if(payload.kind==="vip_7"||payload.kind==="vip_30"){const days=payload.kind==="vip_30"?30:7;const tier=payload.kind==="vip_30"?5:3;await setDoc(doc(db,"users",giftTarget.uid),{vipTier:tier,vipUntil:Date.now()+days*86400000,vipPlan:String(days),vipUpdatedAt:serverTimestamp()},{merge:true})}
     }
     await save(true);ui(true);audioFx.playSfx("gift");pushFeed(`🎁 ส่ง ${feedLabel} ให้ ${giftTarget.name}`,"#fde047","#f59e0b");$("giftStatus").textContent="ส่งของขวัญเรียบร้อย!";toast(`ส่ง ${feedLabel} ให้ ${giftTarget.name} แล้ว`);setTimeout(()=>$("giftModal").classList.add("hidden"),600);
-  }catch(e){$("giftStatus").textContent="ส่งไม่สำเร็จ: "+(e?.message||e)}
+  }catch(e){if(deductedGemId&&!gemGiftCommitted)mapGemInventory[deductedGemId]=(mapGemInventory[deductedGemId]||0)+deductedGemAmount;ui(true);$("giftStatus").textContent="ส่งไม่สำเร็จ: "+(e?.message||e)}
 };
 
 async function claimPendingGifts(){
@@ -825,7 +826,7 @@ function renderTitleModal(){
     const owned=isTitleOwned(t.id),active=state.titleId===t.id,cost=getTitleGemCost(t.id),canAfford=canAffordTitle(t.id),btn=document.createElement("button");btn.type="button";
     btn.className=`w-full px-5 py-3 text-left flex items-center justify-between gap-2 title-card title-tier-${t.tier||0} ${t.rgb?"title-rgb-card":""} ${active?"ring-2 ring-amber-300":"text-white"} ${!owned&&!canAfford?"opacity-70 text-slate-200":""}`;
     if(!t.rgb)btn.style.background=t.bg;
-    const costLabel=t.id==="starter"?"ฟรี":Object.entries(cost).map(([k,n])=>`${GEM_TYPES[k]?.name||k} ×${n}`).join(" • "),tierBadge=t.rgb?` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/20 text-amber-200 font-extrabold">RGB T${t.tier}</span>`:` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-slate-100 font-bold">T${t.tier}</span>`;
+    const costLabel=t.id==="starter"?"ฟรี":cost?Object.entries(cost).map(([k,n])=>`${GEM_TYPES[k]?.name||k} ×${n}`).join(" • "):"ยังไม่กำหนดราคา",tierBadge=t.rgb?` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/20 text-amber-200 font-extrabold">RGB T${t.tier}</span>`:` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-slate-100 font-bold">T${t.tier}</span>`;
     btn.innerHTML=`<div><div class="font-extrabold text-sm">🏅 ${t.name}${tierBadge}</div><div class="text-[11px] font-semibold opacity-95">ATK +${Math.round(t.atkPct*100)}% • ${costLabel}</div></div><span class="text-[11px] font-extrabold shrink-0 px-2.5 py-1 rounded ${active?"bg-amber-400 text-slate-950":owned?"bg-emerald-500/30 text-emerald-100":canAfford?"bg-cyan-400 text-slate-950":"bg-slate-800 text-slate-300"}">${active?"สวมใส่อยู่":owned?"สวมใส่":canAfford?"ซื้อเลย" :"เพชรไม่พอ"}</span>`;
     btn.onclick=async()=>{if(owned){state.titleId=t.id;ui(true);renderTitleModal();await save(true);toast(`สวมใส่ฉายา "${t.name}" แล้ว`);return}if(!canAfford){toast("อัญมณีไม่พอสำหรับแลกฉายานี้");return}if(!spendTitleGems(t.id)){toast("อัญมณีไม่พอ");return}unlockedTitles.push(t.id);state.titleId=t.id;if(t.rgb)spawnRgbEquipBurst(t);ui(true);renderTitleModal();await save(true);toast(`ซื้อและสวมใส่ฉายา "${t.name}" แล้ว!`)};
     box.append(btn);
