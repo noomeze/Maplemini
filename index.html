@@ -524,6 +524,14 @@
   }, 6000);
 })();
 </script>
-<script type="module" src="./main.js"></script>
+<script type="module">
+  import("./main.js").catch((error) => {
+    const box = document.getElementById("loginError");
+    const detail = error?.stack || error?.message || String(error);
+    const message = "โหลด main.js หรือไฟล์ที่ main.js import ไม่สำเร็จ: " + detail;
+    if (box) box.textContent = message.slice(0, 900);
+    console.error("[MapleStory Mini module load error]", error);
+  });
+</script>
 </body>
 </html>
