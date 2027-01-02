@@ -502,6 +502,28 @@
 
 <div id="toast" class="fixed z-50 top-24 left-1/2 -translate-x-1/2 glass rounded-full px-4 py-2 text-xs text-amber-200 opacity-0 pointer-events-none transition-opacity"></div>
 
+<script>
+(() => {
+  const show = (label, detail) => {
+    const box = document.getElementById("loginError");
+    const msg = `${label}: ${String(detail || "ไม่ทราบสาเหตุ")}`;
+    if (box) box.textContent = msg.slice(0, 500);
+    console.error("[MapleStory Mini diagnostic]", msg);
+  };
+  window.addEventListener("error", (event) => {
+    show("JavaScript โหลด/ทำงานผิดพลาด", event.message || event.error?.stack || event.filename || "ตรวจสอบไฟล์ main.js และ import");
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    show("เกิดข้อผิดพลาดระหว่างเริ่มระบบ", event.reason?.stack || event.reason?.message || event.reason);
+  });
+  window.setTimeout(() => {
+    const guest = document.getElementById("guestSignIn");
+    if (guest && typeof guest.onclick !== "function") {
+      show("main.js ยังเริ่มระบบไม่สำเร็จ", "ไม่พบการผูกปุ่ม Guest หลังเปิดหน้าเว็บ 6 วินาที กรุณาส่งภาพข้อความนี้กลับมา");
+    }
+  }, 6000);
+})();
+</script>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
