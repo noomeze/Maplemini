@@ -1067,7 +1067,8 @@ export function createTownModule(deps) {
 
 
 
-    drawCyberBackground(baseY, cam);\n    drawCyberSkyline(baseY, cam);
+    drawCyberBackground(baseY, cam);
+    drawCyberSkyline(baseY, cam);
 
     // Polished obsidian boulevard with animated neon lane markings.
     ctx.fillStyle = "#101a35";
