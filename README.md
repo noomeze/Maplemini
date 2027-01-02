@@ -1,19 +1,26 @@
-# MapleStory Mini — แยกไฟล์
+# MapleStory Mini — complete front-end project
 
-โครงสร้าง:
-- `index.html` — โครงสร้างหน้าเว็บ
-- `style.css` — CSS
-- `config.js` — ค่าคงที่และข้อมูลเกม (VIP, อาชีพ, ธาตุ, ไอเทม, แผนที่ ฯลฯ)
-- `effects.js` — Pixel FX และ Audio Engine
-- `main.js` — ระบบเกมหลักและการเชื่อมต่อ Firebase
-- `town.js` — ระบบเมืองเฮเนซิส ผู้เล่นออนไลน์ แพลตฟอร์ม 4 ชั้น และจุดโต้ตอบ
+## Files
+- `index.html` — complete game page and UI
+- `style.css` — original page styles extracted from the full HTML
+- `main.js` — game logic, Firebase Auth/Firestore/Functions integration
+- `config.js` — game configuration and data
+- `town.js` — town map and multiplayer-town module
+- `effects.js` — pixel skill effects and synthesized audio engine
 
-## การเชื่อมต่อเมือง
-ไฟล์ `town.js` อยู่ที่โฟลเดอร์รากเดียวกับ `index.html` ตาม import เดิมของโปรเจกต์
-มีการเพิ่มเมธอดเชื่อมต่อ `drawBackgroundProps`, `drawForegroundProps` และ `setSpawnOffsetY` ให้ตรงกับจุดเรียกใช้ใน `main.js` โดยคงระบบเมืองเดิมไว้
+## Deploy to GitHub Pages
+Keep all six files in the repository root, preserving these exact names.
+The project uses JavaScript ES modules, so it must be served over HTTP/HTTPS
+(e.g. GitHub Pages), not opened directly using `file://`.
 
-## วิธีเปิด
-ต้องเปิดผ่านเว็บเซิร์ฟเวอร์ (ไม่ควรเปิด `index.html` ด้วย `file://`) เพราะใช้ JavaScript ES Modules และ Firebase
+## Important Firebase note
+The browser code calls existing Firebase Cloud Functions such as `saveGame`,
+`loadGame`, `submitVipSlip`, and admin/gift functions. Their server-side source
+and Firebase security rules were not included in the files available for this
+package. This ZIP contains the complete front-end files recovered from the
+provided project, but it does not recreate or deploy missing backend functions.
 
-
-หมายเหตุ: ชุดนี้จัดไฟล์ JavaScript ไว้ในโฟลเดอร์หลักทั้งหมด เพื่อให้ตรงกับการอัปโหลด GitHub แบบในภาพ (index.html, main.js, config.js, effects.js, town.js อยู่ระดับเดียวกัน)
+## Module relationships
+- `index.html` loads `main.js`
+- `main.js` imports `config.js`, `effects.js`, and `town.js`
+- `effects.js` and `town.js` import `TOWN_MAP_ID` from `config.js`
