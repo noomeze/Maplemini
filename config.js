@@ -1,3 +1,5 @@
+export const TOWN_MAP_ID = "henesys_plaza";
+
 // 1) ตาราง VIP ขั้นบันได 0-7 (49.- / ต่ออายุ 30 วัน)
 export const VIP_PERKS = {
   0: { expMult: 1.0,   dropMult: 1.00, mesoMult: 1.00, atkMult: 1.00, critAdd: 0,    reflectAdd: 0,    pickupRadiusAdd: 0,  critUltFx: false, enhanceGuard: false },

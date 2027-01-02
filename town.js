@@ -1,5 +1,7 @@
 // town.js — เมืองเฮเนซิสขนาดใหญ่ 4 ชั้น (Safe Zone + ผู้เล่นเรียลไทม์ + จุดโต้ตอบ)
 
+import { TOWN_MAP_ID } from "./config.js";
+
 import {
 
   collection,
@@ -16,7 +18,6 @@ import {
 
 
 
-export const TOWN_MAP_ID = "henesys_plaza";
 
 export const TOWN_WIDTH = 2800;
 

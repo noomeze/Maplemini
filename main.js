@@ -5,7 +5,7 @@ import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.
 import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,orderBy,limit,getDocs,addDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 import {
-  firebaseConfig, ADMIN_EMAIL, LIFETIME_TS, TRIAL_VIP_MS, EXP100_GIFT_MS,
+  TOWN_MAP_ID, firebaseConfig, ADMIN_EMAIL, LIFETIME_TS, TRIAL_VIP_MS, EXP100_GIFT_MS,
   MAX_LEVEL, ONLINE_WINDOW_MS, NEW_PLAYER_WINDOW_MS, CRIT_CHANCE, CRIT_MULT,
   MINI_RESPAWN_SEC, BOSS_RESPAWN_SEC, AUTO_LOOT_RADIUS, MAX_DROPS,
   MAX_PARTICLES, MAX_TEXTS, ELEM_TICKET_BASE, CLASS_TICKET_BASE,
@@ -14,7 +14,7 @@ import {
   MOB_EXP_MULT, SHARE_CAPTIONS, AUTH_ERRORS, getActiveVipTier, getVipPerk, VIP_PERKS
 } from "./config.js";
 import { createPixelFXEngine, createAudioEngine } from "./effects.js";
-import { createTownModule, TOWN_MAP_ID, TOWN_WIDTH } from "./town.js";
+import { createTownModule, TOWN_WIDTH } from "./town.js";
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);const functions=getFunctions(app);const db=getFirestore(app);
