@@ -65,6 +65,24 @@ const town=createTownModule({
 });
 if($("townBtn"))$("townBtn").onclick=()=>town.warpToTown(false);
 
+if($("copyUidBtn"))$("copyUidBtn").onclick=async()=>{
+  if(!user?.uid){toast("ยังไม่พบ UID ของบัญชี");return}
+  try{
+    await navigator.clipboard.writeText(user.uid);
+    $("copyUidBtn").textContent="✓ คัดลอกแล้ว";
+    toast("คัดลอก UID แล้ว");
+    setTimeout(()=>{if($("copyUidBtn"))$("copyUidBtn").textContent="คัดลอก UID"},1800);
+  }catch(e){
+    const field=document.createElement("textarea");
+    field.value=user.uid;field.style.position="fixed";field.style.opacity="0";
+    document.body.append(field);field.select();
+    const ok=document.execCommand("copy");field.remove();
+    if(ok){$("copyUidBtn").textContent="✓ คัดลอกแล้ว";toast("คัดลอก UID แล้ว");setTimeout(()=>{if($("copyUidBtn"))$("copyUidBtn").textContent="คัดลอก UID"},1800)}
+    else toast("คัดลอกไม่ได้ กรุณาเลือก UID ด้วยตนเอง");
+  }
+};
+
+
 function syncMobileControls(){
   const isTown=Boolean(currentMap?.isTown);
   if($("mobileCombatPad"))$("mobileCombatPad").classList.toggle("hidden",isTown);
