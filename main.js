@@ -1439,7 +1439,23 @@ async function loadUser(){
   ui(true);startPresenceLoop();refreshPlayersRoster(true);
 }
 
-const bindHold=(id,k)=>{const el=$(id);el.onpointerdown=e=>{e.preventDefault();keys[k]=true};el.onpointerup=el.onpointercancel=el.onpointerleave=()=>{keys[k]=false}};
+const bindHold=(id,k)=>{
+  const el=$(id);
+  // Capture the active touch so small finger movements do not trigger pointerleave
+  // and prematurely cancel walking or jumping.
+  el.style.touchAction="none";
+  el.onpointerdown=e=>{
+    e.preventDefault();
+    if(e.pointerType==="touch"||e.pointerType==="pen"){
+      try{el.setPointerCapture(e.pointerId)}catch(_){}
+    }
+    keys[k]=true;
+  };
+  const release=e=>{if(e)e.preventDefault();keys[k]=false};
+  el.onpointerup=release;
+  el.onpointercancel=release;
+  el.onlostpointercapture=()=>{keys[k]=false};
+};
 bindHold("left","left");bindHold("right","right");bindHold("down","down");bindHold("jump","jump");
 $("hit").onclick=()=>attack(false);$("skill").onclick=()=>attack(true);$("ulti").onclick=castUlti;$("heal").onclick=useHealPotion;
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(k==="arrowleft"||k==="a")keys.left=true;if(k==="arrowright"||k==="d")keys.right=true;if(k==="arrowdown"||k==="s")keys.down=true;if(k===" "||k==="arrowup"||k==="w")keys.jump=true;if(k==="z"||k==="j")attack(false);if(k==="x"||k==="k")attack(true);if(k==="r"||k==="q")castUlti();if(k==="h"||k==="c")useHealPotion();if(k==="e"&&currentMap?.isTown)town.interact()});
