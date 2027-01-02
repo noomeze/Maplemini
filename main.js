@@ -1297,6 +1297,8 @@ function update(dt){
 }
 
 function getAdjacentCombatMap(direction){
+  // The left exit of the first field leads back to Henesys Town.
+  if(direction<0&&currentMap.id==="henesys")return MAPS.find(m=>m.isTown)||null;
   const maps=MAPS.filter(m=>!m.isTown);
   const index=maps.findIndex(m=>m.id===currentMap.id);
   return index<0?null:maps[index+direction]||null;
@@ -1318,7 +1320,7 @@ function drawMapPortal(worldX,target,direction,now){
   ctx.font="900 12px Kanit,sans-serif";ctx.lineWidth=3.5;ctx.strokeStyle="#020617";
   const label=target?(locked?("🔒 LV."+(target.reqLv??target.minLv)):target.name):(direction>0?"สุดเขต":"ทางกลับ");
   ctx.strokeText(label,x,y-59);ctx.fillStyle=target?color:"#cbd5e1";ctx.fillText(label,x,y-59);
-  ctx.font="800 10px Kanit,sans-serif";const directionLabel=direction>0?"▶ ไปแมพถัดไป":"◀ แมพก่อนหน้า";
+  ctx.font="800 10px Kanit,sans-serif";const directionLabel=target?.isTown?"◀ เข้าเมืองเฮเนซิส":direction>0?"▶ ไปแมพถัดไป":"◀ แมพก่อนหน้า";
   ctx.strokeText(directionLabel,x,y+56);ctx.fillStyle="#fff";ctx.fillText(directionLabel,x,y+56);ctx.restore();
 }
 function updateMapPortalTransition(){
@@ -1328,7 +1330,12 @@ function updateMapPortalTransition(){
   const target=getAdjacentCombatMap(direction);
   if(!target){state.x=direction<0?86:1514;return}
   if(!canEnterMap(target)){state.x=direction<0?86:1514;mapPortalCooldown=1.1;toast("ต้อง LV."+(target.reqLv??target.minLv)+" จึงจะเข้า "+target.name+" ได้");return}
-  applyMap(target.id,true,false);state.x=direction>0?112:1488;state.face=direction>0?1:-1;
+  if(target.isTown){
+    applyMap(target.id,true,true);
+    state.x=260;state.y=groundY()-66;state.vy=0;state.grounded=true;state.face=1;
+  }else{
+    applyMap(target.id,true,false);state.x=direction>0?112:1488;state.face=direction>0?1:-1;
+  }
   mapPortalCooldown=1.0;toast("วาปไปยัง "+target.name+" แล้ว");save(false);
 }
 function draw(){
