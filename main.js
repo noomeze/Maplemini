@@ -2,7 +2,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,FacebookAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInAnonymously,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,orderBy,limit,getDocs,addDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,orderBy,limit,getDocs,addDoc,writeBatch,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 import {
   TOWN_MAP_ID, firebaseConfig, ADMIN_EMAIL, LIFETIME_TS, TRIAL_VIP_MS, EXP100_GIFT_MS,
@@ -262,23 +262,122 @@ $("confirmSendGiftBtn").onclick=async()=>{
 };
 
 async function claimPendingGifts(){
-  if(!user||claimingGifts)return;claimingGifts=true;
+  if(!user||claimingGifts)return;
+  claimingGifts=true;
   try{
-    const snap=await getDocs(query(collection(db,"gifts",user.uid,"items"),where("claimed","==",false),limit(25)));
+    const snap=await getDocs(query(
+      collection(db,"gifts",user.uid,"items"),
+      where("claimed","==",false),
+      limit(25)
+    ));
     if(snap.empty)return;
-    const batch=writeBatch(db);let claimedCount=0;
-    for(const d of snap.docs){
-      const g=d.data()||{},amt=Math.max(1,Number(g.amount)||1),fromName=g.fromName||"ผู้เล่น";
-      if(g.kind==="map_gem"&&GEM_TYPES[g.gemId]){mapGemInventory[g.gemId]=(mapGemInventory[g.gemId]||0)+amt;pushFeed(`🎁 รับ ${GEM_TYPES[g.gemId].name} ×${amt} จาก ${fromName}`,GEM_TYPES[g.gemId].color,GEM_TYPES[g.gemId].color)}
-      else if(g.kind==="meso"){state.mesos+=amt;pushFeed(`🎁 รับ +${amt.toLocaleString()} Meso จาก ${fromName}`,"#fef08a","#f59e0b")}
-      else if(g.kind==="hp_potion"||g.kind==="mp_potion"){const tier=POTION_TIERS[g.tier]?g.tier:"m";const bag=g.kind==="hp_potion"?state.hpPotions:state.mpPotions;bag[tier]=(bag[tier]||0)+amt;pushFeed(`🎁 รับ ${g.kind==="hp_potion"?"❤️ HP":"💙 MP"} (${POTION_TIERS[tier].label}) x${amt} จาก ${fromName}`,"#4ade80","#22c55e")}
-      else if(g.kind==="gear"){const item=GEAR_ITEMS[g.gearId];if(item){if(!ownedGear.includes(item.id)){ownedGear.push(item.id);pushFeed(`🎁 รับ ${item.icon} ${item.name} จาก ${fromName}`,"#e879f9","#c084fc")}else{state.mesos+=50000;pushFeed("🎁 ของซ้ำ แปลงเป็น +50,000 Meso","#fde047","#f59e0b")}}}
-      else if(g.kind==="exp100"){pushFeed(`🎁 รับสิทธิ์ EXP x100 (24 ชม.) จาก ${fromName}`,"#34d399","#10b981")}
-      else if(g.kind==="vip_7"||g.kind==="vip_30"){const days=g.kind==="vip_30"?30:7;pushFeed(`🎁 รับสิทธิ์ VIP ${days} วันจาก ${fromName}`,"#fde047","#f59e0b")}
-      batch.update(d.ref,{claimed:true,claimedAt:serverTimestamp()});claimedCount++;
+
+    const userRef=doc(db,"users",user.uid);
+    const result=await runTransaction(db,async(tx)=>{
+      const userSnap=await tx.get(userRef);
+      if(!userSnap.exists())throw Error("ไม่พบข้อมูลผู้เล่น");
+      const giftSnaps=await Promise.all(snap.docs.map(d=>tx.get(d.ref)));
+      const profile=userSnap.data()||{};
+      const gems=normalizeGemInventory(profile.mapGemInventory);
+      const hp=normalizePotions(profile.hpPotions);
+      const mp=normalizePotions(profile.mpPotions);
+      const gear=Array.isArray(profile.ownedGear)?profile.ownedGear.filter(id=>GEAR_ITEMS[id]):[];
+      let mesos=Math.max(0,Number(profile.mesos)||0);
+      let addedMeso=0,claimedCount=0,inventoryChanged=false;
+      const claimed=[];
+
+      for(let i=0;i<giftSnaps.length;i++){
+        const giftSnap=giftSnaps[i];
+        if(!giftSnap.exists())continue;
+        const g=giftSnap.data()||{};
+        if(g.claimed!==false)continue;
+        const amount=Math.max(1,Math.floor(Number(g.amount)||1));
+        if(!Number.isSafeInteger(amount))continue;
+
+        if(g.kind==="map_gem"){
+          if(!GEM_TYPES[g.gemId])continue;
+          gems[g.gemId]=(gems[g.gemId]||0)+amount;
+          inventoryChanged=true;
+        }else if(g.kind==="meso"){
+          // Firestore Rules currently limit a player's Meso increase to 5,000,000 per update.
+          if(addedMeso+amount>5000000)continue;
+          mesos+=amount;addedMeso+=amount;inventoryChanged=true;
+        }else if(g.kind==="hp_potion"||g.kind==="mp_potion"){
+          if(!POTION_TIERS[g.tier])continue;
+          const bag=g.kind==="hp_potion"?hp:mp;
+          bag[g.tier]=(bag[g.tier]||0)+amount;
+          inventoryChanged=true;
+        }else if(g.kind==="gear"){
+          const item=GEAR_ITEMS[g.gearId];
+          if(!item)continue;
+          if(!gear.includes(item.id))gear.push(item.id);
+          else{
+            if(addedMeso+50000>5000000)continue;
+            mesos+=50000;addedMeso+=50000;inventoryChanged=true;
+          }
+          inventoryChanged=true;
+        }else if(g.kind!=="exp100"&&g.kind!=="vip_7"&&g.kind!=="vip_30"){
+          continue;
+        }
+
+        claimed.push(giftSnap.ref);
+        claimedCount++;
+      }
+
+      if(!claimedCount)return {claimedCount:0,gems,hp,mp,gear,mesos,claimed:[]};
+
+      // Update player inventory and mark gifts claimed in one transaction:
+      // either both succeed, or neither does.
+      if(inventoryChanged){
+        tx.update(userRef,{
+          mapGemInventory:gems,
+          mesos,
+          hpPotions:hp,
+          mpPotions:mp,
+          ownedGear:gear
+        });
+      }
+      for(const ref of claimed){
+        tx.update(ref,{claimed:true,claimedAt:serverTimestamp()});
+      }
+      return {claimedCount,gems,hp,mp,gear,mesos,claimed};
+    });
+
+    if(result.claimedCount>0){
+      mapGemInventory=result.gems;
+      state.mesos=result.mesos;
+      state.hpPotions=result.hp;
+      state.mpPotions=result.mp;
+      ownedGear=result.gear;
+      for(const ref of result.claimed){
+        const gift=snap.docs.find(d=>d.ref.path===ref.path)?.data()||{};
+        const fromName=gift.fromName||"GM";
+        if(gift.kind==="map_gem"&&GEM_TYPES[gift.gemId]){
+          const g=GEM_TYPES[gift.gemId];
+          pushFeed(`🎁 รับ ${g.name} ×${gift.amount} จาก ${fromName}`,g.color,g.color);
+        }else if(gift.kind==="meso"){
+          pushFeed(`🎁 รับ +${Number(gift.amount||0).toLocaleString()} Meso จาก ${fromName}`,"#fef08a","#f59e0b");
+        }else if(gift.kind==="hp_potion"||gift.kind==="mp_potion"){
+          const label=gift.kind==="hp_potion"?"❤️ HP":"💙 MP";
+          pushFeed(`🎁 รับ ${label} (${POTION_TIERS[gift.tier]?.label||gift.tier}) ×${gift.amount} จาก ${fromName}`,"#4ade80","#22c55e");
+        }else if(gift.kind==="gear"){
+          const item=GEAR_ITEMS[gift.gearId];
+          pushFeed(item?`🎁 รับ ${item.icon} ${item.name} จาก ${fromName}`:`🎁 รับของขวัญจาก ${fromName}`,"#e879f9","#c084fc");
+        }else if(gift.kind==="exp100"){
+          pushFeed(`🎁 รับสิทธิ์ EXP x100 จาก ${fromName}`,"#34d399","#10b981");
+        }else if(gift.kind==="vip_7"||gift.kind==="vip_30"){
+          pushFeed(`🎁 รับสิทธิ์ VIP ${gift.kind==="vip_30"?30:7} วันจาก ${fromName}`,"#fde047","#f59e0b");
+        }
+      }
+      ui(true);
+      audioFx.playSfx("gift");
+      toast(`🎁 รับของขวัญแล้ว ${result.claimedCount} รายการ!`);
     }
-    if(claimedCount>0){await batch.commit();await save(true);ui(true);audioFx.playSfx("gift");toast(`🎁 รับของขวัญแล้ว ${claimedCount} รายการ!`)}
-  }catch(e){console.warn("claimPendingGifts:",e?.message||e)}finally{claimingGifts=false}
+  }catch(e){
+    console.warn("claimPendingGifts:",e?.message||e);
+  }finally{
+    claimingGifts=false;
+  }
 }
 
 async function touchPresence(online=true){
