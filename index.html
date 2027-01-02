@@ -1315,7 +1315,7 @@ function ui(force=false){
   const hpText=god?"∞ HP":`${Math.ceil(state.hp)}/${state.maxHp} HP`,mpText=god?"∞ MP":`${Math.ceil(state.mp)}/${state.maxMp} MP`;
   const expPctNum=state.level>=MAX_LEVEL?100:Math.max(0,Math.min(100,(100*state.exp)/Math.max(1,state.maxExp)));
   const titlePool=getTitleBuyPool();
-  const expText=state.level>=MAX_LEVEL?`MAX LV.${MAX_LEVEL} • EXP ซื้อฉายา ${titlePool.toLocaleString()}`:`${state.exp}/${state.maxExp} EXP (${expPctNum.toFixed(1)}%)`;
+  const expText=state.level>=MAX_LEVEL?`MAX LV.${MAX_LEVEL} • EXP สะสม ${titlePool.toLocaleString()}`:`${state.exp}/${state.maxExp} EXP (${expPctNum.toFixed(1)}%)`;
   const hpPct=Math.max(0,Math.min(100,(100*state.hp)/state.maxHp)).toFixed(1),mpPct=Math.max(0,Math.min(100,(100*state.mp)/state.maxMp)).toFixed(1),expPct=expPctNum.toFixed(1);
   const mobMaxHp=Math.round((currentMap?.hpBase||60)+((currentMap?.maxLv||20)-(currentMap?.minLv||1))*(currentMap?.hpStep||8.4));
   const uidText="UID: "+(user?user.uid:"-"),hpPotCount=totalPotions(state.hpPotions),mpPotCount=totalPotions(state.mpPotions);
@@ -1747,11 +1747,50 @@ function drawVipTag(px,py,now){
   ctx.restore();
 }
 
+function drawGodRgbPillar(px,py,now,hue){
+  const cx=px+20,bottomY=py+65,pillarH=Math.min(340,Math.max(180,py*0.72));
+  const pillarW=(innerWidth<640?44:62)+Math.sin(now*0.008)*8;
+  ctx.save();
+  ctx.globalCompositeOperation="lighter";
+
+  const beamGrad=ctx.createLinearGradient(cx,bottomY+6,cx,bottomY-pillarH);
+  beamGrad.addColorStop(0,`hsla(${(hue%360).toFixed(0)},100%,62%,0.78)`);
+  beamGrad.addColorStop(0.45,`hsla(${((hue+120)%360).toFixed(0)},100%,58%,0.38)`);
+  beamGrad.addColorStop(1,`hsla(${((hue+240)%360).toFixed(0)},100%,52%,0)`);
+  ctx.fillStyle=beamGrad;
+  ctx.fillRect(cx-pillarW/2,bottomY-pillarH,pillarW,pillarH+6);
+
+  const coreW=pillarW*0.36;
+  const coreGrad=ctx.createLinearGradient(cx,bottomY+4,cx,bottomY-pillarH*0.86);
+  coreGrad.addColorStop(0,"rgba(255,255,255,0.9)");
+  coreGrad.addColorStop(0.55,`hsla(${((hue+50)%360).toFixed(0)},100%,78%,0.35)`);
+  coreGrad.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=coreGrad;
+  ctx.fillRect(cx-coreW/2,bottomY-pillarH*0.86,coreW,pillarH*0.86);
+
+  const streaks=innerWidth<640?4:7;
+  for(let i=0;i<streaks;i++){
+    const p=((now*0.0014+i*(1/streaks))%1);
+    const ox=(Math.sin(i*2.35)*0.42)*pillarW;
+    const sy=bottomY-p*(pillarH*0.92);
+    const sLen=24+p*18;
+    ctx.strokeStyle=`hsla(${((hue+i*52)%360).toFixed(0)},100%,72%,${(1-p)*0.85})`;
+    ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(cx+ox,sy);ctx.lineTo(cx+ox,sy-sLen);ctx.stroke();
+  }
+
+  ctx.strokeStyle=`hsla(${(hue%360).toFixed(0)},100%,68%,0.95)`;
+  ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(cx,bottomY,pillarW*0.66,10,0,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+}
+
 function drawCharacter(px,py){
   const f=state.face,now=performance.now(),isMax=state.level>=MAX_LEVEL,isAwakened=state.level>=120,aura=ELEMENTS[playerElem]||ELEMENTS.fire;
   const eqWeapon=GEAR_ITEMS[equippedGear.weapon]||null,eqBack=GEAR_ITEMS[equippedGear.back]||null,eqAura=GEAR_ITEMS[equippedGear.aura]||null;
   const moving=keys.left||keys.right||(auto&&hasVip()),bob=state.grounded?(moving?Math.sin(state.runPhase)*2.5:Math.sin(now/300)*1.2):-3;
   const legSwing=state.grounded?(moving?Math.sin(state.runPhase)*6:0):5,atkSwing=state.atkAnim>0?Math.sin((1-state.atkAnim/0.24)*Math.PI):0,hue=(now*0.26)%360;
+  if(canGod())drawGodRgbPillar(px,py,now,hue*1.2);
   ctx.fillStyle="#0006";ctx.beginPath();ctx.ellipse(px+20,py+65,20,5.5,0,0,7);ctx.fill();
   if(equipFlashTimer>0){const p=1-(equipFlashTimer/0.75),radius=26+p*58,fHue=(equipFlashHue+p*240)%360;ctx.save();ctx.globalAlpha=(1-p)*0.95;ctx.strokeStyle=`hsl(${fHue.toFixed(0)}, 98%, 62%)`;ctx.lineWidth=7*(1-p)+2;ctx.beginPath();ctx.arc(px+20,py+34,radius,0,Math.PI*2);ctx.stroke();ctx.restore()}
   {const cx=px+20,cy=py+62,dashOffset=(now*0.075)%32;ctx.save();ctx.strokeStyle=eqAura?.rgb?`hsl(${hue.toFixed(0)},100%,60%)`:`rgb(${aura.ring1})`;ctx.lineWidth=4.2;ctx.lineDashOffset=-dashOffset;ctx.setLineDash([16,9]);ctx.beginPath();ctx.ellipse(cx,cy,40,13.5,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=eqAura?.rgb?`hsl(${((hue+180)%360).toFixed(0)},100%,68%)`:`rgb(${aura.ring2})`;ctx.lineWidth=3.6;ctx.lineDashOffset=dashOffset*1.25;ctx.setLineDash([11,11]);ctx.beginPath();ctx.ellipse(cx,cy,50,17,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
