@@ -662,78 +662,117 @@ export function createTownModule(deps) {
 
 
   function drawBuilding(x, y, w, h, roofColor, wallColor, title) {
-
     ctx.save();
-
-    ctx.fillStyle = "rgba(2,6,23,.28)";
-
-    ctx.fillRect(x + 8, y + 10, w, h);
+    const glow = 0.72 + 0.22 * Math.sin(time * 2.2 + x);
+    ctx.fillStyle = "rgba(2,6,23,.42)";
+    ctx.fillRect(x + 10, y + 12, w, h);
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(x - 7, y + h - 13, w + 14, 15);
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(x - 4, y + h - 13, w + 8, 3);
 
     ctx.fillStyle = wallColor;
-
     ctx.beginPath();
-
     roundRectPath(ctx, x, y, w, h, 10);
-
     ctx.fill();
+    ctx.strokeStyle = "rgba(180,134,55,.9)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x + 5, y + 5, w - 10, h - 19);
+    ctx.fillStyle = "rgba(30,41,59,.12)";
+    ctx.fillRect(x + 9, y + 9, w - 18, 9);
 
-    ctx.fillStyle = roofColor;
-
+    ctx.fillStyle = "#172554";
     ctx.beginPath();
-
-    ctx.moveTo(x - 14, y + 6);
-
-    ctx.lineTo(x + w / 2, y - 46);
-
-    ctx.lineTo(x + w + 14, y + 6);
-
+    ctx.moveTo(x - 18, y + 8);
+    ctx.lineTo(x + w / 2, y - 54);
+    ctx.lineTo(x + w + 18, y + 8);
     ctx.closePath();
-
     ctx.fill();
-
-    const glow = 0.75 + 0.25 * Math.sin(time * 2.2 + x);
-
-    ctx.fillStyle = `rgba(254,240,138,${glow})`;
+    ctx.fillStyle = roofColor;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y + 5);
+    ctx.lineTo(x + w / 2, y - 45);
+    ctx.lineTo(x + w + 12, y + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#fcd879";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y + 5);
+    ctx.lineTo(x + w / 2, y - 45);
+    ctx.lineTo(x + w + 12, y + 5);
+    ctx.stroke();
+    ctx.fillStyle = "#f8d477";
+    ctx.fillRect(x - 9, y + 5, w + 18, 5);
 
     for (let wx = x + 22; wx < x + w - 34; wx += 56) {
-
+      ctx.fillStyle = "#1e293b";
       ctx.beginPath();
-
-      roundRectPath(ctx, wx, y + 28, 28, 34, 5);
-
+      roundRectPath(ctx, wx - 3, y + 23, 34, 43, 8);
       ctx.fill();
-
+      ctx.fillStyle = `rgba(253,224,71,${glow})`;
+      ctx.beginPath();
+      roundRectPath(ctx, wx, y + 26, 28, 37, 6);
+      ctx.fill();
+      ctx.fillStyle = "rgba(125,211,252,.55)";
+      ctx.fillRect(wx + 12, y + 28, 3, 33);
+      ctx.fillRect(wx + 2, y + 43, 24, 3);
     }
 
-    ctx.fillStyle = "rgba(15,23,42,.92)";
-
-    ctx.strokeStyle = "#fbbf24";
-
-    ctx.lineWidth = 2;
-
+    const doorX = x + w / 2 - 19;
+    ctx.fillStyle = "#172554";
     ctx.beginPath();
-
-    roundRectPath(ctx, x + w / 2 - 74, y - 14, 148, 26, 8);
-
+    roundRectPath(ctx, doorX - 5, y + h - 70, 48, 70, 12);
     ctx.fill();
+    ctx.fillStyle = "#7c4a24";
+    ctx.beginPath();
+    roundRectPath(ctx, doorX, y + h - 65, 38, 65, 10);
+    ctx.fill();
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(doorX + 29, y + h - 33, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(doorX - 12, y + h - 5, 62, 5);
+    for (const cx of [x + 13, x + w - 19]) {
+      ctx.fillStyle = "#d6c49a";
+      ctx.fillRect(cx, y + 18, 7, h - 36);
+      ctx.fillStyle = "#f8d477";
+      ctx.fillRect(cx - 3, y + 15, 13, 5);
+      ctx.fillRect(cx - 3, y + h - 22, 13, 5);
+    }
 
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y - 45);
+    ctx.lineTo(x + w / 2, y - 77);
+    ctx.stroke();
+    ctx.fillStyle = "#7c3aed";
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y - 76);
+    ctx.lineTo(x + w / 2 + 25, y - 68);
+    ctx.lineTo(x + w / 2, y - 59);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#fcd879";
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.fillStyle = "#fde047";
-
+    ctx.fillStyle = "rgba(15,23,42,.94)";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    roundRectPath(ctx, x + w / 2 - 74, y - 14, 148, 26, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fde68a";
     ctx.font = "700 12px Kanit";
-
     ctx.textAlign = "center";
-
     ctx.textBaseline = "middle";
-
     ctx.fillText(title, x + w / 2, y - 1);
-
     ctx.restore();
-
   }
-
-
 
   function drawPlatforms(gY, cam) {
 
