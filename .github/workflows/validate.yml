@@ -1,0 +1,39 @@
+name: Validate Maplemini
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-project-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check JavaScript module syntax
+        run: |
+          set -e
+          for file in main.js config.js effects.js town.js scripts/validate-project.mjs tests/firestore-rules.test.mjs; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
+          done
+
+      - name: Validate project entry points and required game systems
+        run: node scripts/validate-project.mjs
+
+      - name: Install Firestore rules test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Test Firestore security rules in the emulator
+        run: npx firebase emulators:exec --only firestore --project demo-maplemini "npm run test:rules"
