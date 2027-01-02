@@ -27,7 +27,7 @@ export const ADMIN_EMAIL ="noom.eze@gmail.com";
 export const LIFETIME_TS =9999999999999;
 export const TRIAL_VIP_MS =24*60*60*1000;
 export const EXP100_GIFT_MS =24*60*60*1000;
-export const MAX_LEVEL =500;
+export const MAX_LEVEL =999;
 export const ONLINE_WINDOW_MS =105*1000;
 export const NEW_PLAYER_WINDOW_MS =24*60*60*1000;
 
@@ -87,10 +87,10 @@ export const CLASSES ={
 };
 
 export const ELEMENTS ={
-  fire:{id:"fire",name:"ไฟ",icon:"🔥",beats:"nature",weak:"water",core:"253,186,116",mid:"239,68,68",ring1:"251,146,60",ring2:"248,113,113",cape:"#dc2626",label:"MAX 500 · FLAME"},
-  water:{id:"water",name:"น้ำ",icon:"💧",beats:"fire",weak:"lightning",core:"224,242,254",mid:"56,189,248",ring1:"125,211,252",ring2:"14,165,233",cape:"#0284c7",label:"MAX 500 · FROST"},
-  nature:{id:"nature",name:"พืช",icon:"🌿",beats:"lightning",weak:"fire",core:"254,240,138",mid:"74,222,128",ring1:"52,211,153",ring2:"163,230,53",cape:"#16a34a",label:"MAX 500 · NATURE"},
-  lightning:{id:"lightning",name:"สายฟ้า",icon:"⚡",beats:"water",weak:"nature",core:"254,249,195",mid:"196,181,253",ring1:"250,204,21",ring2:"167,139,250",cape:"#7c3aed",label:"MAX 500 · STORM"}
+  fire:{id:"fire",name:"ไฟ",icon:"🔥",beats:"nature",weak:"water",core:"253,186,116",mid:"239,68,68",ring1:"251,146,60",ring2:"248,113,113",cape:"#dc2626",label:"MAX 999 · FLAME"},
+  water:{id:"water",name:"น้ำ",icon:"💧",beats:"fire",weak:"lightning",core:"224,242,254",mid:"56,189,248",ring1:"125,211,252",ring2:"14,165,233",cape:"#0284c7",label:"MAX 999 · FROST"},
+  nature:{id:"nature",name:"พืช",icon:"🌿",beats:"lightning",weak:"fire",core:"254,240,138",mid:"74,222,128",ring1:"52,211,153",ring2:"163,230,53",cape:"#16a34a",label:"MAX 999 · NATURE"},
+  lightning:{id:"lightning",name:"สายฟ้า",icon:"⚡",beats:"water",weak:"nature",core:"254,249,195",mid:"196,181,253",ring1:"250,204,21",ring2:"167,139,250",cape:"#7c3aed",label:"MAX 999 · STORM"}
 };
 
 export const POTION_TIERS ={
@@ -101,16 +101,16 @@ export const POTION_TIERS ={
 };
 
 export const MAPS =[
-  {id:TOWN_MAP_ID,name:"เมืองเฮเนซิส (4 ชั้น)",tier:"s",minLv:1,maxLv:500,hpBase:0,hpStep:0,mobAtk:0,exp:0,meso:0,elems:["fire","water","nature","lightning"],sky1:"#0ea5e9",sky2:"#fef3c7",hillFar:"#86efac",hillNear:"#34d399",ground:"#15803d",soil:"#78350f",grass:"#fde047",leaf:"#16a34a",prop:"meadow",mobs:[],isTown:true},
+  {id:TOWN_MAP_ID,name:"เมืองเฮเนซิส (4 ชั้น)",tier:"s",minLv:1,maxLv:999,hpBase:0,hpStep:0,mobAtk:0,exp:0,meso:0,elems:["fire","water","nature","lightning"],sky1:"#0ea5e9",sky2:"#fef3c7",hillFar:"#86efac",hillNear:"#34d399",ground:"#15803d",soil:"#78350f",grass:"#fde047",leaf:"#16a34a",prop:"meadow",mobs:[],isTown:true},
   {id:"henesys",name:"ทุ่งหญ้าเฮเนซิส 1",tier:"s",minLv:1,maxLv:20,hpBase:60,hpStep:8.4,mobAtk:1,exp:5,meso:12,elems:["nature","water"],sky1:"#38bdf8",sky2:"#dcfce7",hillFar:"#86efac",hillNear:"#4ade80",ground:"#15803d",soil:"#78350f",grass:"#86efac",leaf:"#16a34a",prop:"meadow",mobs:["slime","mushroom","emerald"]},
   {id:"ellinia",name:"ป่าเอลลิเนีย",tier:"s",minLv:21,maxLv:45,hpBase:420,hpStep:23,mobAtk:3,exp:22,meso:28,elems:["nature","lightning"],sky1:"#1e1b4b",sky2:"#2dd4bf",hillFar:"#0f766e",hillNear:"#115e59",ground:"#047857",soil:"#3f2e21",grass:"#5eead4",leaf:"#0d9488",prop:"forest",mobs:["bat","ghost","slime"]},
   {id:"perion",name:"ที่ราบสูงเพเรียน",tier:"m",minLv:46,maxLv:70,hpBase:1500,hpStep:66,mobAtk:7,exp:85,meso:55,elems:["fire","nature"],sky1:"#7c2d12",sky2:"#fde68a",hillFar:"#c2410c",hillNear:"#9a3412",ground:"#78350f",soil:"#451a03",grass:"#fbbf24",leaf:"#b45309",prop:"canyon",mobs:["scorpion","knight","mushroom"]},
   {id:"elnath",name:"ภูเขาหิมะเอลนาธ",tier:"l",minLv:71,maxLv:95,hpBase:4600,hpStep:150,mobAtk:12,exp:320,meso:100,elems:["water","lightning"],sky1:"#020617",sky2:"#7dd3fc",hillFar:"#475569",hillNear:"#64748b",ground:"#cbd5e1",soil:"#334155",grass:"#f8fafc",leaf:"#94a3b8",prop:"snow",mobs:["yeti","ghost","knight"]},
   {id:"leafre",name:"รังมังกรลีฟรี",tier:"xl",minLv:96,maxLv:120,hpBase:11000,hpStep:290,mobAtk:18,exp:1250,meso:180,elems:["fire","lightning"],sky1:"#1c0609",sky2:"#fb7185",hillFar:"#4c0519",hillNear:"#7f1d1d",ground:"#450a0a",soil:"#27090d",grass:"#f97316",leaf:"#b91c1c",prop:"dragon",mobs:["dragon","knight","scorpion"]},
   {id:"arcane",name:"ป้อมวิญญาณอาร์เคน",tier:"xl",minLv:120,reqLv:120,maxLv:190,hpBase:28000,hpStep:520,mobAtk:28,exp:2400,meso:320,elems:["lightning","water"],sky1:"#0f0524",sky2:"#6d28d9",hillFar:"#3b0764",hillNear:"#581c87",ground:"#2e1065",soil:"#1e1b4b",grass:"#c4b5fd",leaf:"#7c3aed",prop:"forest",mobs:["ghost","knight","dragon"]},
-  {id:"stormspire",name:"หุบเขาอัสนีคราม",tier:"xl",minLv:191,reqLv:120,maxLv:260,hpBase:68000,hpStep:980,mobAtk:40,exp:4200,meso:520,elems:["lightning","fire"],sky1:"#020617",sky2:"#0284c7",hillFar:"#1e3a8a",hillNear:"#0369a1",ground:"#0f172a",soil:"#020617",grass:"#38bdf8",leaf:"#0ea5e9",prop:"canyon",mobs:["knight","bat","dragon"]},
-  {id:"stargrave",name:"สุสานดาราต้องสาป",tier:"xl",minLv:261,reqLv:120,maxLv:330,hpBase:145000,hpStep:1850,mobAtk:55,exp:7200,meso:850,elems:["fire","water"],sky1:"#09040f",sky2:"#be123c",hillFar:"#4c0519",hillNear:"#312e81",ground:"#1f0b2e",soil:"#09040f",grass:"#fb7185",leaf:"#9f1239",prop:"snow",mobs:["yeti","ghost","dragon"]},
-  {id:"eternity",name:"บัลลังก์อนันตกาล",tier:"xl",minLv:331,reqLv:120,maxLv:500,hpBase:320000,hpStep:3600,mobAtk:75,exp:12500,meso:1500,elems:["fire","lightning"],sky1:"#0a0305",sky2:"#f59e0b",hillFar:"#451a03",hillNear:"#78350f",ground:"#27090d",soil:"#0a0305",grass:"#fde047",leaf:"#d97706",prop:"dragon",mobs:["dragon","knight","scorpion"]}
+  {id:"stormspire",name:"หุบเขาอัสนีคราม",tier:"xl",minLv:191,reqLv:191,maxLv:260,hpBase:68000,hpStep:980,mobAtk:40,exp:4200,meso:520,elems:["lightning","fire"],sky1:"#020617",sky2:"#0284c7",hillFar:"#1e3a8a",hillNear:"#0369a1",ground:"#0f172a",soil:"#020617",grass:"#38bdf8",leaf:"#0ea5e9",prop:"canyon",mobs:["knight","bat","dragon"]},
+  {id:"stargrave",name:"สุสานดาราต้องสาป",tier:"xl",minLv:261,reqLv:261,maxLv:330,hpBase:145000,hpStep:1850,mobAtk:55,exp:7200,meso:850,elems:["fire","water"],sky1:"#09040f",sky2:"#be123c",hillFar:"#4c0519",hillNear:"#312e81",ground:"#1f0b2e",soil:"#09040f",grass:"#fb7185",leaf:"#9f1239",prop:"snow",mobs:["yeti","ghost","dragon"]},
+  {id:"eternity",name:"บัลลังก์อนันตกาล",tier:"xl",minLv:331,reqLv:331,maxLv:999,hpBase:320000,hpStep:3600,mobAtk:75,exp:12500,meso:1500,elems:["fire","lightning"],sky1:"#0a0305",sky2:"#f59e0b",hillFar:"#451a03",hillNear:"#78350f",ground:"#27090d",soil:"#0a0305",grass:"#fde047",leaf:"#d97706",prop:"dragon",mobs:["dragon","knight","scorpion"]}
 ];
 
 export const BOSS_CONFIG ={
