@@ -35,21 +35,21 @@ const PLATFORMS = [
 
   // ชั้น 2
 
-  { id: "f2_west", tier: 2, x: 460, w: 460, offsetY: -125, color: "#0284c7", rail: "#7dd3fc" },
+  { id: "f2_west", tier: 2, x: 460, w: 460, offsetY: -125, color: "#123b65", rail: "#35e7ff" },
 
-  { id: "f2_mid", tier: 2, x: 1220, w: 480, offsetY: -125, color: "#0d9488", rail: "#5eead4" },
+  { id: "f2_mid", tier: 2, x: 1220, w: 480, offsetY: -125, color: "#173b59", rail: "#ff4fd8" },
 
-  { id: "f2_east", tier: 2, x: 1960, w: 520, offsetY: -125, color: "#4f46e5", rail: "#a5b4fc" },
+  { id: "f2_east", tier: 2, x: 1960, w: 520, offsetY: -125, color: "#26336a", rail: "#a78bfa" },
 
   // ชั้น 3
 
-  { id: "f3_west", tier: 3, x: 760, w: 440, offsetY: -245, color: "#d97706", rail: "#fde047" },
+  { id: "f3_west", tier: 3, x: 760, w: 440, offsetY: -245, color: "#49305f", rail: "#ffb84d" },
 
-  { id: "f3_east", tier: 3, x: 1620, w: 460, offsetY: -245, color: "#7c3aed", rail: "#ddd6fe" },
+  { id: "f3_east", tier: 3, x: 1620, w: 460, offsetY: -245, color: "#173b59", rail: "#35e7ff" },
 
   // ชั้น 4 (ดาดฟ้าสูงสุด)
 
-  { id: "f4_sky", tier: 4, x: 1180, w: 460, offsetY: -365, color: "#be123c", rail: "#fda4af" }
+  { id: "f4_sky", tier: 4, x: 1180, w: 460, offsetY: -365, color: "#512653", rail: "#ff4fd8" }
 
 ];
 
