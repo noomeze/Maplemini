@@ -979,6 +979,35 @@ function drawGodRgbPillar(px,py,now,hue){
   ctx.restore();
 }
 
+function drawOwnNameplate(px,py,now){
+  const isGM=Boolean(admin);
+  const rank=isGM?"👑 GM":getNobleTitle(state.level,playerGender);
+  const rankColor=getNobleColor(state.level,isGM);
+  const suffix=`  ${getTownDisplayName()} • LV.${state.level}`;
+  const cx=px+20,y=py-15;
+  ctx.save();
+  ctx.font="700 11px Kanit";
+  ctx.textAlign="left";
+  const rankWidth=ctx.measureText(rank).width;
+  const suffixWidth=ctx.measureText(suffix).width;
+  const w=rankWidth+suffixWidth+18,h=19,left=cx-w/2,top=y-10;
+  ctx.fillStyle="rgba(15,23,42,.94)";
+  ctx.beginPath();roundRectPath(ctx,left,top,w,h,6);ctx.fill();
+  if(isGM){
+    const hue=(now/18)%360;
+    const border=ctx.createLinearGradient(left,top,left+w,top+h);
+    for(let i=0;i<=6;i++)border.addColorStop(i/6,`hsl(${(hue+i*60)%360},100%,65%)`);
+    ctx.strokeStyle=border;ctx.lineWidth=2;ctx.shadowColor=`hsl(${hue},100%,65%)`;ctx.shadowBlur=8;
+  }else{
+    ctx.strokeStyle=rankColor;ctx.lineWidth=1.4;ctx.shadowColor=rankColor;ctx.shadowBlur=5;
+  }
+  ctx.beginPath();roundRectPath(ctx,left,top,w,h,6);ctx.stroke();ctx.shadowBlur=0;
+  const textX=cx-(rankWidth+suffixWidth)/2;
+  ctx.textBaseline="middle";ctx.fillStyle=rankColor;ctx.fillText(rank,textX,y);
+  ctx.fillStyle="#F8FAFC";ctx.fillText(suffix,textX+rankWidth,y);
+  ctx.restore();
+}
+
 function drawCharacter(px,py){
   const f=state.face,now=performance.now(),isMax=state.level>=MAX_LEVEL,isAwakened=state.level>=120,aura=ELEMENTS[playerElem]||ELEMENTS.fire;
   const eqWeapon=GEAR_ITEMS[equippedGear.weapon]||null,eqBack=GEAR_ITEMS[equippedGear.back]||null,eqAura=GEAR_ITEMS[equippedGear.aura]||null;
@@ -1000,6 +1029,7 @@ function drawCharacter(px,py){
   ctx.save();ctx.translate(px+20+f*11,py+34+bob);ctx.rotate(f*(0.25-atkSwing*1.35));rounded(-4,-3,13,7,3,"#fde68a");rounded(12,-7,3,14,1.5,eqWeapon?wPal.color:"#fbbf24");ctx.fillStyle=eqWeapon?wPal.glow:(isMax||canGod()?"#fef08a":"#e2e8f0");ctx.beginPath();ctx.moveTo(15,-5);ctx.lineTo(eqWeapon?(52+Math.min(18,wPlus*1.1)):44,-1);ctx.lineTo(15,5);ctx.closePath();ctx.fill();ctx.restore();
   pixelFx.render(ctx,px,py,f);
   drawTitleTag(px,py,now);
+  drawOwnNameplate(px,py,now);
   drawVipTag(px,py,now);
 }
 
