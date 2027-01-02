@@ -1279,7 +1279,22 @@ function draw(){
     drawCharacter(state.x-cam,state.y);
     town.drawForegroundProps(cam);
   }else{
-    for(const m of mobs)drawMonster(m);drawDrops();drawParticles();drawCharacter(state.x-cam,state.y);
+    // Keep player rendering independent from monster cosmetics.
+    for(const m of mobs){
+      try{drawMonster(m)}
+      catch(err){
+        console.error("Monster render skipped:",m?.id||m?.type||"unknown",err);
+        try{
+          ctx.save();
+          ctx.fillStyle="#64748b";ctx.strokeStyle="#e2e8f0";ctx.lineWidth=2;
+          ctx.beginPath();ctx.arc(m.x-cam+(m.w||40)/2,m.y+(m.h||40)/2,Math.max(10,Math.min(m.w||40,m.h||40)/2),0,Math.PI*2);
+          ctx.fill();ctx.stroke();ctx.restore();
+        }catch(fallbackErr){console.error("Monster fallback render failed:",fallbackErr)}
+      }
+    }
+    try{drawDrops()}catch(err){console.error("Drop render skipped:",err)}
+    try{drawParticles()}catch(err){console.error("Particle render skipped:",err)}
+    drawCharacter(state.x-cam,state.y);
   }
   for(const t of texts){
     ctx.save();
