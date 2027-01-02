@@ -430,76 +430,90 @@
   </div>
 </div>
 
-<div id="adminModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-3">
-  <div class="glass rounded-2xl p-4 w-full max-w-md space-y-2 max-h-[90vh] overflow-y-auto">
-    <div class="flex justify-between items-center"><div><b class="text-purple-300 text-base">🛡️ GM Control Center</b><div class="text-[10px] text-slate-400">เครื่องมือดูแลเกม • ทดสอบระบบ • จัดการโลกและตัวละคร</div></div><button type="button" id="closeAdmin">✕</button></div>
-    <div class="flex items-center justify-between rounded-xl bg-slate-900/90 border border-amber-400/40 px-3 py-2">
-      <div>
-        <div class="text-xs font-bold text-amber-300">⚡ โหมดทดสอบการต่อสู้ (God Mode)</div>
-        <div class="text-[10px] text-slate-400">อมตะและเพิ่มพลังโจมตี ใช้ทดสอบการต่อสู้</div>
+<div id="adminModal" class="hidden fixed inset-0 z-40 bg-[#050816]/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="gm-shell relative w-full max-w-2xl max-h-[96dvh] sm:max-h-[92vh] overflow-hidden rounded-t-[1.8rem] sm:rounded-[1.8rem] border border-amber-200/25 bg-[#0b1020] text-slate-100 shadow-[0_24px_90px_rgba(0,0,0,.75)]">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-br from-violet-500/20 via-transparent to-amber-300/10"></div>
+    <div class="relative flex max-h-[96dvh] sm:max-h-[92vh] flex-col">
+      <div class="shrink-0 border-b border-white/10 px-4 pb-3 pt-4 sm:px-6 sm:pt-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex min-w-0 items-center gap-3">
+            <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-amber-200/30 bg-gradient-to-br from-amber-300/20 to-violet-500/20 text-2xl shadow-[0_0_28px_rgba(245,197,92,.12)]">♛</div>
+            <div class="min-w-0">
+              <div class="text-[10px] font-extrabold uppercase tracking-[.28em] text-amber-200/80">MapleStory Mini • Overseer</div>
+              <div class="truncate text-xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-yellow-300 to-violet-200 sm:text-2xl">GM Control Center</div>
+              <div class="text-[11px] text-slate-400">ศูนย์ควบคุมโลก • ทดสอบระบบ • ดูแลผู้เล่น</div>
+            </div>
+          </div>
+          <button type="button" id="closeAdmin" aria-label="ปิด GM Control Center" class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-lg text-slate-300 transition hover:border-amber-200/40 hover:bg-white/10 hover:text-white">✕</button>
+        </div>
+        <div class="mt-3 flex items-center gap-2 text-[10px]">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 font-bold text-emerald-200"><span class="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7]"></span> GM ACCESS</span>
+          <span class="rounded-full border border-violet-300/20 bg-violet-400/10 px-2.5 py-1 text-violet-200">MOBILE READY</span>
+          <span class="ml-auto text-slate-500">เครื่องมือผู้ดูแล</span>
+        </div>
       </div>
-      <button type="button" id="godBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">OFF</button>
-    </div>
-    <div class="flex items-center justify-between rounded-xl bg-slate-900/90 border border-emerald-400/40 px-3 py-2">
-      <div>
-        <div class="text-xs font-bold text-emerald-300">🚀 EXP x100 (เฉพาะ GM)</div>
-        <div class="text-[10px] text-slate-400">เปิด/ปิดตัวคูณ EXP สำหรับทดสอบการเติบโตของตัวละคร</div>
+
+      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6">
+        <section class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div class="flex items-center justify-between gap-3 rounded-2xl border border-violet-300/25 bg-gradient-to-r from-violet-500/15 to-slate-900/70 p-3">
+            <div class="min-w-0"><div class="text-xs font-extrabold text-violet-200">⚔️ GOD MODE</div><div class="mt-0.5 text-[10px] leading-relaxed text-slate-400">อมตะและเพิ่มพลังโจมตีสำหรับทดสอบ</div></div>
+            <button type="button" id="godBtn" class="min-w-14 rounded-xl border border-white/10 bg-slate-700 px-3 py-2 text-xs font-extrabold text-white shadow-lg">OFF</button>
+          </div>
+          <div class="flex items-center justify-between gap-3 rounded-2xl border border-emerald-300/25 bg-gradient-to-r from-emerald-500/15 to-slate-900/70 p-3">
+            <div class="min-w-0"><div class="text-xs font-extrabold text-emerald-200">✦ EXP BOOST ×100</div><div class="mt-0.5 text-[10px] leading-relaxed text-slate-400">ตัวคูณ EXP เฉพาะการทดสอบ GM</div></div>
+            <button type="button" id="exp100Btn" class="min-w-14 rounded-xl border border-white/10 bg-slate-700 px-3 py-2 text-xs font-extrabold text-white shadow-lg">OFF</button>
+          </div>
+        </section>
+
+        <section class="space-y-2">
+          <div class="flex items-center justify-between"><div class="text-xs font-extrabold tracking-wide text-amber-200">01 / CHARACTER LAB</div><span class="text-[10px] text-slate-500">ตัวละครและทรัพยากร</span></div>
+          <div class="rounded-2xl border border-amber-200/15 bg-white/[.035] p-3 sm:p-4">
+            <div class="mb-3 flex items-center gap-2"><span class="text-lg">✧</span><div class="text-xs font-bold text-slate-200">เครื่องมือทดสอบตัวละคร</div></div>
+            <div class="grid grid-cols-2 gap-2 text-[11px] font-extrabold sm:grid-cols-3">
+              <button type="button" id="cheatMeso1m" class="rounded-xl border border-amber-200/20 bg-amber-300/10 py-3 text-amber-100 transition active:scale-[.98]">＋ 1M MESO</button>
+              <button type="button" id="cheatMeso50m" class="rounded-xl border border-amber-200/20 bg-amber-300/10 py-3 text-amber-100 transition active:scale-[.98]">＋ 50M MESO</button>
+              <button type="button" id="cheatExp100k" class="rounded-xl border border-emerald-200/20 bg-emerald-400/10 py-3 text-emerald-100 transition active:scale-[.98]">＋ 100K EXP BANK</button>
+              <button type="button" id="cheatMaxLv" class="rounded-xl border border-cyan-200/20 bg-cyan-400/10 py-3 text-cyan-100 transition active:scale-[.98]">LEVEL MAX 999</button>
+              <button type="button" id="cheatPots" class="rounded-xl border border-rose-200/20 bg-rose-400/10 py-3 text-rose-100 transition active:scale-[.98]">ยา HP / MP ×100</button>
+              <button type="button" id="cheatAllGear15" class="rounded-xl border border-fuchsia-200/20 bg-fuchsia-400/10 py-3 text-fuchsia-100 transition active:scale-[.98]">อุปกรณ์ +15 ครบชุด</button>
+              <button type="button" id="cheatAllTitles" class="rounded-xl border border-indigo-200/20 bg-indigo-400/10 py-3 text-indigo-100 transition active:scale-[.98] sm:col-span-3">ปลดล็อกฉายาทั้งหมด</button>
+            </div>
+          </div>
+          <button type="button" id="resetLevelBtn" class="w-full rounded-xl border border-rose-300/25 bg-rose-500/10 px-3 py-3 text-left text-xs font-extrabold text-rose-200 transition hover:bg-rose-500/15">⚠ รีเซตตัวละครกลับ LV.1 <span class="mt-0.5 block text-[10px] font-normal text-rose-200/60">ล้าง EXP / EXP ธนาคาร / สเตตัส / ฉายา</span></button>
+        </section>
+
+        <section class="space-y-2">
+          <div class="flex items-center justify-between"><div class="text-xs font-extrabold tracking-wide text-cyan-200">02 / WORLD CONTROL</div><span class="text-[10px] text-slate-500">จัดการแผนที่และบอส</span></div>
+          <div class="rounded-2xl border border-cyan-200/15 bg-cyan-400/[.045] p-3 sm:p-4">
+            <div class="mb-2 text-xs font-bold text-cyan-100">🗺️ วาร์ปไปยังแผนที่ (GM เข้าได้ทุกแมพ)</div>
+            <div class="flex gap-2">
+              <select id="mapSelect" class="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#080d19] px-3 py-3 text-xs text-slate-100 outline-none focus:border-cyan-300/50"></select>
+              <button type="button" id="warpMapBtn" class="shrink-0 rounded-xl border border-cyan-200/30 bg-cyan-300 px-5 py-3 text-xs font-extrabold text-slate-950 shadow-[0_5px_22px_rgba(34,211,238,.15)]">วาร์ป</button>
+            </div>
+            <button type="button" id="cheatSpawnBoss" class="mt-2 w-full rounded-xl border border-orange-200/20 bg-orange-400/10 py-3 text-xs font-extrabold text-orange-100">♜ เรียกบอสประจำแมพ</button>
+          </div>
+        </section>
+
+        <section class="space-y-2">
+          <div class="flex items-center justify-between"><div class="text-xs font-extrabold tracking-wide text-fuchsia-200">03 / PLAYER SERVICES</div><span class="text-[10px] text-slate-500">ดูแลผู้เล่นและ VIP</span></div>
+          <div class="space-y-3 rounded-2xl border border-fuchsia-200/15 bg-fuchsia-400/[.04] p-3 sm:p-4">
+            <div><label for="targetUid" class="mb-1.5 block text-[11px] font-bold text-slate-300">UID ผู้เล่นเป้าหมาย <span class="font-normal text-slate-500">(เว้นว่าง = บัญชีตัวเอง)</span></label><input id="targetUid" class="w-full rounded-xl border border-white/10 bg-[#080d19] p-3 text-xs text-white placeholder:text-slate-600 outline-none focus:border-fuchsia-300/50" placeholder="กรอก UID ผู้เล่น"></div>
+            <button type="button" id="grantExpGiftBtn" class="w-full rounded-xl border border-emerald-200/20 bg-emerald-400/10 p-3 text-xs font-extrabold text-emerald-100">🎁 มอบ EXP ×100 เป็นเวลา 24 ชั่วโมง</button>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="vipTierSelect" class="min-w-0 rounded-xl border border-white/10 bg-[#080d19] p-3 text-[11px] text-slate-100"><option value="1">VIP ขั้น 1 (EXP x2)</option><option value="2">VIP ขั้น 2 (EXP x5)</option><option value="3">VIP ขั้น 3 (EXP x10)</option><option value="4">VIP ขั้น 4 (EXP x20)</option><option value="5">VIP ขั้น 5 (EXP x35)</option><option value="6">VIP ขั้น 6 (EXP x60)</option><option value="7">VIP ขั้น 7 (EXP x100)</option></select>
+              <select id="vipPlan" class="min-w-0 rounded-xl border border-white/10 bg-[#080d19] p-3 text-[11px] text-slate-100"><option value="30">VIP 30 วัน</option><option value="7">VIP 7 วัน</option><option value="lifetime">VIP ตลอดชีพ</option><option value="revoke">ถอด VIP</option></select>
+            </div>
+            <button type="button" id="grantVip" class="w-full rounded-xl border border-amber-200/30 bg-gradient-to-r from-amber-300 to-yellow-500 p-3 text-xs font-extrabold text-slate-950 shadow-[0_6px_24px_rgba(245,190,70,.12)]">ยืนยันจัดการ VIP</button>
+            <div class="border-t border-white/10 pt-3">
+              <div class="mb-2 flex items-center justify-between"><div class="text-xs font-bold text-slate-200">📨 คิวตรวจสอบสลิป</div><button type="button" id="refreshSlips" class="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-bold text-slate-300">↻ โหลดคิวคำขอ</button></div>
+              <div id="slipQueue" class="max-h-52 space-y-2 overflow-auto text-xs"></div>
+            </div>
+          </div>
+        </section>
+        <p id="adminStatus" role="status" aria-live="polite" class="rounded-xl border border-cyan-200/15 bg-cyan-300/[.06] p-3 text-xs text-cyan-100"></p>
       </div>
-      <button type="button" id="exp100Btn" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-extrabold">OFF</button>
+      <div class="shrink-0 border-t border-white/10 bg-[#090e1b]/95 px-4 py-2 text-center text-[10px] text-slate-500 sm:px-6">MAPLEMINI • GAME MASTER TOOLS</div>
     </div>
-    <div class="text-xs font-extrabold text-amber-300 pt-1">🧰 เครื่องมือทดสอบและปรับแต่งตัวละคร</div>
-    <div class="rounded-xl bg-slate-900/95 border border-fuchsia-400/50 p-2.5 space-y-2">
-      <div class="text-xs font-extrabold text-fuchsia-300">🧪 เครื่องมือ GM</div>
-      <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
-        <button type="button" id="cheatMeso1m" class="rounded-lg bg-amber-400 text-slate-950 py-1.5">+1M Meso</button>
-        <button type="button" id="cheatMeso50m" class="rounded-lg bg-amber-500 text-slate-950 py-1.5">+50M Meso</button>
-        <button type="button" id="cheatExp100k" class="rounded-lg bg-emerald-400 text-slate-950 py-1.5">+100K EXP ธนาคาร</button>
-        <button type="button" id="cheatMaxLv" class="rounded-lg bg-cyan-400 text-slate-950 py-1.5">ตั้งเป็น LV.MAX</button>
-        <button type="button" id="cheatPots" class="rounded-lg bg-rose-500 text-white py-1.5">ยา HP/MP x100</button>
-        <button type="button" id="cheatSpawnBoss" class="rounded-lg bg-orange-500 text-slate-950 py-1.5">เสกบอสทันที</button>
-      </div>
-      <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
-        <button type="button" id="cheatAllGear15" class="rounded-lg bg-fuchsia-500 text-white py-1.5">ของครบ +15 & กันแตก</button>
-        <button type="button" id="cheatAllTitles" class="rounded-lg bg-indigo-500 text-white py-1.5">ปลดล็อกฉายาทั้งหมด</button>
-      </div>
-    </div>
-    <button type="button" id="resetLevelBtn" class="w-full rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-extrabold py-2 text-xs">
-      ⚠️ รีเซตตัวละครกลับ LV.1 (ล้าง EXP/สเตตัส)
-    </button>
-    <div class="text-xs font-extrabold text-cyan-300 pt-1">🌍 การจัดการโลกเกม</div>
-    <div class="rounded-xl bg-slate-900/90 border border-cyan-400/30 p-2 space-y-1.5">
-      <div class="text-xs font-bold text-cyan-300">🗺️ จัดการแผนที่ (GM วาร์ปได้ทุกแมพ)</div>
-      <div class="flex gap-1.5">
-        <select id="mapSelect" class="flex-1 rounded-lg bg-slate-950 border border-slate-600 p-1.5 text-xs"></select>
-        <button type="button" id="warpMapBtn" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs">วาป</button>
-      </div>
-    </div>
-    <div class="text-xs font-extrabold text-cyan-300">🎁 ดูแลผู้เล่นและสิทธิ์ VIP</div>
-    <input id="targetUid" class="w-full rounded-lg bg-slate-900 border border-slate-600 p-2 text-xs" placeholder="UID ผู้เล่น (เว้นว่าง = บัญชีตัวเอง)">
-    <button type="button" id="grantExpGiftBtn" class="w-full rounded-lg bg-emerald-400 text-slate-950 font-extrabold p-2 text-xs">
-      🎁 มอบของขวัญ EXP x100 (24 ชม.) ให้ผู้เล่น
-    </button>
-    <div class="grid grid-cols-2 gap-1.5">
-      <select id="vipTierSelect" class="rounded-lg bg-slate-900 border border-slate-600 p-2 text-xs">
-        <option value="1">VIP ขั้น 1 (EXP x2)</option>
-        <option value="2">VIP ขั้น 2 (EXP x5)</option>
-        <option value="3">VIP ขั้น 3 (EXP x10)</option>
-        <option value="4">VIP ขั้น 4 (EXP x20)</option>
-        <option value="5">VIP ขั้น 5 (EXP x35)</option>
-        <option value="6">VIP ขั้น 6 (EXP x60)</option>
-        <option value="7">VIP ขั้น 7 (EXP x100)</option>
-      </select>
-      <select id="vipPlan" class="rounded-lg bg-slate-900 border border-slate-600 p-2 text-xs">
-        <option value="30">VIP 30 วัน</option>
-        <option value="7">VIP 7 วัน</option>
-        <option value="lifetime">VIP ตลอดชีพ</option>
-        <option value="revoke">ถอด VIP</option>
-      </select>
-    </div>
-    <button type="button" id="grantVip" class="w-full rounded-lg bg-amber-400 text-slate-950 font-bold p-2">อนุมัติ VIP</button>
-    <button type="button" id="refreshSlips" class="w-full rounded-lg bg-slate-700 p-2 text-xs">โหลดคิวคำขอ</button>
-    <div id="slipQueue" class="max-h-52 overflow-auto text-xs space-y-2"></div>
-    <p id="adminStatus" class="text-xs text-cyan-300"></p>
   </div>
 </div>
 
