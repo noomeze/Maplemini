@@ -1043,7 +1043,7 @@ export function createTownModule(deps) {
       ctx.fillStyle = "rgba(125,211,252,.62)";
       for (let wy = top + 18; wy < horizon - 12; wy += 24) {
         for (let wx2 = x + 18; wx2 < x + width - 10; wx2 += 25) {
-          const seed = Math.floor((wx + wx2 + wy) * 0.13);
+          const seed = Math.floor((wx + (wx2 - x) + wy) * 0.13);
           if (Math.sin(seed * 12.9898) > -0.12) ctx.fillRect(wx2, wy, 9, 3);
         }
       }
