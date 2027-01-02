@@ -2040,11 +2040,10 @@ function draw(){
   ctx.drawImage(bgCanvas,-cam,0,worldW,bgCanvas.height);
   for(const ap of ambientParticles){const ax=ap.x-cam;if(ax<-20||ax>innerWidth+20)continue;ctx.save();ctx.globalAlpha=currentMap.prop==="snow"?0.72:0.5;ctx.fillStyle=currentMap.prop==="snow"?"#f8fafc":currentMap.prop==="dragon"?"#fb923c":"#fef08a";ctx.beginPath();ctx.arc(ax,ap.y,ap.r,0,7);ctx.fill();ctx.restore()}
   if(currentMap?.isTown){
-    town.drawDecor(groundY(),cam);
-    town.drawPeers(cam);
+    town.drawBackgroundProps(cam);
+    town.drawPeers(cam,drawCharacter);
     drawCharacter(state.x-cam,state.y);
-  }
-
+    town.drawForegroundProps(cam);
   }else{
     for(const m of mobs)drawMonster(m);drawDrops();drawParticles();drawCharacter(state.x-cam,state.y);
   }
