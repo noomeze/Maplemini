@@ -450,10 +450,18 @@ async function claimPendingGifts(){
   }
 }
 
+async function syncPublicPlayerProfile(online=true){
+  if(!user)return;
+  const ref=doc(db,"public_players",user.uid);
+  const payload={nickname:getTownDisplayName(),gender:playerGender,classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,online:Boolean(online),isGM:Boolean(admin),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()};
+  try{await getDoc(ref);const snap=await getDoc(ref);if(!snap.exists())payload.createdAt=serverTimestamp()}catch(_){}
+  await setDoc(ref,payload,{merge:true});
+}
 async function touchPresence(online=true){
   if(!user)return;
   const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
   try{await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),gender:playerGender,classId:playerClass,element:playerElem,level:Math.min(MAX_LEVEL,state.level),mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,online:Boolean(online),lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true})}catch(_){}
+  try{await syncPublicPlayerProfile(online)}catch(error){console.warn("Public roster sync failed:",error?.message||error)}
 }
 function startPresenceLoop(){stopPresenceLoop();touchPresence(true);presenceTimer=setInterval(()=>{if(user&&!document.hidden){touchPresence(true);refreshPlayersRoster(true)}},45000)}
 function stopPresenceLoop(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}}
@@ -463,7 +471,7 @@ async function refreshPlayersRoster(silent=true){
   await claimPendingGifts();
   const listEl=$("playersList"),sumEl=$("playersSummary"),noteEl=$("playersNote");
   try{
-    const snap=await getDocs(query(collection(db,"users"),orderBy("lastSeen","desc"),limit(40)));
+    const snap=await getDocs(query(collection(db,"public_players"),orderBy("lastSeen","desc"),limit(40)));
     const now=Date.now(),rows=[];
     for(const d of snap.docs){
       const data=d.data()||{},seenMs=toMillis(data.lastSeen)||toMillis(data.updatedAt),createdMs=toMillis(data.createdAt);
@@ -1672,6 +1680,7 @@ async function save(force=false){
   try{
     const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
     await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),gender:playerGender,email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked,elemLocked,classSwapTokens,elemSwapTokens,classSwapCount,elemSwapCount,titleId:state.titleId,unlockedTitles,titleExpSpent,mapGemInventory,ownedGear,equippedGear,gearEnhance,enhanceShields,useEnhanceShield,level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,overExp:state.overExp||0,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,def:state.def||0,reflect:state.reflect||0,mesos:state.mesos,hpPotions:state.hpPotions,mpPotions:state.mpPotions,statUpgrades:state.statUpgrades,mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,vipTier,vipUntil,trialVipGranted,online:true,lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+    try{await syncPublicPlayerProfile(true)}catch(profileError){console.warn("Public roster sync failed:",profileError?.message||profileError)}
     if(force)toast("บันทึกแล้ว");
   }catch(e){if(force)toast("บันทึกไม่สำเร็จ: "+(e?.message||e))}finally{saving=false}
 }
@@ -1707,9 +1716,7 @@ async function loadUser(){
   if(totalPotions(state.hpPotions)===0&&totalPotions(state.mpPotions)===0){state.hpPotions.s=5;state.mpPotions.s=5}
   vipUntil=d.vipUntil||0;vipTier=Math.max(0,Math.min(7,Number(d.vipTier)||(vipUntil>0?1:0)));trialVipGranted=Boolean(d.trialVipGranted);
   exp100Until=Number(d.exp100Until)||0;
-  const isAdminEmail=!user.isAnonymous&&(user.email||"").toLowerCase()===ADMIN_EMAIL;
-  let isAdminClaim=false;try{const tok=await user.getIdTokenResult();isAdminClaim=Boolean(tok.claims?.admin)}catch(_){}
-  admin=isAdminEmail||isAdminClaim;if(admin){try{await setDoc(doc(db,"users",user.uid),{isGM:true},{merge:true})}catch(e){console.warn("GM badge sync failed:",e?.code||e?.message||e)}}$("adminBtn").classList.toggle("hidden",!admin);
+  admin=!user.isAnonymous&&(user.email||"").toLowerCase()===ADMIN_EMAIL&&user.emailVerified===true;if(admin){try{await setDoc(doc(db,"users",user.uid),{isGM:true},{merge:true})}catch(e){console.warn("GM badge sync failed:",e?.code||e?.message||e)}}$("adminBtn").classList.toggle("hidden",!admin);
   if(!admin){godMode=false;exp100Mode=false;manualWarpMapId=""}syncGodButton();
   const savedMap=d.mapId||"henesys",targetMapId=initMapParam||savedMap;
   if(targetMapId===TOWN_MAP_ID){applyMap(TOWN_MAP_ID,true,true);if(typeof d.townX==="number")state.x=Math.max(120,Math.min(TOWN_WIDTH-120,d.townX));if(d.townFace===1||d.townFace===-1)state.face=d.townFace;if(typeof d.townOffsetY==="number")town.setSpawnOffsetY(d.townOffsetY)}  
