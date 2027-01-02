@@ -640,7 +640,7 @@ $("buyShieldBtn").onclick=async()=>{if(state.mesos<SHIELD_PRICE){$("enhanceStatu
 
 function renderTitleModal(){
   syncUnlockedTitle();const pool=getTitleBuyPool();
-  $("titleSummary").textContent=`EXP ใช้ซื้อได้: ${pool.toLocaleString()} (สะสม ${Number(state.overExp||0).toLocaleString()} + ปัจจุบัน ${Number(state.exp||0).toLocaleString()})`;
+  $("titleSummary").textContent=`EXP สำหรับซื้อฉายา: ${pool.toLocaleString()} (EXP อัปเลเวลที่ยังใช้ได้)`;
   const box=$("titleList");box.replaceChildren();
   for(const t of TITLES){
     const owned=isTitleOwned(t.id),active=state.titleId===t.id,canAfford=pool>=(t.costExp||0),btn=document.createElement("button");btn.type="button";
