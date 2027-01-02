@@ -681,11 +681,11 @@ function drawDrops(){
 }
 function drawParticles(){for(const p of particles){ctx.save();ctx.globalAlpha=Math.max(0,p.life/.7);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x-cam,p.y,p.r,0,7);ctx.fill();ctx.restore()}}
 function drawMonster(m){
-  const isBoss=m.rank==="boss",isMini=m.rank==="mini",scale=isBoss?2.85:isMini?1.95:1,now=performance.now(),x=m.x-cam,y=m.y,b=Math.sin(now/180+m.x)*(isBoss?6:isMini?4.5:3),cx=x+m.w/2;
+  const isBoss=m.rank==="boss",isMini=m.rank==="mini",baseScale=isBoss?2.85:isMini?1.95:1,shapeX=({bat:1.48,dragon:1.52,scorpion:1.42,knight:1.28,yeti:1.38,mushroom:1.24,ghost:1.18,slime:1.22,emerald:1.22}[m.type]||1.25),shapeY=({bat:1.16,dragon:1.42,scorpion:1.38,knight:1.36,yeti:1.32,mushroom:1.48,ghost:1.32,slime:1.18,emerald:1.2}[m.type]||1.25),visualBoost=isBoss?1.06:isMini?1.16:1.34,now=performance.now(),x=m.x-cam,y=m.y,b=Math.sin(now/180+m.x)*(isBoss?6:isMini?4.5:3),cx=x+m.w/2;
   const blink=((Math.floor(now/1900+m.x)%11)===0),liteGodRing=innerWidth<640&&canGod();
   ctx.save();
   if(isBoss||isMini){const auraR=isBoss?118:76,glow=ctx.createRadialGradient(cx,y+m.h*0.55,10,cx,y+m.h*0.55,auraR);glow.addColorStop(0,isBoss?"rgba(251,191,36,0.34)":"rgba(244,114,182,0.28)");glow.addColorStop(1,"rgba(15,23,42,0)");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,y+m.h*0.55,auraR,0,Math.PI*2);ctx.fill();ctx.save();ctx.translate(cx,y+m.h*0.55);if(!liteGodRing)ctx.rotate(now/(isBoss?650:900)*(isBoss?1:-1));ctx.strokeStyle=isBoss?"rgba(251,191,36,0.95)":"rgba(244,114,182,0.88)";ctx.lineWidth=isBoss?4:2.5;if(!liteGodRing)ctx.setLineDash(isBoss?[18,10]:[10,8]);ctx.beginPath();ctx.ellipse(0,0,m.w*0.64,m.h*0.58,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
-  ctx.translate(cx,y+m.h);ctx.scale(scale,scale);ctx.translate(-23,-42);ctx.fillStyle="#0006";ctx.beginPath();ctx.ellipse(23,44,24,6,0,0,7);ctx.fill();
+  ctx.translate(cx,y+m.h);ctx.scale(baseScale*visualBoost*shapeX,baseScale*visualBoost*shapeY);ctx.translate(-23,-42);ctx.fillStyle="#0006";ctx.beginPath();ctx.ellipse(23,44,24,6,0,0,7);ctx.fill();
   const palette={slime:"#4ade80",emerald:"#10b981",mushroom:"#fb923c",scorpion:"#d97706",yeti:"#f1f5f9",bat:"#7c3aed",ghost:"#e2e8f0",knight:"#64748b",dragon:"#ef4444"};
   const baseC=isBoss?"#dc2626":isMini?"#a855f7":(palette[m.type]||"#60a5fa"),c=(m.hitFlash>0)?"#ffffff":baseC;
   // Distinct layered silhouettes; rendering only (no physics or gameplay changes).
