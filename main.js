@@ -249,29 +249,62 @@ $("confirmSendGiftBtn").onclick=async()=>{
     else if(cat==="potion"){const [k,t]=itemVal.split(":");const bag=k==="hp"?state.hpPotions:state.mpPotions;if((bag?.[t]||0)<amount)throw Error("ยาไม่พอ");bag[t]-=amount;payload={kind:`${k}_potion`,tier:t,amount};feedLabel=`${k==="hp"?"❤️ HP":"💙 MP"} (${POTION_TIERS[t].label}) x${amount}`}
     else if(cat==="gear"){const g=GEAR_ITEMS[itemVal];if(!g||!ownedGear.includes(itemVal))throw Error("ไม่พบอุปกรณ์");const st=getEnhancedStats(g);if(equippedGear[g.slot]===itemVal){equippedGear[g.slot]=null;state.maxHp=Math.max(120,state.maxHp-st.hpBonus);state.maxMp=Math.max(60,state.maxMp-st.mpBonus);state.hp=Math.min(state.hp,state.maxHp);state.mp=Math.min(state.mp,state.maxMp)}ownedGear=ownedGear.filter(id=>id!==itemVal);delete gearEnhance[itemVal];payload={kind:"gear",gearId:itemVal,amount:1};feedLabel=`${g.icon} ${g.name}`}
     else{if(!admin)throw Error("เฉพาะแอดมิน");payload={kind:itemVal,amount:1};feedLabel=itemVal==="exp100"?"🚀 EXP x100":itemVal==="vip_7"?"💎 VIP 7 วัน (ขั้น 3)":"💎 VIP 30 วัน (ขั้น 5)"}
-    let sentViaFn=false;
-    try{await call("sendPlayerGift")({toUid:giftTarget.uid,...payload,requestId});sentViaFn=true;if(payload.kind==="map_gem")gemGiftCommitted=true}catch(e){console.warn("sendPlayerGift fallback:",e?.message||e)}
-    if(!sentViaFn){
-      if(payload.kind==="meso"&&payload.amount>5000000){
-        let remaining=payload.amount;
-        while(remaining>0){
-          const part=Math.min(5000000,remaining);
-          await addDoc(collection(db,"gifts",giftTarget.uid,"items"),{
-            fromUid:user.uid,fromName:getTownDisplayName(),
-            ...payload,amount:part,claimed:false,createdAt:serverTimestamp()
-          });
-          remaining-=part;
-        }
-      }else{
-        await addDoc(collection(db,"gifts",giftTarget.uid,"items"),{
-          fromUid:user.uid,fromName:getTownDisplayName(),
-          ...payload,claimed:false,createdAt:serverTimestamp()
-        });
-      }
-      if(payload.kind==="map_gem")gemGiftCommitted=true;
-      if(payload.kind==="exp100")await setDoc(doc(db,"users",giftTarget.uid),{exp100Until:Date.now()+EXP100_GIFT_MS,exp100GiftAt:serverTimestamp()},{merge:true});
-      else if(payload.kind==="vip_7"||payload.kind==="vip_30"){const days=payload.kind==="vip_30"?30:7;const tier=payload.kind==="vip_30"?5:3;await setDoc(doc(db,"users",giftTarget.uid),{vipTier:tier,vipUntil:Date.now()+days*86400000,vipPlan:String(days),vipUpdatedAt:serverTimestamp()},{merge:true})}
+    // Use one Firestore batch for the gift, GM inventory deduction and VIP/EXP entitlement.
+    // This project runs on Firebase Spark, so do not depend on an unavailable callable backend.
+    const batch=writeBatch(db);
+    const giftItemsRef=collection(db,"gifts",giftTarget.uid,"items");
+    let remaining=payload.kind==="meso"?payload.amount:1;
+    while(remaining>0){
+      const part=payload.kind==="meso"?Math.min(5000000,remaining):payload.amount;
+      const giftRef=doc(giftItemsRef);
+      batch.set(giftRef,{
+        fromUid:user.uid,fromName:getTownDisplayName(),
+        ...payload,amount:part,claimed:false,createdAt:serverTimestamp()
+      });
+      remaining-=part;
     }
+
+    const senderRef=doc(db,"users",user.uid);
+    batch.set(senderRef,{
+      mesos:state.mesos,
+      hpPotions:state.hpPotions,
+      mpPotions:state.mpPotions,
+      mapGemInventory,
+      ownedGear,
+      equippedGear,
+      gearEnhance,
+      maxHp:state.maxHp,
+      maxMp:state.maxMp,
+      hp:state.hp,
+      mp:state.mp
+    },{merge:true});
+
+    if(payload.kind==="exp100"){
+      const recipientRef=doc(db,"users",giftTarget.uid);
+      const recipientSnap=await getDoc(recipientRef);
+      if(!recipientSnap.exists())throw Error("ไม่พบข้อมูลผู้รับ");
+      const currentUntil=Number(recipientSnap.data()?.exp100Until)||0;
+      batch.set(recipientRef,{
+        exp100Until:Math.max(Date.now(),currentUntil)+EXP100_GIFT_MS,
+        exp100GiftAt:serverTimestamp()
+      },{merge:true});
+    }else if(payload.kind==="vip_7"||payload.kind==="vip_30"){
+      const recipientRef=doc(db,"users",giftTarget.uid);
+      const recipientSnap=await getDoc(recipientRef);
+      if(!recipientSnap.exists())throw Error("ไม่พบข้อมูลผู้รับ");
+      const days=payload.kind==="vip_30"?30:7;
+      const tier=payload.kind==="vip_30"?5:3;
+      const current=recipientSnap.data()||{};
+      batch.set(recipientRef,{
+        vipTier:Math.max(Number(current.vipTier)||0,tier),
+        vipUntil:Math.max(Date.now(),Number(current.vipUntil)||0)+days*86400000,
+        vipPlan:String(days),
+        vipUpdatedAt:serverTimestamp()
+      },{merge:true});
+    }
+
+    await batch.commit();
+    gemGiftCommitted=true;
     await save(true);ui(true);audioFx.playSfx("gift");pushFeed(`🎁 ส่ง ${feedLabel} ให้ ${giftTarget.name}`,"#fde047","#f59e0b");$("giftStatus").textContent="ส่งของขวัญเรียบร้อย!";toast(`ส่ง ${feedLabel} ให้ ${giftTarget.name} แล้ว`);setTimeout(()=>$("giftModal").classList.add("hidden"),600);
   }catch(e){if(deductedGemId&&!gemGiftCommitted)mapGemInventory[deductedGemId]=(mapGemInventory[deductedGemId]||0)+deductedGemAmount;ui(true);$("giftStatus").textContent="ส่งไม่สำเร็จ: "+(e?.message||e)}
 };
