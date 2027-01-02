@@ -229,7 +229,7 @@ function syncGiftFormUI(){
   }else{itemWrap.classList.remove("hidden");amtWrap.classList.add("hidden");itemSel.innerHTML='<option value="exp100">🚀 บัฟ EXP x100 (24 ชม.)</option><option value="vip_7">💎 VIP 7 วัน (ขั้น 3)</option><option value="vip_30">💎 VIP 30 วัน (ขั้น 5)</option>'}
   updateGiftStockHint();
 }
-function openGiftModal(player){giftTarget=player;$("giftTargetLabel").textContent=`ผู้รับ: ${player.name} (${player.uid.slice(0,6)}...)`;$("giftStatus").textContent="";const adminOpt=$("giftCategory").querySelector(".admin-only-opt");if(adminOpt)adminOpt.hidden=!admin;$("giftCategory").value="meso";syncGiftFormUI();$("giftModal").classList.remove("hidden")}
+function openGiftModal(player){if(!Array.from($("giftCategory").options).some(o=>o.value==="gem")){const opt=document.createElement("option");opt.value="gem";opt.className="admin-only-opt";opt.textContent="💎 อัญมณี (เฉพาะ GM)";$("giftCategory").append(opt)}giftTarget=player;$("giftTargetLabel").textContent=`ผู้รับ: ${player.name} (${player.uid.slice(0,6)}...)`;$("giftStatus").textContent="";$("giftCategory").querySelectorAll(".admin-only-opt").forEach(opt=>opt.hidden=!admin);$("giftCategory").value="meso";syncGiftFormUI();$("giftModal").classList.remove("hidden")}
 $("closeGiftModal").onclick=()=>{giftTarget=null;$("giftModal").classList.add("hidden")};
 $("giftCategory").onchange=syncGiftFormUI;$("giftItemSelect").onchange=updateGiftStockHint;
 document.querySelectorAll(".gift-qbtn").forEach(btn=>btn.onclick=()=>{const stock=getGiftAvailableStock(),q=btn.dataset.qadd;$("giftAmount").value=q==="max"?String(Math.max(1,stock)):String(Math.min(stock||999999999,(Number($("giftAmount").value)||0)+Number(q)))});
