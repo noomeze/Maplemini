@@ -87,6 +87,14 @@ test("signed-in players can read the public roster but not another player's priv
   await assertSucceeds(getDoc(doc(db, "public_players", "player-b")));
   await assertFails(getDoc(doc(db, "users", "player-b")));
   await assertSucceeds(getDoc(doc(db, "users", "player-a")));
+  for (const [field, value] of [
+    ["vipTier", 7], ["vipUntil", Date.now() + 86400000],
+    ["trialVipGranted", false], ["exp100Until", Date.now() + 86400000],
+    ["isGM", true], ["email", "attacker@example.com"], ["banned", true]
+  ]) {
+    await assertFails(updateDoc(doc(db, "users", "player-a"), { [field]: value }));
+  }
+  await assertSucceeds(getDoc(doc(db, "users", "player-a")));
   await assertFails(updateDoc(doc(db, "users", "player-a"), { vipTier: 7 }));
 });
 
