@@ -1897,7 +1897,21 @@ function update(dt){
   }
 
   state.vy+=1500*dt;state.y+=state.vy*dt;if(state.y>=floor){state.y=floor;state.vy=0;state.grounded=true}state.x=Math.max(20,Math.min(1550,state.x));
-  const miniCount=mobs.filter(m=>m.rank==="mini").length,bossCount=mobs.filter(m=>m.rank==="boss").length;
+  const normalCount=mobs.filter(m=>m.rank==="normal").length;
+  const miniCount=mobs.filter(m=>m.rank==="mini").length;
+  const bossCount=mobs.filter(m=>m.rank==="boss").length;
+
+  if(normalCount<22){
+    normalSpawnTimer-=dt;
+    if(normalSpawnTimer<=0){
+      const need=Math.min(4,22-normalCount);
+      for(let i=0;i<need;i++)mobs.push(spawn("normal"));
+      normalSpawnTimer=1.2;
+    }
+  }else{
+    normalSpawnTimer=1.2;
+  }
+
   if(miniCount<1){miniSpawnTimer-=dt;if(miniSpawnTimer<=0){const mb=spawn("mini");mobs.push(mb);miniSpawnTimer=MINI_RESPAWN_SEC;showBossAlert(mb)}}
   if(bossCount<1){bossSpawnTimer-=dt;if(bossSpawnTimer<=0){const b=spawn("boss");mobs.push(b);bossSpawnTimer=BOSS_RESPAWN_SEC;showBossAlert(b)}}
   if(miniCount===0&&bossCount===0&&$("bossAlert")?.classList.contains("show"))hideBossAlert();
