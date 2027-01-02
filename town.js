@@ -666,75 +666,65 @@ export function createTownModule(deps) {
 
 
   function drawBuilding(x, y, w, h, roofColor, wallColor, title) {
-
     ctx.save();
-
-    ctx.fillStyle = "rgba(2,6,23,.28)";
-
-    ctx.fillRect(x + 8, y + 10, w, h);
-
-    ctx.fillStyle = wallColor;
-
+    const pulse = 0.72 + 0.28 * Math.sin(time * 2.4 + x * 0.01);
+    const neon = x < 500 ? "#ff4fd8" : x < 900 ? "#35e7ff" : x < 1500 ? "#a78bfa" : x < 2200 ? "#35e7ff" : "#ffb84d";
+    ctx.shadowColor = neon;
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "rgba(3,8,28,.94)";
     ctx.beginPath();
-
-    roundRectPath(ctx, x, y, w, h, 10);
-
+    roundRectPath(ctx, x, y, w, h, 8);
     ctx.fill();
-
-    ctx.fillStyle = roofColor;
-
-    ctx.beginPath();
-
-    ctx.moveTo(x - 14, y + 6);
-
-    ctx.lineTo(x + w / 2, y - 46);
-
-    ctx.lineTo(x + w + 14, y + 6);
-
-    ctx.closePath();
-
-    ctx.fill();
-
-    const glow = 0.75 + 0.25 * Math.sin(time * 2.2 + x);
-
-    ctx.fillStyle = `rgba(254,240,138,${glow})`;
-
-    for (let wx = x + 22; wx < x + w - 34; wx += 56) {
-
-      ctx.beginPath();
-
-      roundRectPath(ctx, wx, y + 28, 28, 34, 5);
-
-      ctx.fill();
-
-    }
-
-    ctx.fillStyle = "rgba(15,23,42,.92)";
-
-    ctx.strokeStyle = "#fbbf24";
-
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(91,225,255,.72)";
     ctx.lineWidth = 2;
-
-    ctx.beginPath();
-
-    roundRectPath(ctx, x + w / 2 - 74, y - 14, 148, 26, 8);
-
-    ctx.fill();
-
     ctx.stroke();
 
-    ctx.fillStyle = "#fde047";
+    // stepped neon roofline and illuminated edge
+    ctx.fillStyle = "#101d3d";
+    ctx.fillRect(x - 8, y - 10, w + 16, 14);
+    ctx.fillStyle = neon;
+    ctx.fillRect(x - 8, y - 10, w + 16, 3);
+    ctx.fillStyle = "rgba(255,255,255,.12)";
+    ctx.fillRect(x + 8, y + 8, w - 16, 4);
 
-    ctx.font = "700 12px Kanit";
+    // dark glass panels with animated neon windows
+    const columns = Math.max(2, Math.floor((w - 28) / 34));
+    const rows = Math.max(2, Math.floor((h - 36) / 30));
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        const wx = x + 14 + col * ((w - 34) / columns);
+        const wy = y + 20 + row * ((h - 34) / rows);
+        const on = Math.sin(time * 1.8 + col * 2.1 + row * 1.4 + x) > -0.48;
+        ctx.fillStyle = on ? (row % 2 ? "rgba(53,231,255,.82)" : "rgba(255,79,216,.72)") : "rgba(35,55,92,.65)";
+        ctx.fillRect(wx, wy, 13, 17);
+        if (on) {
+          ctx.fillStyle = "rgba(255,255,255,.24)";
+          ctx.fillRect(wx + 2, wy + 2, 2, 12);
+        }
+      }
+    }
 
+    // holographic sign
+    ctx.shadowColor = neon;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "rgba(5,12,34,.96)";
+    ctx.strokeStyle = neon;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    roundRectPath(ctx, x + w / 2 - 76, y - 27, 152, 23, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#e8fbff";
+    ctx.font = "700 11px Kanit";
     ctx.textAlign = "center";
-
     ctx.textBaseline = "middle";
-
-    ctx.fillText(title, x + w / 2, y - 1);
-
+    ctx.fillText(title, x + w / 2, y - 15);
+    ctx.fillStyle = neon;
+    ctx.globalAlpha = pulse;
+    ctx.fillRect(x + 12, y + h - 7, w - 24, 3);
     ctx.restore();
-
   }
 
 
@@ -999,6 +989,60 @@ export function createTownModule(deps) {
 
 
 
+  function drawCyberSkyline(baseY, cam) {
+    // Distant neon megacity: deterministic silhouettes so the skyline never flickers.
+    const towers = [
+      [35, 210, 190], [265, 145, 250], [455, 235, 170], [700, 175, 225],
+      [925, 250, 155], [1160, 190, 245], [1390, 245, 175], [1640, 170, 250],
+      [1855, 230, 185], [2100, 185, 235], [2335, 250, 165], [2580, 195, 225]
+    ];
+    ctx.save();
+    const horizon = baseY - 34;
+    for (let i = 0; i < towers.length; i++) {
+      const [wx, width, height] = towers[i];
+      const x = wx - cam * 0.34;
+      if (x + width < -40 || x > (typeof innerWidth === "number" ? innerWidth : 1200) + 40) continue;
+      const top = horizon - height;
+      ctx.fillStyle = i % 2 ? "rgba(12,22,54,.92)" : "rgba(8,15,39,.96)";
+      ctx.fillRect(x, top, width, height);
+      ctx.fillStyle = i % 2 ? "rgba(53,231,255,.8)" : "rgba(255,79,216,.78)";
+      ctx.fillRect(x, top, width, 3);
+      ctx.fillRect(x + 8, top + 12, 3, height - 18);
+      ctx.fillStyle = "rgba(125,211,252,.62)";
+      for (let wy = top + 18; wy < horizon - 12; wy += 24) {
+        for (let wx2 = x + 18; wx2 < x + width - 10; wx2 += 25) {
+          const seed = Math.floor((wx + wx2 + wy) * 0.13);
+          if (Math.sin(seed * 12.9898) > -0.12) ctx.fillRect(wx2, wy, 9, 3);
+        }
+      }
+      if (i % 3 === 1) {
+        ctx.strokeStyle = "rgba(255,79,216,.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + width / 2, top);
+        ctx.lineTo(x + width / 2, top - 34);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(53,231,255,.9)";
+        ctx.beginPath();
+        ctx.arc(x + width / 2, top - 36, 4 + Math.sin(time * 3 + i) * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // distant elevated transit line
+    ctx.strokeStyle = "rgba(53,231,255,.56)";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "#35e7ff";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(-cam * 0.22, horizon - 178);
+    ctx.lineTo(TOWN_WIDTH - cam * 0.22, horizon - 178);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+
   function drawDecor(gY, cam) {
 
     if (!getCurrentMap?.()?.isTown || !ctx) return;
@@ -1023,15 +1067,15 @@ export function createTownModule(deps) {
 
 
 
-    drawBuilding(110 - cam, baseY - 148, 190, 148, "#be123c", "#fef3c7", "🏰 ประตูเฮเนซิส");
+    drawBuilding(110 - cam, baseY - 148, 190, 148, "#ff4fd8", "#08152f", "✦ ประตูไซเบอร์");
 
-    drawBuilding(560 - cam, baseY - 136, 175, 136, "#d97706", "#fffbeb", "🛒 ร้านยา & ของ");
+    drawBuilding(560 - cam, baseY - 136, 175, 136, "#35e7ff", "#08152f", "◈ NEO MARKET");
 
-    drawBuilding(810 - cam, baseY - 122, 165, 122, "#0284c7", "#f0f9ff", "🔨 โรงตีบวก");
+    drawBuilding(810 - cam, baseY - 122, 165, 122, "#a78bfa", "#08152f", "⚡ CYBER FORGE");
 
-    drawBuilding(1840 - cam, baseY - 162, 220, 162, "#4f46e5", "#eef2ff", "🏛️ กิลด์นักผจญภัย");
+    drawBuilding(1840 - cam, baseY - 162, 220, 162, "#35e7ff", "#08152f", "⌬ NEON GUILD");
 
-    drawBuilding(2320 - cam, baseY - 154, 190, 154, "#059669", "#ecfdf5", "🌀 ประตูมิติฟาร์ม");
+    drawBuilding(2320 - cam, baseY - 154, 190, 154, "#ffb84d", "#08152f", "◎ WARP GATE");
 
 
 
