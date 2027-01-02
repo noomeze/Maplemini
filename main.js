@@ -296,7 +296,8 @@ $("confirmSendGiftBtn").onclick=async()=>{
       const tier=payload.kind==="vip_30"?5:3;
       const current=recipientSnap.data()||{};
       batch.set(recipientRef,{
-        vipTier:Math.max(Number(current.vipTier)||0,tier),
+        vipTier:Number(current.vipUntil)>Date.now()
+          ?Math.max(Number(current.vipTier)||0,tier):tier,
         vipUntil:Math.max(Date.now(),Number(current.vipUntil)||0)+days*86400000,
         vipPlan:String(days),
         vipUpdatedAt:serverTimestamp()
