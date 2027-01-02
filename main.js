@@ -28,6 +28,9 @@ let classLocked=false,elemLocked=false,elemSwapTokens=0,classSwapTokens=0,elemSw
 let ownedGear=[],equippedGear={weapon:null,back:null,aura:null};
 let gearEnhance={},enhanceShields=0,useEnhanceShield=true;
 let unlockedTitles=["starter"],titleExpSpent=0;
+const GEM_TYPES={emerald:{name:"มรกต",color:"#00E676",weight:26,expCost:150000},sapphire:{name:"ไพลิน",color:"#1565FF",weight:22,expCost:250000},ruby:{name:"ทับทิม",color:"#FF1744",weight:18,expCost:400000},amethyst:{name:"อเมทิสต์",color:"#B000FF",weight:12,expCost:800000},sun:{name:"สุริยัน",color:"#FFD600",weight:8,expCost:1500000},amber:{name:"อำพัน",color:"#FF7900",weight:6,expCost:3000000},azure:{name:"คราม",color:"#00D5E8",weight:4,expCost:5000000},shadow:{name:"เงามืด",color:"#424242",weight:2.5,expCost:8000000},rose:{name:"กุหลาบ",color:"#FF4FA3",weight:1.5,expCost:12000000}};
+const TITLE_GEM_COSTS={arcane:{emerald:3,sapphire:2,ruby:1},storm:{emerald:8,sapphire:6,ruby:5,amethyst:2},star:{emerald:18,sapphire:15,ruby:12,amethyst:8,sun:3},eternity:{emerald:30,sapphire:25,ruby:22,amethyst:16,sun:10,amber:5},blood_sovereign:{ruby:35,amethyst:25,sun:18,amber:12,azure:5},rift_marshal:{sapphire:35,amethyst:30,amber:22,azure:15,shadow:5},hellfire_emperor:{ruby:45,sun:35,amber:25,shadow:12,rose:5},undefeated_god:{amethyst:55,sun:40,azure:30,shadow:18,rose:10},star_devourer:{sapphire:60,amethyst:55,azure:40,shadow:25,rose:15},cosmos_creator:{emerald:50,sapphire:50,ruby:50,amethyst:40,sun:35,amber:30,azure:25,shadow:20,rose:20}};
+let mapGemInventory=Object.fromEntries(Object.keys(GEM_TYPES).map(k=>[k,0]));
 let equipFlashTimer=0,equipFlashHue=0;
 let wakeLock=null;
 let lastUiSig="",uiCdAccumulator=0,dirtyUi=false,miniSpawnTimer=MINI_RESPAWN_SEC,bossSpawnTimer=BOSS_RESPAWN_SEC,normalSpawnTimer=1.2,bossAlertTimer=null;
@@ -139,11 +142,11 @@ syncAudioPopover();
 addEventListener("pointerdown",()=>audioFx.unlock(),{passive:true});
 addEventListener("keydown",()=>audioFx.unlock(),{passive:true});
 
-const getTitleBuyPool=()=>Math.max(0,state.exp||0);
+const getTitleBuyPool=()=>Math.max(0,state.overExp||0);
 const isTitleOwned=(id)=>id==="starter"||unlockedTitles.includes(id);
 const getActiveTitle=()=>TITLES.find(t=>t.id===state.titleId)||TITLES[0];
 const syncUnlockedTitle=()=>{if(!unlockedTitles.includes("starter"))unlockedTitles.unshift("starter");if(!isTitleOwned(state.titleId))state.titleId="starter"};
-function spendExpForTitle(cost){const pool=getTitleBuyPool();if(pool<cost)return false;state.exp=Math.max(0,(state.exp||0)-cost);titleExpSpent=(titleExpSpent||0)+cost;return true}
+function getTitleGemCost(id){return TITLE_GEM_COSTS[id]||{}}\nfunction canAffordTitle(id){return Object.entries(getTitleGemCost(id)).every(([k,n])=>(mapGemInventory[k]||0)>=n)}\nfunction spendTitleGems(id){const cost=getTitleGemCost(id);if(!canAffordTitle(id))return false;for(const [k,n] of Object.entries(cost))mapGemInventory[k]-=n;return true}\nfunction normalizeGemInventory(raw){const out=Object.fromEntries(Object.keys(GEM_TYPES).map(k=>[k,0]));if(raw&&typeof raw==="object")for(const k of Object.keys(out))out[k]=Math.max(0,Math.floor(Number(raw[k])||0));return out}\nfunction spendExpForGem(id){const g=GEM_TYPES[id];if(!g||(state.overExp||0)<g.expCost)return false;state.overExp-=g.expCost;mapGemInventory[id]=(mapGemInventory[id]||0)+1;return true}\nfunction pickGemColor(){const entries=Object.entries(GEM_TYPES),total=entries.reduce((n,[,g])=>n+g.weight,0);let roll=Math.random()*total;for(const [id,g] of entries){roll-=g.weight;if(roll<=0)return id}return entries[0][0]}
 
 const getGearPlus=(id)=>Math.max(0,Math.min(ENHANCE_MAX,Number(gearEnhance?.[id])||0));
 const getEnhancedStats=(item)=>{
@@ -203,6 +206,7 @@ function toMillis(ts){if(!ts)return 0;if(typeof ts==="number")return ts;if(typeo
 
 function getGiftAvailableStock(){
   const cat=$("giftCategory").value;
+  if(cat==="gem")return Math.max(0,Number(mapGemInventory[$("giftItemSelect").value])||0);
   if(cat==="meso")return Math.max(0,Number(state.mesos)||0);
   if(cat==="potion"){const [k,t]=$("giftItemSelect").value.split(":");return Math.max(0,Number((k==="hp"?state.hpPotions:state.mpPotions)?.[t])||0)}
   if(cat==="gear")return $("giftItemSelect").value?1:0;
@@ -212,7 +216,8 @@ function updateGiftStockHint(){$("giftStockHint").textContent=`คงเหล�
 function syncGiftFormUI(){
   const cat=$("giftCategory").value,itemWrap=$("giftItemWrap"),itemSel=$("giftItemSelect"),amtWrap=$("giftAmountWrap"),quickBtns=$("giftQuickBtns");
   itemSel.replaceChildren();
-  if(cat==="meso"){itemWrap.classList.add("hidden");amtWrap.classList.remove("hidden");quickBtns.classList.remove("hidden");$("giftAmount").value=String(Math.min(5000,getGiftAvailableStock()||5000))}
+  if(cat==="gem"){itemWrap.classList.remove("hidden");amtWrap.classList.remove("hidden");quickBtns.classList.add("hidden");for(const [id,g] of Object.entries(GEM_TYPES)){const opt=document.createElement("option");opt.value=id;opt.textContent=`💎 ${g.name} (มี ${mapGemInventory[id]||0})`;itemSel.append(opt)}$("giftAmount").value="1"}
+  else if(cat==="meso"){itemWrap.classList.add("hidden");amtWrap.classList.remove("hidden");quickBtns.classList.remove("hidden");$("giftAmount").value=String(Math.min(5000,getGiftAvailableStock()||5000))}
   else if(cat==="potion"){
     itemWrap.classList.remove("hidden");amtWrap.classList.remove("hidden");quickBtns.classList.add("hidden");
     for(const k of ["hp","mp"])for(const t of ["s","m","l","xl"]){const c=Number((k==="hp"?state.hpPotions:state.mpPotions)?.[t])||0;const opt=document.createElement("option");opt.value=`${k}:${t}`;opt.textContent=`${k==="hp"?"❤️ HP":"💙 MP"} ${POTION_TIERS[t].label} (มี ${c})`;itemSel.append(opt)}
@@ -234,7 +239,8 @@ $("confirmSendGiftBtn").onclick=async()=>{
   const requestId=(crypto?.randomUUID?.()||`${Date.now()}_${Math.random().toString(36).slice(2,10)}`);
   let payload=null,feedLabel="";
   try{
-    if(cat==="meso"){if(state.mesos<amount)throw Error("Meso ไม่พอ");state.mesos-=amount;payload={kind:"meso",amount};feedLabel=`🪙 ${amount.toLocaleString()} Meso`}
+    if(cat==="gem"){if(!admin)throw Error("เฉพาะ GM");if((mapGemInventory[itemVal]||0)<amount)throw Error("อัญมณีไม่พอ");mapGemInventory[itemVal]-=amount;payload={kind:"map_gem",gemId:itemVal,amount};feedLabel=`💎 ${GEM_TYPES[itemVal]?.name||itemVal} ×${amount}`}
+    else if(cat==="meso"){if(state.mesos<amount)throw Error("Meso ไม่พอ");state.mesos-=amount;payload={kind:"meso",amount};feedLabel=`🪙 ${amount.toLocaleString()} Meso`}
     else if(cat==="potion"){const [k,t]=itemVal.split(":");const bag=k==="hp"?state.hpPotions:state.mpPotions;if((bag?.[t]||0)<amount)throw Error("ยาไม่พอ");bag[t]-=amount;payload={kind:`${k}_potion`,tier:t,amount};feedLabel=`${k==="hp"?"❤️ HP":"💙 MP"} (${POTION_TIERS[t].label}) x${amount}`}
     else if(cat==="gear"){const g=GEAR_ITEMS[itemVal];if(!g||!ownedGear.includes(itemVal))throw Error("ไม่พบอุปกรณ์");const st=getEnhancedStats(g);if(equippedGear[g.slot]===itemVal){equippedGear[g.slot]=null;state.maxHp=Math.max(120,state.maxHp-st.hpBonus);state.maxMp=Math.max(60,state.maxMp-st.mpBonus);state.hp=Math.min(state.hp,state.maxHp);state.mp=Math.min(state.mp,state.maxMp)}ownedGear=ownedGear.filter(id=>id!==itemVal);delete gearEnhance[itemVal];payload={kind:"gear",gearId:itemVal,amount:1};feedLabel=`${g.icon} ${g.name}`}
     else{if(!admin)throw Error("เฉพาะแอดมิน");payload={kind:itemVal,amount:1};feedLabel=itemVal==="exp100"?"🚀 EXP x100":itemVal==="vip_7"?"💎 VIP 7 วัน (ขั้น 3)":"💎 VIP 30 วัน (ขั้น 5)"}
@@ -257,7 +263,8 @@ async function claimPendingGifts(){
     const batch=writeBatch(db);let claimedCount=0;
     for(const d of snap.docs){
       const g=d.data()||{},amt=Math.max(1,Number(g.amount)||1),fromName=g.fromName||"ผู้เล่น";
-      if(g.kind==="meso"){state.mesos+=amt;pushFeed(`🎁 รับ +${amt.toLocaleString()} Meso จาก ${fromName}`,"#fef08a","#f59e0b")}
+      if(g.kind==="map_gem"&&GEM_TYPES[g.gemId]){mapGemInventory[g.gemId]=(mapGemInventory[g.gemId]||0)+amt;pushFeed(`🎁 รับ ${GEM_TYPES[g.gemId].name} ×${amt} จาก ${fromName}`,GEM_TYPES[g.gemId].color,GEM_TYPES[g.gemId].color)}
+      else if(g.kind==="meso"){state.mesos+=amt;pushFeed(`🎁 รับ +${amt.toLocaleString()} Meso จาก ${fromName}`,"#fef08a","#f59e0b")}
       else if(g.kind==="hp_potion"||g.kind==="mp_potion"){const tier=POTION_TIERS[g.tier]?g.tier:"m";const bag=g.kind==="hp_potion"?state.hpPotions:state.mpPotions;bag[tier]=(bag[tier]||0)+amt;pushFeed(`🎁 รับ ${g.kind==="hp_potion"?"❤️ HP":"💙 MP"} (${POTION_TIERS[tier].label}) x${amt} จาก ${fromName}`,"#4ade80","#22c55e")}
       else if(g.kind==="gear"){const item=GEAR_ITEMS[g.gearId];if(item){if(!ownedGear.includes(item.id)){ownedGear.push(item.id);pushFeed(`🎁 รับ ${item.icon} ${item.name} จาก ${fromName}`,"#e879f9","#c084fc")}else{state.mesos+=50000;pushFeed("🎁 ของซ้ำ แปลงเป็น +50,000 Meso","#fde047","#f59e0b")}}}
       else if(g.kind==="exp100"){exp100Until=Math.max(exp100Until,Date.now()+EXP100_GIFT_MS);pushFeed(`🎁 รับ EXP x100 (24 ชม.) จาก ${fromName}`,"#34d399","#10b981")}
@@ -614,7 +621,7 @@ function ui(force=false){
   const bossSig=boss?`${boss.name}:${Math.max(0,boss.hp)}/${boss.max}`:"none";
   const enhSig=Object.entries(gearEnhance||{}).map(([k,v])=>`${k}:${v}`).join(",");
   const gearSig=`${ownedGear.length}:${equippedGear.weapon||""}:${equippedGear.back||""}:${equippedGear.aura||""}:${enhSig}:${enhanceShields}`;
-  const titleSig=`${activeTitle.id}:${unlockedTitles.length}:${titlePool}`;
+  const titleSig=`${activeTitle.id}:${unlockedTitles.length}:${titlePool}:${Object.values(mapGemInventory).join(",")}`;
   const sig=[playerClass,playerElem,classLocked?1:0,elemLocked?1:0,classSwapTokens,elemSwapTokens,titleSig,gearSig,state.level,state.mesos,state.def||0,Number(state.reflect||0).toFixed(2),hpPct,mpPct,expPct,hpText,mpText,expText,currentMap.name,currentMap.minLv,currentMap.maxLv,mobMaxHp,auto?1:0,uidText,ultLabel,ultDisabled,god?1:0,x100?1:0,giftRem,hpPotStr,mpPotStr,potTierStr,hpPotCount+mpPotCount,healCdBucket,isRespawningFromDeath?1:0,vipStatusStr,vTier,vPerk.expMult,bossSig,miniAlive,onlineCount,isTown?1:0,townTier].join("|");
   if(!force&&sig===lastUiSig)return;
   lastUiSig=sig;
@@ -805,15 +812,17 @@ $("buyShieldBtn").onclick=async()=>{if(state.mesos<SHIELD_PRICE){$("enhanceStatu
 
 function renderTitleModal(){
   syncUnlockedTitle();const pool=getTitleBuyPool();
-  $("titleSummary").textContent=`EXP สำหรับซื้อฉายา: ${pool.toLocaleString()} (EXP อัปเลเวลที่ยังใช้ได้)`;
+  $("titleSummary").textContent=`EXP ธนาคาร: ${pool.toLocaleString()} • แลกอัญมณีได้โดยไม่กระทบ EXP อัปเลเวล`;
+  let exchange=$("gemExchange");if(!exchange){exchange=document.createElement("div");exchange.id="gemExchange";exchange.className="rounded-xl border border-cyan-400/30 bg-slate-950/70 p-2 space-y-2";$("titleSummary").after(exchange)}exchange.replaceChildren();
+  const heading=document.createElement("div");heading.className="font-extrabold text-cyan-200";heading.textContent="💎 คลังอัญมณี";exchange.append(heading);const grid=document.createElement("div");grid.className="grid grid-cols-3 gap-1";for(const [id,g] of Object.entries(GEM_TYPES)){const cell=document.createElement("div");cell.className="rounded-lg border border-white/10 bg-slate-900 p-1 text-center text-[11px]";cell.innerHTML=`<span style="color:${g.color}">◆</span> ${g.name}<div class="font-extrabold text-cyan-200">${mapGemInventory[id]||0}</div>`;grid.append(cell)}exchange.append(grid);const buys=document.createElement("div");buys.className="space-y-1";for(const [id,g] of Object.entries(GEM_TYPES)){const b=document.createElement("button");b.type="button";b.className="w-full rounded-lg bg-slate-800 px-2 py-1.5 flex justify-between text-[11px]";b.innerHTML=`<span style="color:${g.color}">◆ ซื้อ ${g.name} 1 เม็ด</span><b>${g.expCost.toLocaleString()} EXP</b>`;b.disabled=pool<g.expCost;b.onclick=async()=>{if(!spendExpForGem(id))return;ui(true);renderTitleModal();await save(true)};buys.append(b)}exchange.append(buys);
   const box=$("titleList");box.replaceChildren();
   for(const t of TITLES){
-    const owned=isTitleOwned(t.id),active=state.titleId===t.id,canAfford=pool>=(t.costExp||0),btn=document.createElement("button");btn.type="button";
+    const owned=isTitleOwned(t.id),active=state.titleId===t.id,cost=getTitleGemCost(t.id),canAfford=canAffordTitle(t.id),btn=document.createElement("button");btn.type="button";
     btn.className=`w-full px-5 py-3 text-left flex items-center justify-between gap-2 title-card title-tier-${t.tier||0} ${t.rgb?"title-rgb-card":""} ${active?"ring-2 ring-amber-300":"text-white"} ${!owned&&!canAfford?"opacity-70 text-slate-200":""}`;
     if(!t.rgb)btn.style.background=t.bg;
-    const costLabel=(t.costExp||0)===0?"ฟรี":`ใช้ ${t.costExp.toLocaleString()} EXP`,tierBadge=t.rgb?` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/20 text-amber-200 font-extrabold">RGB T${t.tier}</span>`:` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-slate-100 font-bold">T${t.tier}</span>`;
+    const costLabel=t.id==="starter"?"ฟรี":Object.entries(cost).map(([k,n])=>`${GEM_TYPES[k]?.name||k} ×${n}`).join(" • "),tierBadge=t.rgb?` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/20 text-amber-200 font-extrabold">RGB T${t.tier}</span>`:` <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-slate-100 font-bold">T${t.tier}</span>`;
     btn.innerHTML=`<div><div class="font-extrabold text-sm">🏅 ${t.name}${tierBadge}</div><div class="text-[11px] font-semibold opacity-95">ATK +${Math.round(t.atkPct*100)}% • ${costLabel}</div></div><span class="text-[11px] font-extrabold shrink-0 px-2.5 py-1 rounded ${active?"bg-amber-400 text-slate-950":owned?"bg-emerald-500/30 text-emerald-100":canAfford?"bg-cyan-400 text-slate-950":"bg-slate-800 text-slate-300"}">${active?"สวมใส่อยู่":owned?"สวมใส่":canAfford?"ซื้อเลย":"EXP ไม่พอ"}</span>`;
-    btn.onclick=async()=>{if(owned){state.titleId=t.id;ui(true);renderTitleModal();await save(true);toast(`สวมใส่ฉายา "${t.name}" แล้ว`);return}if(!canAfford){toast(`ต้องใช้ EXP ${t.costExp.toLocaleString()} จึงจะซื้อฉายานี้ได้`);return}if(!spendExpForTitle(t.costExp||0)){toast("EXP ไม่พอ");return}unlockedTitles.push(t.id);state.titleId=t.id;if(t.rgb)spawnRgbEquipBurst(t);ui(true);renderTitleModal();await save(true);toast(`ซื้อและสวมใส่ฉายา "${t.name}" แล้ว!`)};
+    btn.onclick=async()=>{if(owned){state.titleId=t.id;ui(true);renderTitleModal();await save(true);toast(`สวมใส่ฉายา "${t.name}" แล้ว`);return}if(!canAfford){toast("อัญมณีไม่พอสำหรับแลกฉายานี้");return}if(!spendTitleGems(t.id)){toast("อัญมณีไม่พอ");return}unlockedTitles.push(t.id);state.titleId=t.id;if(t.rgb)spawnRgbEquipBurst(t);ui(true);renderTitleModal();await save(true);toast(`ซื้อและสวมใส่ฉายา "${t.name}" แล้ว!`)};
     box.append(btn);
   }
 }
@@ -839,7 +848,8 @@ function drawDrops(){
   for(const d of drops){
     const x=d.x-cam,bob=d.grounded?Math.sin(now/180+d.phase)*3:0,y=d.y+bob,kind=d.kind||"meso",tier=POTION_TIERS[d.tier]||POTION_TIERS.s;
     ctx.save();ctx.fillStyle="#0004";ctx.beginPath();ctx.ellipse(x,d.groundY+4,11,3.5,0,0,7);ctx.fill();
-    if(kind==="hp_potion"||kind==="mp_potion"){const isHp=kind==="hp_potion",mainCol=isHp?tier.color:tier.mpColor;ctx.fillStyle="#e2e8f0";ctx.fillRect(x-3.5,y-12,7,4);const grad=ctx.createLinearGradient(x-9,y-8,x+9,y+10);grad.addColorStop(0,"#ffffff");grad.addColorStop(0.28,mainCol);grad.addColorStop(1,"#0f172a");ctx.fillStyle=grad;ctx.strokeStyle="#fffbeb";ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x-8.5,y-8,17,18,6);ctx.fill();ctx.stroke();ctx.fillStyle="#fff";ctx.font="800 8px Kanit";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(tier.label,x,y+1.5)}
+    if(kind==="map_gem"){const gem=GEM_TYPES[d.gemId]||GEM_TYPES.emerald;ctx.shadowColor=gem.color;ctx.shadowBlur=13;ctx.fillStyle=gem.color;ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y-11);ctx.lineTo(x+9,y-2);ctx.lineTo(x+5,y+10);ctx.lineTo(x-5,y+10);ctx.lineTo(x-9,y-2);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0}
+    else if(kind==="hp_potion"||kind==="mp_potion"){const isHp=kind==="hp_potion",mainCol=isHp?tier.color:tier.mpColor;ctx.fillStyle="#e2e8f0";ctx.fillRect(x-3.5,y-12,7,4);const grad=ctx.createLinearGradient(x-9,y-8,x+9,y+10);grad.addColorStop(0,"#ffffff");grad.addColorStop(0.28,mainCol);grad.addColorStop(1,"#0f172a");ctx.fillStyle=grad;ctx.strokeStyle="#fffbeb";ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x-8.5,y-8,17,18,6);ctx.fill();ctx.stroke();ctx.fillStyle="#fff";ctx.font="800 8px Kanit";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(tier.label,x,y+1.5)}
     else{const grad=ctx.createLinearGradient(x-10,y-10,x+10,y+10);grad.addColorStop(0,"#fef08a");grad.addColorStop(1,"#d97706");ctx.fillStyle=grad;ctx.strokeStyle="#fffbeb";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,10,8,0,0,7);ctx.fill();ctx.stroke();ctx.fillStyle="#78350f";ctx.font="bold 9px Kanit";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("M",x,y+0.5)}
     ctx.restore();
   }
@@ -1192,6 +1202,7 @@ function spawnMobDrops(m){
   const isBoss=m.rank==="boss",isMini=m.rank==="mini",count=canGod()?(isBoss?3:1):(isBoss?6:isMini?3:m.meso>=50?2:1);
   const totalMeso=Math.max(1,Math.round(m.meso*mesoMult));
   for(let i=0;i<count;i++)drops.push({kind:"meso",x:m.x+m.w/2+(Math.random()-.5)*52,y:m.y+12,vx:(Math.random()-.5)*220,vy:-290-Math.random()*120,groundY:groundY()-14,grounded:false,magnet:autoLoot,val:Math.max(1,Math.round(totalMeso/count)),phase:Math.random()*6.28,ttl:28});
+  const gemChance=isBoss?0.04:isMini?0.015:0.004;if(!canGod()&&Math.random()<gemChance){const gemId=pickGemColor(),gem=GEM_TYPES[gemId];drops.push({kind:"map_gem",gemId,x:m.x+m.w/2+(Math.random()-.5)*46,y:m.y+4,vx:(Math.random()-.5)*170,vy:-320-Math.random()*80,groundY:groundY()-14,grounded:false,magnet:autoLoot,val:1,phase:Math.random()*6.28,ttl:40});pushFeed(`✨ มีอัญมณี ${gem.name} ดรอป!`,gem.color,gem.color)}
   const tier=getMobPotionTier(m,currentMap),tierInfo=POTION_TIERS[tier]||POTION_TIERS.s;
   const dropChance=Math.min(1,(isBoss?1:isMini?0.75:0.42)*dropMult);
   if(Math.random()<dropChance){const kind=Math.random()<0.6?"hp_potion":"mp_potion";drops.push({kind,tier,x:m.x+m.w/2+(Math.random()-.5)*44,y:m.y+8,vx:(Math.random()-.5)*180,vy:-300-Math.random()*90,groundY:groundY()-14,grounded:false,magnet:autoLoot,val:isBoss?3:isMini?2:1,phase:Math.random()*6.28,ttl:34});if(!canGod())pushFeed(`ดรอป ${kind==="hp_potion"?"❤️ HP":"💙 MP"} ${tierInfo.label}`,"#fde047","#f59e0b")}
@@ -1357,7 +1368,8 @@ function update(dt){
     if(autoLoot||d.magnet){const dx=(state.x+20)-d.x,dy=(state.y+36)-d.y,dist=Math.hypot(dx,dy);if(dist<getPickupRadius()||d.magnet){const spd=Math.max(260,dist*8.5);d.x+=(dx/Math.max(1,dist))*spd*dt;d.y+=(dy/Math.max(1,dist))*spd*dt}}
     if(Math.hypot((state.x+20)-d.x,(state.y+36)-d.y)<44){
       const kind=d.kind||"meso";
-      if(kind==="hp_potion"||kind==="mp_potion"){const tier=POTION_TIERS[d.tier]?d.tier:"s",amt=Math.max(1,d.val||1);if(kind==="hp_potion")state.hpPotions[tier]=(state.hpPotions[tier]||0)+amt;else state.mpPotions[tier]=(state.mpPotions[tier]||0)+amt;addText(d.x,d.y-10,`+${amt} ${kind==="hp_potion"?"HP":"MP"} ${POTION_TIERS[tier].label}`,kind==="hp_potion"?"#fda4af":"#7dd3fc");pushFeed(`เก็บ ${kind==="hp_potion"?"❤️ HP":"💙 MP"} ${POTION_TIERS[tier].label} +${amt}`,"#4ade80","#22c55e")}
+      if(kind==="map_gem"){const gem=GEM_TYPES[d.gemId]||GEM_TYPES.emerald;mapGemInventory[d.gemId]=(mapGemInventory[d.gemId]||0)+Math.max(1,d.val||1);addText(d.x,d.y-10,`+1 ${gem.name}`,gem.color);pushFeed(`เก็บอัญมณี ${gem.name} แล้ว`,gem.color,gem.color)}
+      else if(kind==="hp_potion"||kind==="mp_potion"){const tier=POTION_TIERS[d.tier]?d.tier:"s",amt=Math.max(1,d.val||1);if(kind==="hp_potion")state.hpPotions[tier]=(state.hpPotions[tier]||0)+amt;else state.mpPotions[tier]=(state.mpPotions[tier]||0)+amt;addText(d.x,d.y-10,`+${amt} ${kind==="hp_potion"?"HP":"MP"} ${POTION_TIERS[tier].label}`,kind==="hp_potion"?"#fda4af":"#7dd3fc");pushFeed(`เก็บ ${kind==="hp_potion"?"❤️ HP":"💙 MP"} ${POTION_TIERS[tier].label} +${amt}`,"#4ade80","#22c55e")}
       else{state.mesos+=d.val;addText(d.x,d.y-10,"+"+d.val+" M");pushFeed(`เก็บ +${Number(d.val).toLocaleString()} Meso`,"#fef08a","#f59e0b")}
       audioFx.playSfx("loot");d.done=true;dirtyUi=true;
     }
@@ -1484,7 +1496,7 @@ async function save(force=false){
   if(!user||saving)return;saving=true;
   try{
     const townOffsetY=currentMap?.isTown?Math.round((state.y+66)-groundY()):0;
-    await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),gender:playerGender,email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked,elemLocked,classSwapTokens,elemSwapTokens,classSwapCount,elemSwapCount,titleId:state.titleId,unlockedTitles,titleExpSpent,ownedGear,equippedGear,gearEnhance,enhanceShields,useEnhanceShield,level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,overExp:state.overExp||0,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,def:state.def||0,reflect:state.reflect||0,mesos:state.mesos,hpPotions:state.hpPotions,mpPotions:state.mpPotions,statUpgrades:state.statUpgrades,mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,vipTier,vipUntil,trialVipGranted,online:true,lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+    await setDoc(doc(db,"users",user.uid),{nickname:getTownDisplayName(),gender:playerGender,email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked,elemLocked,classSwapTokens,elemSwapTokens,classSwapCount,elemSwapCount,titleId:state.titleId,unlockedTitles,titleExpSpent,mapGemInventory,ownedGear,equippedGear,gearEnhance,enhanceShields,useEnhanceShield,level:Math.min(MAX_LEVEL,state.level),exp:state.exp,maxExp:state.maxExp,overExp:state.overExp||0,hp:state.hp,maxHp:state.maxHp,mp:state.mp,maxMp:state.maxMp,atk:state.atk,def:state.def||0,reflect:state.reflect||0,mesos:state.mesos,hpPotions:state.hpPotions,mpPotions:state.mpPotions,statUpgrades:state.statUpgrades,mapId:currentMap.id,townX:Math.round(state.x),townFace:state.face,townOffsetY,vipTier,vipUntil,trialVipGranted,online:true,lastSeen:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
     if(force)toast("บันทึกแล้ว");
   }catch(e){if(force)toast("บันทึกไม่สำเร็จ: "+(e?.message||e))}finally{saving=false}
 }
@@ -1493,7 +1505,7 @@ async function loadUser(){
   if(!user)return;const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);
   if(!snap.exists()){
     const trialUntil=Date.now()+TRIAL_VIP_MS;
-    await setDoc(ref,{nickname:playerNickname||(user.email?user.email.split("@")[0]:"Guest"),gender:playerGender,email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked:true,elemLocked:true,classSwapTokens:0,elemSwapTokens:0,classSwapCount:0,elemSwapCount:0,titleId:"starter",unlockedTitles:["starter"],titleExpSpent:0,ownedGear:[],equippedGear:{weapon:null,back:null,aura:null},gearEnhance:{},enhanceShields:0,useEnhanceShield:true,level:1,exp:0,maxExp:180,overExp:0,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,def:10,reflect:0,mesos:2500,hpPotions:{s:5,m:0,l:0,xl:0},mpPotions:{s:5,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0,def:0,reflect:0},mapId:"henesys",townX:1450,townFace:1,townOffsetY:0,vipTier:1,vipUntil:trialUntil,trialVipGranted:true,exp100Until:0,online:true,lastSeen:serverTimestamp(),createdAt:serverTimestamp()},{merge:true});
+    await setDoc(ref,{nickname:playerNickname||(user.email?user.email.split("@")[0]:"Guest"),gender:playerGender,email:user.email||"",isAnonymous:Boolean(user.isAnonymous),classId:playerClass,element:playerElem,classLocked:true,elemLocked:true,classSwapTokens:0,elemSwapTokens:0,classSwapCount:0,elemSwapCount:0,titleId:"starter",unlockedTitles:["starter"],titleExpSpent:0,mapGemInventory:Object.fromEntries(Object.keys(GEM_TYPES).map(k=>[k,0])),ownedGear:[],equippedGear:{weapon:null,back:null,aura:null},gearEnhance:{},enhanceShields:0,useEnhanceShield:true,level:1,exp:0,maxExp:180,overExp:0,hp:150,maxHp:150,mp:80,maxMp:80,atk:26,def:10,reflect:0,mesos:2500,hpPotions:{s:5,m:0,l:0,xl:0},mpPotions:{s:5,m:0,l:0,xl:0},statUpgrades:{atk:0,hp:0,mp:0,def:0,reflect:0},mapId:"henesys",townX:1450,townFace:1,townOffsetY:0,vipTier:1,vipUntil:trialUntil,trialVipGranted:true,exp100Until:0,online:true,lastSeen:serverTimestamp(),createdAt:serverTimestamp()},{merge:true});
     snap=await getDoc(ref);
   }
   const d=snap.data()||{};
@@ -1503,7 +1515,7 @@ async function loadUser(){
   classSwapTokens=Math.max(0,Number(d.classSwapTokens)||0);elemSwapTokens=Math.max(0,Number(d.elemSwapTokens)||0);
   classSwapCount=Math.max(0,Number(d.classSwapCount)||0);elemSwapCount=Math.max(0,Number(d.elemSwapCount)||0);
   unlockedTitles=Array.isArray(d.unlockedTitles)?d.unlockedTitles.filter(id=>TITLES.some(t=>t.id===id)):["starter"];
-  titleExpSpent=Math.max(0,Number(d.titleExpSpent)||0);syncUnlockedTitle();
+  titleExpSpent=Math.max(0,Number(d.titleExpSpent)||0);mapGemInventory=normalizeGemInventory(d.mapGemInventory);syncUnlockedTitle();
   ownedGear=Array.isArray(d.ownedGear)?d.ownedGear.filter(id=>GEAR_ITEMS[id]):[];
   gearEnhance=normalizeGearEnhance(d.gearEnhance);
   enhanceShields=Math.max(0,Math.floor(Number(d.enhanceShields)||0));
