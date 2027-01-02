@@ -241,10 +241,15 @@ document.querySelectorAll(".gift-qbtn").forEach(btn=>btn.onclick=()=>{const stoc
 $("confirmSendGiftBtn").onclick=async()=>{
   if(!user||!admin||!giftTarget){if(!admin)toast("เฉพาะ GM เท่านั้นที่แจกของขวัญได้");return}
   const cat=$("giftCategory").value,itemVal=$("giftItemSelect").value,amount=Math.max(1,Math.floor(Number($("giftAmount").value)||1));
-  const requestId=(crypto?.randomUUID?.()||`${Date.now()}_${Math.random().toString(36).slice(2,10)}`);
-  let payload=null,feedLabel="",deductedGemId=null,deductedGemAmount=0,gemGiftCommitted=false;
+  let payload=null,feedLabel="",giftCommitted=false;
+  const inventoryBefore={
+    mesos:state.mesos,hpPotions:{...state.hpPotions},mpPotions:{...state.mpPotions},
+    mapGemInventory:{...mapGemInventory},ownedGear:[...ownedGear],equippedGear:{...equippedGear},
+    gearEnhance:{...gearEnhance},maxHp:state.maxHp,maxMp:state.maxMp,hp:state.hp,mp:state.mp
+  };
   try{
-    if(cat==="gem"){if(!admin)throw Error("เฉพาะ GM");if(!GEM_TYPES[itemVal])throw Error("ไม่พบชนิดอัญมณี");if(!Number.isSafeInteger(amount)||amount<1||(mapGemInventory[itemVal]||0)<amount)throw Error("จำนวนอัญมณีไม่ถูกต้องหรือมีไม่พอ");mapGemInventory[itemVal]-=amount;deductedGemId=itemVal;deductedGemAmount=amount;payload={kind:"map_gem",gemId:itemVal,amount};feedLabel=`💎 ${GEM_TYPES[itemVal].name} ×${amount}`}
+    if(!Number.isSafeInteger(amount)||amount<1||amount>100000000)throw Error("จำนวนของขวัญต้องอยู่ระหว่าง 1 ถึง 100,000,000");
+    if(cat==="gem"){if(!admin)throw Error("เฉพาะ GM");if(!GEM_TYPES[itemVal])throw Error("ไม่พบชนิดอัญมณี");if(!Number.isSafeInteger(amount)||amount<1||(mapGemInventory[itemVal]||0)<amount)throw Error("จำนวนอัญมณีไม่ถูกต้องหรือมีไม่พอ");mapGemInventory[itemVal]-=amount;payload={kind:"map_gem",gemId:itemVal,amount};feedLabel=`💎 ${GEM_TYPES[itemVal].name} ×${amount}`}
     else if(cat==="meso"){if(state.mesos<amount)throw Error("Meso ไม่พอ");state.mesos-=amount;payload={kind:"meso",amount};feedLabel=`🪙 ${amount.toLocaleString()} Meso`}
     else if(cat==="potion"){const [k,t]=itemVal.split(":");const bag=k==="hp"?state.hpPotions:state.mpPotions;if((bag?.[t]||0)<amount)throw Error("ยาไม่พอ");bag[t]-=amount;payload={kind:`${k}_potion`,tier:t,amount};feedLabel=`${k==="hp"?"❤️ HP":"💙 MP"} (${POTION_TIERS[t].label}) x${amount}`}
     else if(cat==="gear"){const g=GEAR_ITEMS[itemVal];if(!g||!ownedGear.includes(itemVal))throw Error("ไม่พบอุปกรณ์");const st=getEnhancedStats(g);if(equippedGear[g.slot]===itemVal){equippedGear[g.slot]=null;state.maxHp=Math.max(120,state.maxHp-st.hpBonus);state.maxMp=Math.max(60,state.maxMp-st.mpBonus);state.hp=Math.min(state.hp,state.maxHp);state.mp=Math.min(state.mp,state.maxMp)}ownedGear=ownedGear.filter(id=>id!==itemVal);delete gearEnhance[itemVal];payload={kind:"gear",gearId:itemVal,amount:1};feedLabel=`${g.icon} ${g.name}`}
@@ -305,9 +310,20 @@ $("confirmSendGiftBtn").onclick=async()=>{
     }
 
     await batch.commit();
-    gemGiftCommitted=true;
+    giftCommitted=true;
     await save(true);ui(true);audioFx.playSfx("gift");pushFeed(`🎁 ส่ง ${feedLabel} ให้ ${giftTarget.name}`,"#fde047","#f59e0b");$("giftStatus").textContent="ส่งของขวัญเรียบร้อย!";toast(`ส่ง ${feedLabel} ให้ ${giftTarget.name} แล้ว`);setTimeout(()=>$("giftModal").classList.add("hidden"),600);
-  }catch(e){if(deductedGemId&&!gemGiftCommitted)mapGemInventory[deductedGemId]=(mapGemInventory[deductedGemId]||0)+deductedGemAmount;ui(true);$("giftStatus").textContent="ส่งไม่สำเร็จ: "+(e?.message||e)}
+  }catch(e){
+    if(!giftCommitted){
+      state.mesos=inventoryBefore.mesos;
+      state.hpPotions=inventoryBefore.hpPotions;state.mpPotions=inventoryBefore.mpPotions;
+      mapGemInventory=inventoryBefore.mapGemInventory;
+      ownedGear=inventoryBefore.ownedGear;equippedGear=inventoryBefore.equippedGear;
+      gearEnhance=inventoryBefore.gearEnhance;
+      state.maxHp=inventoryBefore.maxHp;state.maxMp=inventoryBefore.maxMp;
+      state.hp=inventoryBefore.hp;state.mp=inventoryBefore.mp;
+    }
+    ui(true);$("giftStatus").textContent="ส่งไม่สำเร็จ: "+(e?.message||e)
+  }
 };
 
 async function claimPendingGifts(){
