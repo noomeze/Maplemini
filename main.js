@@ -223,8 +223,8 @@ async function claimBackgroundFarm(){
     const events=Array.isArray(saved.events)?saved.events.filter(x=>Number(x.at)>=startedAt-BACKGROUND_FARM_WINDOW_MS&&Number(x.at)<=startedAt):[];
     if(elapsed<60000||!events.length)return;
     const totals=events.reduce((a,x)=>({exp:a.exp+Math.max(0,Number(x.exp)||0),meso:a.meso+Math.max(0,Number(x.meso)||0)}),{exp:0,meso:0});
-    const earliest=Math.min(...events.map(x=>Number(x.at)||startedAt));
-    const sampleMs=Math.max(60000,Math.min(BACKGROUND_FARM_WINDOW_MS,startedAt-earliest+1000));
+    // Use the full five-minute observation window; a short sample could inflate rewards dramatically.
+    const sampleMs=BACKGROUND_FARM_WINDOW_MS;
     const exp=Math.floor(totals.exp/sampleMs*elapsed),meso=Math.floor(totals.meso/sampleMs*elapsed);
     if(exp<=0&&meso<=0)return;
     applyBackgroundFarmExp(exp);state.mesos+=meso;
