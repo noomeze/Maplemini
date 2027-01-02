@@ -1291,22 +1291,24 @@ function addText(x,y,t,c="#fde047",opts={}){
   const isUlt=Boolean(opts.ult);
   const isCrit=Boolean(opts.crit);
   const kind=opts.kind||(isUlt?"ult":isCrit?"crit":"normal");
-  const life=opts.life||(isUlt?1.45:isCrit?1.25:1.05);
-  const center=opts.center!==false;
+  const life=opts.life||(isUlt?0.9:isCrit?0.8:0.65);
   texts.push({
-    x:x+(Math.random()-0.5)*(isCrit?28:18),
-    y,t,c,
+    x:x+(Math.random()-0.5)*14,
+    y,
+    t,
+    c,
     kind,
     ult:isUlt,
     crit:isCrit,
     big:Boolean(opts.big||isCrit||isUlt),
-    center,
-    offsetX:(Math.random()-0.5)*(innerWidth<640?90:150),
-    offsetY:(Math.random()-0.5)*28,
-    life,maxLife:life,vy:isUlt?-88:isCrit?-76:-54
+    center:false,
+    life,
+    maxLife:life,
+    vy:isUlt?-28:isCrit?-24:-18
   });
   trimFxBuffers();
 }
+
 function spawnBurst(x,y,color="#fde047",count=8){const capped=canGod()?Math.min(count,5):count;for(let i=0;i<capped;i++){const ang=(Math.PI*2*i)/capped+(Math.random()-.5)*.5,spd=70+Math.random()*130;particles.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-60,r:2.5+Math.random()*2.5,color,life:.45+Math.random()*.25})}trimFxBuffers()}
 function spawnRgbEquipBurst(item){const cx=state.x+20,cy=state.y+34;equipFlashTimer=0.75;equipFlashHue=(performance.now()*0.2)%360;for(let i=0;i<18;i++){const ang=(Math.PI*2*i)/18,spd=110+(i%3)*55,hue=(equipFlashHue+i*20)%360;particles.push({x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-40,r:3.5+(i%2)*1.5,color:`hsl(${hue.toFixed(0)}, 98%, 62%)`,life:0.65})}trimFxBuffers();pushFeed(`✨ สวมใส่ ${item.name}`,`hsl(${equipFlashHue.toFixed(0)}, 98%, 68%)`,"#f472b6");state.shake=Math.max(state.shake,4.5)}
 function syncGodButton(){const b=$("godBtn");if(b){b.textContent=godMode?"ON":"OFF";b.className="px-3 py-1.5 rounded-lg text-xs font-extrabold "+(godMode?"bg-amber-400 text-slate-950 shadow-[0_0_12px_rgba(251,191,36,.8)]":"bg-slate-700 text-slate-200")}const e=$("exp100Btn");if(e){e.textContent=exp100Mode?"ON":"OFF";e.className="px-3 py-1.5 rounded-lg text-xs font-extrabold "+(exp100Mode?"bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,.8)]":"bg-slate-700 text-slate-200")}}
@@ -1868,7 +1870,14 @@ function applyDamageToMobs(rangeX,mult,prefix,defaultColor,isUlti=false){
       if(isUlti&&isCrit&&perk.critUltFx){state.shake=Math.max(state.shake,14);spawnBurst(m.x+m.w/2,m.y+m.h*0.4,"#fde047",16)}
       const tag=elemMult>1?" ↑15%":elemMult<1?" ↓25%":"",dmgLabel=isCrit?`💥 ${dmg.toLocaleString()}!${tag}`:`${prefix}${dmg.toLocaleString()}${tag}`;
       const dmgColor=isCrit?"#ff4d8d":elemMult>1?"#4ade80":elemMult<1?"#94a3b8":canGod()?"#fef08a":defaultColor;
-      addText(m.x+m.w/2+(Math.random()-0.5)*22,m.y-(m.rank==="boss"?48:24),dmgLabel,dmgColor,{crit:isCrit,big:isUlti||m.rank==="boss"});
+      const anchorY=m.y+m.h*0.18-(m.rank==="boss"?12:m.rank==="mini"?6:0);
+      addText(m.x+m.w/2,anchorY,dmgLabel,dmgColor,{
+        crit:isCrit,
+        ult:isUlti,
+        big:m.rank==="boss",
+        center:false,
+        life:isUlti?0.85:isCrit?0.75:0.6
+      });
       if(isCrit)spawnBurst(m.x+m.w/2,m.y+m.h*0.4,"#ff4d8d",6);
       if(m.hp<=0){
         const lvGapBonus=1+Math.max(0,state.level-(currentMap?.minLv||1))*0.012,is100=canExp100()||hasExp100Gift();
@@ -2040,54 +2049,35 @@ function draw(){
   }
   for(const t of texts){
     ctx.save();
-    const p=1-Math.max(0,t.life/(t.maxLife||0.95));
-    const popScale=t.center?(p<0.18?0.68+(p/0.18)*0.52:1.2-(p-0.18)*0.24):1;
-    ctx.globalAlpha=Math.max(0,Math.min(1,(t.life/(t.maxLife||0.95))*1.2));
+    const maxLife=t.maxLife||0.75;
+    const p=1-Math.max(0,t.life/maxLife);
+    const popScale=p<0.14?0.82+(p/0.14)*0.24:1.06-(p-0.14)*0.12;
+    ctx.globalAlpha=Math.max(0,Math.min(1,(t.life/maxLife)*1.38));
 
-    // แยกโทนสี & แถบเรืองแสง: ult > crit > normal
     const kind=t.kind||(t.ult?"ult":t.crit?"crit":"normal");
-    let mainCol=t.c,glowCol=t.c,bgCol="rgba(15,23,42,0.52)",strokeCol="rgba(2,6,23,0.96)";
-    if(kind==="ult"){
-      mainCol="#f5d0fe"; glowCol="#e879f9"; bgCol="rgba(112,26,117,0.58)";
-    }else if(kind==="crit"){
-      mainCol="#fde047"; glowCol="#f97316"; bgCol="rgba(124,45,18,0.54)";
-    }else if(t.center&&kind==="normal"){
-      mainCol=t.c||"#f8fafc"; glowCol="#38bdf8"; bgCol="rgba(15,23,42,0.45)";
-    }
+    let mainCol=t.c||"#f8fafc",glowCol="rgba(2,6,23,0.9)";
+    if(kind==="ult"){mainCol="#f5d0fe";glowCol="#e879f9"}
+    else if(kind==="crit"){mainCol="#fde047";glowCol="#f97316"}
 
-    const fontSize=t.center?(kind==="ult"?48:kind==="crit"?42:t.big?34:28):(kind==="ult"?28:kind==="crit"?24:t.big?20:16);
-    ctx.font=`900 ${fontSize}px Kanit`;
+    const fontSize=kind==="ult"?19:kind==="crit"?17:t.big?15:13;
+    ctx.font=`800 ${fontSize}px Kanit,sans-serif`;
     ctx.textAlign="center";
     ctx.textBaseline="middle";
 
-    const tx=t.center?(innerWidth/2+(t.offsetX||0)):(t.x-cam);
-    const ty=t.center?(innerHeight*0.40-p*102+(t.offsetY||0)):t.y;
+    // ลอยขึ้นเบาๆ จากหัวมอน ไม่เด้งขึ้นไปกองกลางจอ
+    const driftY=p*(kind==="ult"?28:kind==="crit"?22:15);
+    const tx=t.x-cam;
+    const ty=t.y-driftY;
     ctx.translate(tx,ty);
     ctx.scale(popScale,popScale);
 
-    // แถบเรืองแสงด้านหลัง (เฉพาะกลางจอ)
-    if(t.center){
-      const tw=ctx.measureText(t.t).width;
-      const pw=tw+28,ph=fontSize+10;
-      const r=ph/2;
-      ctx.fillStyle=bgCol;
-      ctx.shadowColor=glowCol;
-      ctx.shadowBlur=kind==="ult"?26:kind==="crit"?20:10;
-      ctx.beginPath();
-      ctx.roundRect(-pw/2,-ph/2,pw,ph,r);
-      ctx.fill();
-      ctx.shadowBlur=0;
-      ctx.strokeStyle=glowCol;
-      ctx.lineWidth=kind==="ult"?2.6:kind==="crit"?2.2:1.2;
-      ctx.stroke();
-    }
+    ctx.lineJoin="round";
+    ctx.lineWidth=kind==="ult"||kind==="crit"?4.2:3.4;
+    ctx.strokeStyle="rgba(2,6,23,0.96)";
+    ctx.strokeText(t.t,0,0);
 
     ctx.shadowColor=glowCol;
-    ctx.shadowBlur=kind==="ult"?24:kind==="crit"?18:8;
-    ctx.lineWidth=t.center?6.5:4;
-    ctx.strokeStyle=strokeCol;
-    ctx.strokeText(t.t,0,0);
-    ctx.shadowBlur=0;
+    ctx.shadowBlur=kind==="ult"?10:kind==="crit"?7:2;
     ctx.fillStyle=mainCol;
     ctx.fillText(t.t,0,0);
     ctx.restore();
